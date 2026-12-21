@@ -77,7 +77,12 @@
         return '<a class="wa" href="' + wa(n) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#25D366"><path d="' + BRANDS.WhatsApp + '"/></svg>' + esc(n.label) + '</a>';
       }).join("") + '</div><div class="fb"><p class="copy">© 2021 J Fire Safety System</p>' +
       '<a class="map" href="' + S.MAP_URL + '" target="_blank" rel="noopener" aria-label="Open our location in Google Maps">' + ico("pin") + '<span>Google Maps</span>' +
-      '<img alt="" src="' + u(S.IMG.map) + '" onerror="this.remove()"></a></div></footer>';
+      '<img alt="" src="' + u(S.IMG.map) + '" onerror="this.remove()"></a></div>' + creditHTML() + '</footer>';
+  }
+  function creditHTML() {
+    var c = S.CREDIT; if (!c || !c.name) return "";
+    var inner = '<i class="ember" aria-hidden="true"></i><span class="cp">' + esc(c.prefix || "Crafted by") + '</span><b class="cn">' + esc(c.name) + '</b>';
+    return '<div class="credit">' + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<span>' + inner + '</span>') + '</div>';
   }
   document.body.insertAdjacentHTML("afterbegin", headerHTML() + sideHTML() + contactHTML());
   document.body.insertAdjacentHTML("beforeend", footerHTML());
@@ -181,10 +186,17 @@
 
   /* ---------- Backgrounds (images + videos) ---------- */
   $$("[data-bg]").forEach(function (el) { el.style.backgroundImage = "url('" + u(S.IMG[el.dataset.bg]) + "')"; });
+  /* Videos load only when their section is near the screen (faster first load) */
   $$("[data-video]").forEach(function (el) {
-    var v = document.createElement("video"); v.autoplay = v.muted = v.loop = v.playsInline = true; v.setAttribute("muted", ""); v.preload = "metadata";
-    var s = document.createElement("source"); s.src = u(S.VIDEO[el.dataset.video]); s.type = "video/mp4";
-    s.addEventListener("error", function () { v.remove(); }); v.appendChild(s); el.appendChild(v);
+    function mk() {
+      var v = document.createElement("video"); v.autoplay = v.muted = v.loop = v.playsInline = true; v.setAttribute("muted", ""); v.preload = "metadata";
+      var s = document.createElement("source"); s.src = u(S.VIDEO[el.dataset.video]); s.type = "video/mp4";
+      s.addEventListener("error", function () { v.remove(); }); v.appendChild(s); el.appendChild(v);
+    }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { io.disconnect(); mk(); } }, { rootMargin: "400px 0px" });
+      io.observe(el);
+    } else mk();
   });
   var hl = $("#heroLogo");
   if (hl) { hl.onerror = function () { hl.parentNode.remove(); }; hl.src = u(S.IMG.heroLogo); }
@@ -193,11 +205,11 @@
   /* ---------- Page content built from config.js ---------- */
   var pt = $("#pt");
   if (pt) pt.innerHTML = PROJECTS.map(function (p) {
-    return '<a class="pc" href="projects.html#' + p.id + '"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.tag) + '</span></a>';
+    return '<a class="pc" href="/projects/' + p.id + '.html"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.tag) + '</span></a>';
   }).join("");
   var pg = $("#pg");
   if (pg) pg.innerHTML = PRODUCTS.map(function (p) {
-    return '<a class="pc" href="products.html#' + p.id + '"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.desc.split(".")[0]) + '.</span><em>View details</em></a>';
+    return '<a class="pc" href="/products/' + p.id + '.html"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.desc.split(".")[0]) + '.</span><em>View details</em></a>';
   }).join("");
   var mq = $("#mq");
   if (mq) {
@@ -251,7 +263,7 @@
 
   /* ---------- Detail pages (products.html and projects.html) ---------- */
   function renderDetail(D, onList) {
-    var id = location.hash.slice(1), p = D.filter(function (x) { return x.id === id; })[0];
+    var id = document.body.dataset.id || location.hash.slice(1), p = D.filter(function (x) { return x.id === id; })[0];
     if (!p && onList) { onList(); return; }
     p = p || D[0];
     if (onList) { $("#plist").hidden = true; $("#dview").hidden = false; }
@@ -264,14 +276,13 @@
     $("#plists").innerHTML = lists.map(function (l) {
       return '<h2 class="lab sh">' + esc(l[0]) + '</h2><ul class="f">' + l[1].map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>";
     }).join("");
-    $("#ol").innerHTML = D.map(function (q) { return '<a href="#' + q.id + '"' + (q === p ? ' class="on" aria-current="page"' : "") + ">" + esc(q.name) + "</a>"; }).join("");
-    document.title = p.name + " – J Fire Safety System";
+    $("#ol").innerHTML = D.map(function (q) { return '<a href="/' + (D === PRODUCTS ? "products" : "projects") + '/' + q.id + '.html"' + (q === p ? ' class="on" aria-current="page"' : "") + ">" + esc(q.name) + "</a>"; }).join("");
   }
   function projectList() {
-    $("#plist").hidden = false; $("#dview").hidden = true; document.title = "Projects – J Fire Safety System";
+    $("#plist").hidden = false; $("#dview").hidden = true;
     var P = PROJECTS, tags = P.map(function (p) { return p.tag; }).filter(function (t, i, a) { return a.indexOf(t) === i; });
     $("#ptabs").innerHTML = '<button class="on" data-f="all">All</button>' + tags.map(function (t) { return '<button data-f="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
-    function A(p, cls, inner) { return '<a class="pj ' + cls + '" href="projects.html#' + p.id + '" data-cat="' + esc(p.tag) + '">' + inner + "</a>"; }
+    function A(p, cls, inner) { return '<a class="pj ' + cls + '" href="/projects/' + p.id + '.html" data-cat="' + esc(p.tag) + '">' + inner + "</a>"; }
     function bgi(p) { return "background-image:url('" + u(p.img) + "')"; }
     function meta(p) { return '<div class="meta"><div><small>Industry</small><b>' + esc(p.industry) + '</b></div><div><small>Type</small><b>' + esc(p.type) + "</b></div></div>"; }
     var a = P[0];
@@ -286,6 +297,15 @@
       };
     });
   }
-  if (page === "products") { renderDetail(PRODUCTS); window.addEventListener("hashchange", function () { renderDetail(PRODUCTS); window.scrollTo({ top: 0, behavior: "smooth" }); }); }
-  if (page === "projects") { renderDetail(PROJECTS, projectList); window.addEventListener("hashchange", function () { renderDetail(PROJECTS, projectList); window.scrollTo({ top: 0, behavior: "smooth" }); }); }
+  /* Old #hash links (products.html#id, projects.html#id) now go to real pages */
+  function legacy(D, folder) {
+    var h = location.hash.slice(1);
+    if (h && D.some(function (x) { return x.id === h; })) { location.replace("/" + folder + "/" + h + ".html"); return true; }
+    return false;
+  }
+  var hasId = !!document.body.dataset.id;
+  if (page === "products" && hasId) renderDetail(PRODUCTS);
+  else if (page === "products") legacy(PRODUCTS, "products");
+  if (page === "projects" && hasId) renderDetail(PROJECTS, projectList);
+  else if (page === "projects" && !legacy(PROJECTS, "projects")) projectList();
 })();
