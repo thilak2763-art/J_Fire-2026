@@ -167,3 +167,16 @@ ul.f{list-style:none;font-size:14px;line-height:1.9;margin-bottom:14px}ul.f li::
 .cc b{display:block;font-size:15px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .cc span{display:block;font-size:12px;letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-top:4px}
 .cc p{font-size:13px;line-height:1.6;margin-top:10px}
+
+/* FAQ */
+.faq{max-width:820px;margin-top:20px}.faq details{border-top:1px solid var(--line);padding:18px 0}.faq details:last-child{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}.faq p{margin-top:10px;line-height:1.65;max-width:70ch}
+
+/* footer credit */
+.credit{margin-top:26px;display:flex;justify-content:center}
+.credit a,.credit>span{display:inline-flex;align-items:center;gap:10px;padding:9px 18px 9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(120deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:#fff;text-decoration:none;font-size:11px;letter-spacing:.18em;text-transform:uppercase;transition:border-color .3s,transform .3s}
+.credit a:hover{border-color:rgba(255,90,40,.75);transform:translateY(-2px)}
+.ember{width:8px;height:8px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,#ffd27a,#ff4d1f 60%,#b30000);animation:emb 2.2s infinite}
+@keyframes emb{0%{box-shadow:0 0 0 0 rgba(255,77,31,.55)}70%{box-shadow:0 0 0 9px rgba(255,77,31,0)}100%{box-shadow:0 0 0 0 rgba(255,77,31,0)}}
+.cp{opacity:.55}
+.cn{font-weight:700;letter-spacing:.08em;text-transform:none;background:linear-gradient(90deg,#fff,#ffb27a,#ff4d1f,#fff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 6s linear infinite}
+@keyframes shim{to{background-position:-250% 0}}
