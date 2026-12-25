@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#c8102e"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="J Fire Desk">
+<script src="config.js"></script><script src="seed.js"></script><script src="sync.js"></script>
+<title>J Fire Desk</title>
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<script src="jspdf.umd.min.js"></script>
+<style>
+/* Layout: letterhead bar on top, sidebar (laptop) or tab bar (phone), dark title band per section like the warranty certificate. */
+:root{
+  --bg:#f3f3f3; --surface:#ffffff; --ink:#1c1c1c; --muted:#666666; --line:#d6d6d6; --label:#f2f2f2; --chip:#e9e9e9;
+  --accent:#c8102e; --accent-ink:#ffffff; --band:#222222; --band-ink:#ffffff; --band-sub:#f0a0aa;
+  --ok:#17683f; --okbg:#dff2e6; --warn:#8a5200; --warnbg:#fcebc4; --bad:#9c170b; --badbg:#fadad4; --info:#1b4f95; --infobg:#dce8f8; --mutebg:#ebebeb;
+  --f:'Inter',Arial,Helvetica,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141414; --surface:#1f1f1f; --ink:#f1f1f1; --muted:#a8a8a8; --line:#3a3a3a; --label:#2a2a2a; --chip:#2c2c2c;
+  --accent:#ef4560; --accent-ink:#1a0a0d; --band:#0c0c0c; --band-ink:#ffffff; --band-sub:#f0a0aa;
+  --ok:#7fd8a6; --okbg:#173a28; --warn:#f0c46a; --warnbg:#3d2f10; --bad:#ff9d8f; --badbg:#47201b; --info:#98c0f5; --infobg:#1b2f4d; --mutebg:#2c2c2c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141414; --surface:#1f1f1f; --ink:#f1f1f1; --muted:#a8a8a8; --line:#3a3a3a; --label:#2a2a2a; --chip:#2c2c2c;
+  --accent:#ef4560; --accent-ink:#1a0a0d; --band:#0c0c0c; --band-ink:#ffffff; --band-sub:#f0a0aa;
+  --ok:#7fd8a6; --okbg:#173a28; --warn:#f0c46a; --warnbg:#3d2f10; --bad:#ff9d8f; --badbg:#47201b; --info:#98c0f5; --infobg:#1b2f4d; --mutebg:#2c2c2c; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--f);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--surface)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--surface);border-bottom:3px solid var(--accent)}
+.top .in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:8px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand img{width:34px;height:auto;display:block}
+.brand b{display:block;color:var(--accent);font-size:20px;letter-spacing:.06em;line-height:1.1;font-weight:700}
+.brand small{display:block;color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.live i{background:var(--ok)}
+.shell{display:block}
+.side{display:none}
+main{padding-block:14px 100px;display:grid;gap:14px;min-width:0;align-content:start;grid-auto-rows:max-content}
+@media(min-width:900px){
+  .shell{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;max-width:1200px;margin:0 auto}
+  .side{display:grid;align-content:start;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);height:calc(100vh - 62px);padding:16px 8px 16px max(16px,env(safe-area-inset-left,0px));border-right:1px solid var(--line)}
+  main{padding-bottom:40px;padding-left:24px}
+  .tabs{display:none!important}
+}
+.nav{display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:10px 12px;border-radius:4px;font-weight:600;color:var(--ink);width:100%}
+.nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.nav:not([aria-current="page"]):hover{background:var(--chip)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .in{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding-block:6px}
+.tab{background:none;border:0;display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:11px;font-weight:600;color:var(--muted);border-radius:6px}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent)}
+.band{background:var(--band);color:var(--band-ink);text-align:center;padding:14px 12px 12px;border-top:4px solid var(--accent);border-bottom:4px solid var(--accent)}
+.band b{display:block;font-size:19px;letter-spacing:.22em;font-weight:700;text-transform:uppercase}
+.band span{display:block;font-size:11px;letter-spacing:.18em;color:var(--band-sub);text-transform:uppercase;margin-top:2px}
+.sec{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid var(--accent);padding-bottom:3px;margin:0}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:8px 14px;font-weight:600;min-height:38px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.dark{background:var(--band);border-color:var(--band);color:var(--band-ink)}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:5px 10px;min-height:30px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.list{display:grid;gap:10px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:11px 14px;display:grid;gap:6px;text-align:left;width:100%;min-width:0}
+button.card{cursor:pointer}
+button.card:hover{border-color:var(--accent)}
+.row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.row>*{min-width:0}
+.title{font-weight:700;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:3px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap;background:var(--mutebg);color:var(--muted);text-transform:uppercase}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.pill.bad{background:var(--badbg);color:var(--bad)}.pill.info{background:var(--infobg);color:var(--info)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{background:var(--label);border:1px solid var(--line);border-radius:4px;padding:10px 14px}
+.kpi span{display:block;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi.hot b{color:var(--bad)}
+.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:560px){.quick{grid-template-columns:repeat(4,1fr)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;font-size:13px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.search,.in-box{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:9px 11px;min-height:38px}
+.empty{border:1px dashed var(--line);border-radius:4px;padding:22px 16px;text-align:center;color:var(--muted);background:var(--surface)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--chip);border-radius:4px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:3px;padding:7px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sheet{position:fixed;inset:0;z-index:70;background:rgba(15,10,10,.6);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--surface);width:100%;max-width:680px;max-height:94%;display:flex;flex-direction:column;border-radius:8px 8px 0 0;border-top:4px solid var(--accent)}
+.panel.wide{max-width:940px}
+@media(min-width:700px){.sheet{align-items:center}.panel{border-radius:6px;max-height:90%}}
+.panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(16px,env(safe-area-inset-left,0px)) 10px;border-bottom:1px solid var(--line)}
+.panel h3{margin:0;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+.panel .body{overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;min-width:0}
+.fld{display:grid;gap:3px;min-width:0}
+.fld>span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fld input,.fld select,.fld textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:8px 10px;min-height:38px}
+.fld textarea{min-height:64px;resize:vertical;line-height:1.45}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions .grow{flex:1;min-width:120px}
+.irow{border:1px solid var(--line);border-radius:4px;padding:10px;display:grid;gap:8px;background:var(--label)}
+.irow input,.irow select,.irow textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:7px 9px;min-height:36px}
+.irow textarea{min-height:36px;resize:vertical}
+.irow .amt{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);gap:8px}
+.totals{display:grid;gap:4px;font-size:13.5px;border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:var(--label)}
+.totals div{display:flex;justify-content:space-between;gap:10px}
+.totals .big{font-size:17px;font-weight:700;color:var(--accent)}
+.note{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--accent);color:var(--accent-ink);text-align:left;padding:7px 9px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+td{padding:7px 9px;border-top:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}
+tr.tot td{font-weight:700;background:var(--label)}
+.tool{display:grid;gap:8px}
+.tool .ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool select,.tool input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:6px 8px;min-height:34px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:10px}
+.step .n{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px}
+.step dl{margin:6px 0 0;display:grid;gap:3px;font-size:13px}
+.step dt{display:inline;color:var(--muted)}
+.step dd{display:inline;margin:0}
+.sect{border:1px solid var(--line);border-radius:4px;padding:10px;display:grid;gap:8px;background:var(--label)}
+.sect input,.sect textarea{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:7px 9px}
+.sect textarea{min-height:80px;line-height:1.5;resize:vertical}
+.sect input.h{font-weight:700;color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:4px;font-size:13px;font-weight:600;z-index:90;max-width:90%}
+@media(min-width:900px){.toast{bottom:24px}}
+.toast.err{background:var(--bad);color:#fff}
+.banner{background:var(--infobg);color:var(--info);border-radius:4px;padding:10px 12px;font-size:13px}
+.more{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(prefers-reduced-motion:no-preference){.card,.btn,.chip{transition:background .15s,border-color .15s}}
+</style>
+
+<div class="top"><div class="in gut"><div class="brand"><img id="logo" alt="J Fire logo"><div><b id="bizName">J FIRE AGENCY</b><small id="bizTag">Fire Safety Systems | Sales | Installation | Service</small></div></div><div class="sync" id="sync"><i></i><span>Connecting</span></div></div></div>
+<div class="shell"><aside class="side" id="side" aria-label="Sections"></aside><main class="gut" id="main"></main></div>
+<nav class="tabs" aria-label="Sections"><div class="in gut" id="tabs"></div></nav>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><header><h3 id="sheetTitle"></h3><button class="btn small" id="sheetClose" type="button">Close</button></header><div class="body" id="sheetBody"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var LOGO="data:image/png;base64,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";
+document.getElementById("logo").src=LOGO;
+
+/* ===== constants ===== */
+var RED=[200,16,46], DARK=[34,34,34], GREY=[242,242,242], LINEC=[205,205,205], INK=[20,20,20], MUT=[102,102,102], PINK=[240,160,170];
+var STAGES=["New","Contacted","Site survey","Quoted","Negotiation","Won","Lost"];
+var SOURCES=["Google","Justdial","IndiaMART","Referral","Walk-in","Instagram","Website form","WhatsApp","Other"];
+var REQS=["Fire extinguishers","Fire alarm","Sprinkler","Hydrant","Fire NOC support","AMC","Other"];
+var EQUIP=["Extinguishers","Fire alarm","Sprinkler","Hydrant","Other"];
+var TSTAGES=["Attract","Capture","Sell","Deliver","Bill","Retain","Admin"];
+var TSTATUS=["In use","To set up","Planned","Optional"];
+var DOCTYPES=["TAX INVOICE","QUOTATION","PROFORMA INVOICE","BILL OF SUPPLY"];
+var COPIES=["(Original Copy)","(Duplicate Copy)","(Triplicate Copy)","(Office Copy)"];
+var TERMS=["CREDIT BILL","CASH","ADVANCE","ON DELIVERY","UPI / BANK TRANSFER"];
+var PAYSTATUS=["Unpaid","Part paid","Paid"];
+var GSTRATES=[0,5,18,40];
+var STATES={1:"Jammu & Kashmir",2:"Himachal Pradesh",3:"Punjab",4:"Chandigarh",5:"Uttarakhand",6:"Haryana",7:"Delhi",8:"Rajasthan",9:"Uttar Pradesh",10:"Bihar",11:"Sikkim",12:"Arunachal Pradesh",13:"Nagaland",14:"Manipur",15:"Mizoram",16:"Tripura",17:"Meghalaya",18:"Assam",19:"West Bengal",20:"Jharkhand",21:"Odisha",22:"Chhattisgarh",23:"Madhya Pradesh",24:"Gujarat",26:"Dadra & Nagar Haveli and Daman & Diu",27:"Maharashtra",29:"Karnataka",30:"Goa",31:"Lakshadweep",32:"Kerala",33:"Tamil Nadu",34:"Puducherry",35:"Andaman & Nicobar Islands",36:"Telangana",37:"Andhra Pradesh",38:"Ladakh",97:"Other Territory"};
+var DEF={name:"J FIRE AGENCY",tagline:"Fire Safety Systems | Sales | Installation | Service",address:"No. 124/2, Thennampalayam Road, Annur, Coimbatore - 641 653",phone:"82482 11734, 99651 59494",email:"jfireagency@gmail.com",web:"www.jfiresafetysystem.com",gstin:"33CGWPC1952K1Z4",pan:"CGWPC1952K",bank:"HDFC Bank",acct:"50200064632130",ifsc:"HDFC0003045",branch:"Mettupalayam",place:"Coimbatore",
+  declaration:"We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.",
+  warrantyFooter:"Please retain this certificate along with the tax invoice. It must be produced for any warranty claim.",
+  terms:"Coverage. This warranty covers manufacturing defects in the extinguisher body, valve, pressure gauge and hose for the warranty period shown above, counted from the date of installation.\nRemedy. After inspection by {name}, a defective unit or part will be repaired or replaced free of charge. Our liability is limited to repair or replacement of the product.\nNot covered. Misuse, physical damage, tampering, repair or refilling by anyone other than {name}, accident, fire, flood or other natural calamity, theft, and damage caused by wrong mounting or storage.\nDischarge & refilling. Refilling after use, and recharge on expiry of the service period, are chargeable.\nVoid conditions. The warranty is void if the seal or safety pin is broken (other than in use), or if the serial / batch label is removed or altered.\nCare. Keep the extinguisher at its installed location, clearly visible, accessible and protected from weather. Check that the pressure gauge is in the green zone every month.\nInspection. Annual inspection and servicing is recommended as per IS 2190 and the manufacturer's guidelines.\nClaims. To claim, contact {name} by phone or email and produce this certificate with the tax invoice. Warranty is not transferable without our written consent.\nJurisdiction. All disputes are subject to the jurisdiction of Coimbatore courts only."};
+var WINTRO="{name} hereby warrants that the fire extinguishers listed below, supplied and installed at the above premises, are free from manufacturing defects in material and workmanship, subject to the terms and conditions stated on this certificate.";
+
+var MOU_FIELDS=[["day","Day (date of signing)"],["month","Month"],["year","Year"],["place","Place"],["meetingDate","Meeting held on"],["p1Name","First party name"],["p1Address","First party office"],["p1Rep","First party signatory"],["p2Name","Second party company"],["p2Address","Second party office"],["p2Rep","Second party signatory and designation"],["commission","Commission %"],["commissionWords","Commission in words"],["gstBasis","Commission on invoice value"],["payDays","Pay commission within (days)"],["validMonths","Lead valid for (months)"],["confYears","Confidentiality (years after end)"],["termYears","Term (years)"],["noticeDays","Termination notice (days)"]];
+var MOU_DEFAULT={day:"",month:"",year:"2026",place:"Coimbatore",meetingDate:"",p1Name:"J FIRE AGENCY",p1Address:"Thennampalayam Road, Annur, Coimbatore",p1Rep:"",p2Name:"",p2Address:"",p2Rep:"",commission:"10",commissionWords:"ten percent",gstBasis:"excluding",payDays:"",validMonths:"",confYears:"",termYears:"",noticeDays:""};
+var MOU_SECTIONS=[
+["","This Memorandum of Understanding (\u201CMOU\u201D) is made on this {day} day of {month}, {year} at {place}, Tamil Nadu, India."],
+["BETWEEN","{p1Name}, having its office at {p1Address}, represented by its Proprietor/Authorised Signatory {p1Rep} (hereinafter called the \u201CFirst Party\u201D, which expression shall include its successors and permitted assigns);"],
+["AND","{p2Name}, a company engaged in the manufacturing of swimming pools for apartments and commercial spaces, having its office at {p2Address}, represented by {p2Rep} (hereinafter called the \u201CSecond Party\u201D, which expression shall include its successors and permitted assigns).\n\nThe First Party and the Second Party are together referred to as the \u201CParties\u201D and individually as a \u201CParty\u201D."],
+["1. Background","1.1 The First Party is engaged in the supply, installation, refilling and servicing of fire safety equipment and systems.\n1.2 The Second Party manufactures swimming pools for apartments and commercial spaces and, through its business, interacts with builders, developers, apartment owners and commercial clients.\n1.3 Following a meeting held on {meetingDate}, the Second Party has offered to market the First Party\u2019s products and services and to bring orders to the First Party, in return for a commission on the resulting business. The Parties wish to record the terms of this arrangement in this MOU."],
+["2. Purpose","The purpose of this MOU is to set out the terms under which the Second Party will promote the First Party\u2019s fire safety products and services and refer customers to it, and the commission payable by the First Party for confirmed orders."],
+["3. Scope of Work","3.1 The Second Party shall, on a non-exclusive basis, introduce and promote the fire safety products and services of {p1Name} to its clients and contacts.\n3.2 Such products and services include fire extinguishers, refilling, fire safety installations, zebra marking boards, annual maintenance and other related items offered by the First Party from time to time.\n3.3 The Second Party shall share lead details (customer name, contact person, phone number, requirement and location) with the First Party in writing, by email or WhatsApp.\n3.4 The First Party shall independently prepare quotations, finalise prices, execute the work and raise invoices directly to the customer."],
+["4. Commission","4.1 The First Party shall pay the Second Party a commission of {commission}% ({commissionWords}) of the overall invoice value for every order that originates from a lead referred by the Second Party and is confirmed by the customer.\n4.2 The commission shall be calculated on the invoice value {gstBasis} GST.\n4.3 Commission is payable only on orders for which the First Party has received payment from the customer. Where payment is received in instalments, commission shall be paid proportionately.\n4.4 The commission shall be paid within {payDays} days of receipt of the full/part payment from the customer, by bank transfer or cheque, along with a statement of the calculation.\n4.5 Where an invoice is cancelled, or a credit note is issued or payment is refunded, the commission on that amount shall be adjusted accordingly.\n4.6 Applicable taxes, including TDS, shall be deducted from the commission as per law, and the Second Party shall raise a proper invoice for its commission where required."],
+["5. Lead Registration","5.1 A lead shall be treated as referred by the Second Party only if it has been shared with the First Party in writing before the First Party has independently contacted that customer.\n5.2 Customers who already deal with the First Party, or who approach the First Party directly, are not covered by this MOU.\n5.3 A referred lead shall remain eligible for commission for {validMonths} months from the date of referral."],
+["6. Responsibilities of the First Party","- Provide quotations, supply and installation of products and services in a timely and professional manner.\n- Maintain quality standards and issue warranty certificates as applicable.\n- Raise invoices and collect payment directly from the customer.\n- Maintain accurate records of referred orders and share them on request."],
+["7. Responsibilities of the Second Party","- Promote the First Party\u2019s services honestly and professionally.\n- Not make any commitment on price, warranty or delivery on behalf of the First Party without written approval.\n- Not collect any money from customers on behalf of the First Party unless authorised in writing.\n- Protect the reputation of the First Party."],
+["8. Relationship of the Parties","8.1 This MOU creates a referral and marketing arrangement only. It does not create a partnership, joint venture, agency, employment or franchise.\n8.2 Neither Party has authority to bind the other in any contract with a third party."],
+["9. Confidentiality","Both Parties shall keep confidential all business information, pricing, customer details and terms shared under this MOU, and shall not disclose them to any third party without prior written consent, during the term of this MOU and for {confYears} years after it ends."],
+["10. Non-Circumvention","The Second Party shall not divert referred customers to a competitor of the First Party for the same requirement, and the First Party shall not avoid paying commission on a referred customer by dealing with that customer through another route."],
+["11. Term and Termination","11.1 This MOU is effective from the date of signing and shall remain valid for {termYears} year(s), renewable by mutual written consent.\n11.2 Either Party may terminate this MOU by giving {noticeDays} days\u2019 written notice.\n11.3 Termination shall not affect commission due on orders confirmed before the date of termination."],
+["12. Limitation of Liability","The First Party alone is responsible for the quality, installation and warranty of its products and services. The Second Party shall not be liable for any defect, delay or dispute in the supply or performance of the First Party\u2019s work."],
+["13. Dispute Resolution and Jurisdiction","13.1 The Parties shall first try to settle any dispute amicably through discussion.\n13.2 If unresolved within 30 days, the dispute shall be referred to arbitration under the Arbitration and Conciliation Act, 1996, with a sole arbitrator appointed by mutual consent, the seat being Coimbatore.\n13.3 This MOU is governed by the laws of India, and the courts at Coimbatore, Tamil Nadu shall have exclusive jurisdiction."],
+["14. General","14.1 This MOU is the entire understanding between the Parties on this subject and replaces all earlier discussions.\n14.2 Any change must be in writing and signed by both Parties.\n14.3 Neither Party may assign its rights or duties under this MOU without the other\u2019s written consent.\n14.4 This MOU is made in two originals, one for each Party, on stamp paper of the value required under the Tamil Nadu Stamp Act."],
+["Signatures","IN WITNESS WHEREOF the Parties have signed this MOU on the date first written above."]];
+
+var NAV=[["home","Home","M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"],["billing","Billing","M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"],["warranty","Warranty","M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"],["mou","MOU","M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"],["leads","Leads","M4 5h16M4 12h16M4 19h10"],["amc","AMC","M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v5h-5"],["customers","Customers","M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 3.6-6 8-6s8 2 8 6"],["tools","Tools","M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3z"],["settings","Business","M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-4l-.5 2.5-1.5 1L7 7l-2 4 2 1v2l-2 1 2 4 2-.5 1.500 1L11 22h4l.5-2.500 1.500-1 2 .5 2-4-2-1z"]];
+var MAIN_TABS=["home","billing","warranty","mou"];
+
+var S={leads:[],amc:[],tools:[],steps:[],customers:[],invoices:[],warranties:[],mous:[],settings:{}};
+var db=null, canWrite=true, dl=null, ready={}, VS={leadFilter:"Open",leadQ:"",toolsMode:"tools",billTab:"docs",billFilter:"All",gstMonth:"",custQ:""};
+var $=function(s,r){return (r||document).querySelector(s)};
+function h(tag,attrs){var e=document.createElement(tag),val=null,kids=Array.prototype.slice.call(arguments,2);
+  for(var k in (attrs||{})){var v=attrs[k];if(v==null||v===false)continue;
+    if(k==="class")e.className=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else if(k==="value")val=v;else e.setAttribute(k,v===true?"":v);}
+  (function add(l){l.forEach(function(c){if(c==null||c===false)return;if(Array.isArray(c))return add(c);e.append(c.nodeType?c:document.createTextNode(String(c)))})})(kids);
+  if(val!=null)e.value=val;return e}
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parse(s){var p=s.split("-").map(Number);return new Date(p[0],p[1]-1,p[2])}
+function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function diffDays(a,b){return Math.round((a-b)/864e5)}
+function addMonths(d,n){var r=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());if(r.getDate()!==d.getDate())r.setDate(0);return r}
+function dmy(s){if(!s)return "";var p=s.split("-");return p[2]+"."+p[1]+"."+p[0]}
+function fmtDate(s){if(!s)return "";var d=typeof s==="string"?parse(s):s;var o={day:"numeric",month:"short"};if(d.getFullYear()!==today().getFullYear())o.year="numeric";return d.toLocaleDateString("en-IN",o)}
+function num(v){var n=parseFloat(v);return isFinite(n)?n:0}
+function r2(n){return Math.round((n+Number.EPSILON)*100)/100}
+var inr=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
+function money(n){return inr.format(Math.round(n||0))}
+function m2(n){return Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function rel(d){return d<0?(-d)+(d===-1?" day late":" days late"):d===0?"today":d===1?"tomorrow":"in "+d+" days"}
+function tcase(n){return String(n||"").toLowerCase().split(/\s+/).map(function(w){return w.length===1?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)}).join(" ")}
+function biz(){var b=Object.assign({},DEF,S.settings||{});b.terms=String(b.terms||"").split("{name}").join(tcase(b.name));return b}
+function wintro(){return WINTRO.split("{name}").join(tcase(biz().name))}
+function toast(msg,err){var t=$("#toast");t.textContent=msg;t.className="toast"+(err?" err":"");t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2800)}
+async function write(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){toast(e&&e.code==="quota_exceeded"?"Storage is full. Delete old records first.":"Could not save. Check your connection and try again.",true);return false}}
+function newId(c){return db.collection(c).doc().id}
+function nextNo(list,key,def){var best=null;list.forEach(function(x){var m=/^(.*?)(\d+)$/.exec(x[key]||"");if(m){var n=+m[2];if(!best||n>best.n)best={p:m[1],n:n,w:m[2].length}}});return best?best.p+String(best.n+1).padStart(best.w,"0"):def}
+function nextCert(){var mx=0;S.warranties.forEach(function(w){var m=/^(\d+)\//.exec(w.certNo||"");if(m&&+m[1]>mx)mx=+m[1]});return (mx||0)+1+"/"+today().getFullYear()}
+function addYearsMinusDay(s,y){if(!s||!y)return "";var d=parse(s);d=new Date(d.getFullYear()+Math.round(y),d.getMonth(),d.getDate()-1);return iso(d)}
+function addYear(s,y){if(!s)return "";var d=parse(s);return iso(new Date(d.getFullYear()+y,d.getMonth(),d.getDate()))}
+
+/* ===== amounts in words (Indian style) ===== */
+var ONES=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],TENS=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+function w99(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"")}
+function rupeeWords(a){var rs=Math.floor(a+1e-9),ps=Math.round((a-rs)*100);if(ps===100){rs++;ps=0}
+  var p=[],cr=Math.floor(rs/1e7),lk=Math.floor(rs%1e7/1e5),th=Math.floor(rs%1e5/1e3),hu=Math.floor(rs%1e3/100),rest=rs%100;
+  if(cr)p.push((cr<100?w99(cr):String(cr))+" Crore");if(lk)p.push(w99(lk)+" Lakh");if(th)p.push(w99(th)+" Thousand");if(hu)p.push(ONES[hu]+" Hundred");
+  var s=rs===0?"Zero":p.join(" ");if(rest)s+=(rs>100?" and ":(s?" ":""))+w99(rest);
+  return "Rupees "+s+(ps?" and "+w99(ps)+" Paise":"")+" only"}
+
+/* ===== GST maths ===== */
+function stateOf(g){var c=parseInt((g||"").slice(0,2),10);return STATES[c]?STATES[c]+" ("+String(c).padStart(2,"0")+")":""}
+function isIntra(inv,b){if(inv.gstMode==="Intra-State")return true;if(inv.gstMode==="Inter-State")return false;var g=(inv.custGstin||"").trim();if(!g)return true;return g.slice(0,2)===(b.gstin||"").slice(0,2)}
+function calcInv(inv,b){var intra=isIntra(inv,b),by={},lines=[];
+  (inv.items||[]).forEach(function(i){var amt=r2(num(i.qty)*num(i.rate));lines.push(amt);if(!(i.desc||"").trim()&&!amt)return;var k=String(num(i.gst));by[k]=r2((by[k]||0)+amt)});
+  var rates=Object.keys(by).map(Number).sort(function(a,b){return a-b}).map(function(r){var tx=by[String(r)];return{rate:r,taxable:tx,cgst:intra?r2(tx*r/200):0,sgst:intra?r2(tx*r/200):0,igst:intra?0:r2(tx*r/100)}});
+  var t={lines:lines,intra:intra,rates:rates,taxable:0,cgst:0,sgst:0,igst:0};
+  rates.forEach(function(x){t.taxable=r2(t.taxable+x.taxable);t.cgst=r2(t.cgst+x.cgst);t.sgst=r2(t.sgst+x.sgst);t.igst=r2(t.igst+x.igst)});
+  var exact=t.taxable+t.cgst+t.sgst+t.igst;t.grand=Math.round(exact);t.round=r2(t.grand-exact);t.tax=r2(t.cgst+t.sgst+t.igst);return t}
+
+/* ===== PDF toolkit ===== */
+var PW=210,MX=15.2,CW=179.6,BOT=283;
+function T(s){return String(s==null?"":s).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2022/g,"-").replace(/\u2026/g,"...").replace(/\u20B9/g,"Rs.").replace(/\u00D7/g,"x").replace(/[^\x00-\xFF]/g,"?")}
+function lh(size){return size*0.3528*1.28}
+function fnt(d,o){d.setFont("helvetica",o.bold?(o.italic?"bolditalic":"bold"):(o.italic?"italic":"normal"));d.setFontSize(o.size||9);d.setTextColor.apply(d,o.color||INK)}
+function txt(d,s,x,y,o){o=o||{};fnt(d,o);var op={};if(o.align)op.align=o.align;if(o.cs)op.charSpace=o.cs;d.text(T(s),x,y,op)}
+function spaced(d,s,cx,y,o){fnt(d,o);var t=T(s),w=d.getTextWidth(t)+o.cs*(t.length-1);d.text(t,cx-w/2,y,{charSpace:o.cs})}
+function wrap(d,s,w,o){fnt(d,o);return d.splitTextToSize(T(s)||" ",w)}
+function frame(d){d.setDrawColor.apply(d,RED);d.setLineWidth(0.6);d.rect(5,5,200,287)}
+function rect(d,x,y,w,hh,fill,line){if(fill){d.setFillColor.apply(d,fill)}if(line){d.setDrawColor.apply(d,line);d.setLineWidth(0.2)}d.rect(x,y,w,hh,fill&&line?"FD":fill?"F":"S")}
+function newPdf(){var d=new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true});frame(d);return{d:d,y:15}}
+function need(c,hh){if(c.y+hh>BOT){c.d.addPage();frame(c.d);c.y=15;return true}return false}
+function letterhead(c,b,title,sub){var d=c.d;d.addImage(LOGO,"PNG",19.5,15,17.5,20.7);
+  txt(d,b.name,43,20.8,{size:22,bold:true,color:RED,cs:0.5});
+  txt(d,b.tagline,43,25.7,{size:9.5,bold:true});
+  txt(d,b.address,43,29.4,{size:9});
+  txt(d,"Ph: "+b.phone+"   |   Email: "+b.email,43,33,{size:9});
+  txt(d,"Web: "+b.web+"   |   ",43,36.6,{size:9});var w=d.getTextWidth(T("Web: "+b.web+"   |   "));txt(d,"GSTIN: "+b.gstin,43+w,36.6,{size:9,bold:true});
+  rect(d,MX,43.2,CW,0.8,RED);rect(d,MX,45.4,CW,15.6,DARK);rect(d,MX,45.4,CW,0.9,RED);rect(d,MX,60.3,CW,0.9,RED);
+  spaced(d,title,PW/2,54,{size:18,bold:true,color:[255,255,255],cs:1.5});
+  if(sub)spaced(d,sub,PW/2,58.4,{size:8,color:PINK,cs:0.9});
+  c.y=67}
+function secHead(c,s){need(c,12);txt(c.d,s,MX,c.y+3.5,{size:10.5,bold:true,color:RED,cs:0.5});rect(c.d,MX,c.y+5,CW,0.35,RED);c.y+=7.5}
+function labelCell(d,x,y,w,hh,s,o){rect(d,x,y,w,hh,GREY,LINEC);var ls=wrap(d,s,w-4,{size:8.2,bold:true,color:MUT});var ty=y+(hh-ls.length*lh(8.2))/2+lh(8.2)*0.78;ls.forEach(function(l,i){txt(d,l,x+2,ty+i*lh(8.2),{size:8.2,bold:true,color:MUT})})}
+function valCell(d,x,y,w,hh,s,o){o=o||{};rect(d,x,y,w,hh,null,LINEC);var sz=o.size||9.5,ls=wrap(d,s,w-4,{size:sz,bold:o.bold});var ty=y+(hh-ls.length*lh(sz))/2+lh(sz)*0.78;ls.forEach(function(l,i){txt(d,l,x+2,ty+i*lh(sz),{size:sz,bold:o.bold})})}
+/* generic table: cols=[{w,a:'l|c|r'}], head=[..], rows=[[..]] */
+function table(c,cols,head,rows,o){o=o||{};var d=c.d,size=o.size||8.5,hs=o.headSize||8,pad=1.5,mh=o.minH||6;
+  function drawHead(){var ls=head.map(function(t,i){return wrap(d,t,cols[i].w-2*pad,{size:hs,bold:true})}),hh=Math.max.apply(null,ls.map(function(l){return l.length}))*lh(hs)+2*pad+0.6;
+    need(c,hh+mh);var x=MX;cols.forEach(function(col,i){rect(d,x,c.y,col.w,hh,RED,[255,255,255]);var ty=c.y+(hh-ls[i].length*lh(hs))/2+lh(hs)*0.78;ls[i].forEach(function(l,k){var tx=x+col.w/2;txt(d,l,tx,ty+k*lh(hs),{size:hs,bold:true,color:[255,255,255],align:"center"})});x+=col.w});c.y+=hh}
+  drawHead();
+  rows.forEach(function(r){var bold=r.bold,cells=r.cells||r;var ls=cells.map(function(t,i){return wrap(d,t,cols[i].w-2*pad,{size:size,bold:bold})}),rh=Math.max(mh,Math.max.apply(null,ls.map(function(l){return l.length}))*lh(size)+2*pad);
+    if(c.y+rh>BOT){d.addPage();frame(d);c.y=15;drawHead()}
+    var x=MX;cols.forEach(function(col,i){rect(d,x,c.y,col.w,rh,bold?GREY:null,LINEC);var a=col.a||"l";ls[i].forEach(function(l,k){var ty=c.y+pad+lh(size)*0.78+k*lh(size);var tx=a==="r"?x+col.w-pad:a==="c"?x+col.w/2:x+pad;txt(d,l,tx,ty,{size:size,bold:bold,align:a==="r"?"right":a==="c"?"center":undefined})});x+=col.w});c.y+=rh})}
+/* paragraph with optional bold lead, returns nothing; advances c.y */
+function para(c,s,o){o=o||{};var d=c.d,size=o.size||9.3,x=o.x==null?MX:o.x,w=o.w||CW,lead=o.lead||"";
+  var words=[];if(lead)lead.split(/\s+/).forEach(function(t){if(t)words.push({t:t,b:true})});T(s).split(/\s+/).forEach(function(t){if(t)words.push({t:t,b:!!o.bold})});
+  var lines=[],cur=[],cw=0;words.forEach(function(wd){fnt(d,{size:size,bold:wd.b});var tw=d.getTextWidth(wd.t),sp=d.getTextWidth(" ");if(cur.length&&cw+sp+tw>w){lines.push(cur);cur=[];cw=0}cw+=(cur.length?sp:0)+tw;cur.push(wd)});if(cur.length)lines.push(cur);
+  lines.forEach(function(l){need(c,lh(size));var cx=x;l.forEach(function(wd){txt(d,wd.t,cx,c.y+lh(size)*0.78,{size:size,bold:wd.b,color:o.color});fnt(d,{size:size,bold:wd.b});cx+=d.getTextWidth(wd.t)+d.getTextWidth(" ")});c.y+=lh(size)});}
+function footers(c,note){var d=c.d,n=d.getNumberOfPages();for(var i=1;i<=n;i++){d.setPage(i);d.setDrawColor.apply(d,RED);d.setLineWidth(0.3);d.line(MX,285.2,MX+CW,285.2);if(note)txt(d,note,PW/2,288.6,{size:8,italic:true,color:MUT,align:"center"});if(n>1)txt(d,"Page "+i+" of "+n,MX+CW,288.6,{size:8,color:MUT,align:"right"})}}
+function safeName(s){return String(s).replace(/[^A-Za-z0-9 ._-]/g,"-").replace(/\s+/g," ").trim()}
+async function savePdf(c,name){try{if(!dl){toast("PDF download is not available in this view. Open the app in Claude on a browser or phone.",true);return}
+  await dl.save({filename:safeName(name)+".pdf",data:c.d.output("blob")});toast("PDF ready")}catch(e){if(e&&e.code==="declined")return;toast("Could not create the PDF. Try again.",true)}}
+
+/* ===== PDF: invoice / quotation ===== */
+function pdfInvoice(inv){var b=biz(),k=calcInv(inv,b),c=newPdf(),d=c.d;
+  letterhead(c,b,inv.docType||"TAX INVOICE",inv.copy||"");
+  var lw=100,rw=CW-lw,rows=[["Invoice No",inv.no],["Invoice Date",dmy(inv.date)],["Customer PO No.",inv.po],["PO Date",dmy(inv.poDate)],["Dispatched Through",inv.dispatched],["Payment Terms",inv.terms],["Tax applied",k.intra?"CGST + SGST":"IGST"]],rh=6.2,boxH=rows.length*rh;
+  rect(d,MX,c.y,lw,6,GREY,LINEC);txt(d,"BILL TO (CUSTOMER)",MX+2,c.y+4.2,{size:8.2,bold:true,color:MUT});
+  rect(d,MX,c.y+6,lw,boxH-6,null,LINEC);var yy=c.y+6+1.5;
+  var nl=wrap(d,inv.custName||"",lw-4,{size:10,bold:true});nl.forEach(function(l){txt(d,l,MX+2,yy+lh(10)*0.78,{size:10,bold:true});yy+=lh(10)});
+  wrap(d,inv.custAddress||"",lw-4,{size:8.8}).forEach(function(l){if(l.trim()){txt(d,l,MX+2,yy+lh(8.8)*0.78,{size:8.8});yy+=lh(8.8)}});
+  if(inv.custGstin){txt(d,"GSTIN : "+inv.custGstin,MX+2,yy+lh(8.8)*0.78,{size:8.8,bold:true});yy+=lh(8.8)}
+  var pos=stateOf(inv.custGstin)||stateOf(b.gstin);if(pos){txt(d,"Place of Supply : "+pos,MX+2,yy+lh(8.8)*0.78,{size:8.8});yy+=lh(8.8)}
+  if(inv.custPhone){txt(d,"Phone : "+inv.custPhone,MX+2,yy+lh(8.8)*0.78,{size:8.8});yy+=lh(8.8)}
+  var extra=Math.max(0,yy+1.5-(c.y+boxH));var H=boxH+extra;
+  if(extra>0)rect(d,MX,c.y+6,lw,H-6,null,LINEC);
+  rows.forEach(function(r,i){var ry=c.y+i*rh;labelCell(d,MX+lw,ry,38,rh,r[0].toUpperCase());valCell(d,MX+lw+38,ry,rw-38,rh,r[1]||"",{bold:true,size:9})});
+  c.y+=Math.max(H,boxH)+4;
+  var cols=[{w:11,a:"c"},{w:68},{w:19,a:"c"},{w:13,a:"r"},{w:13,a:"c"},{w:21,a:"r"},{w:13,a:"r"},{w:21.6,a:"r"}];
+  var its=[];(inv.items||[]).forEach(function(i,n){if(!(i.desc||"").trim()&&!num(i.rate))return;its.push([String(its.length+1),i.desc||"",i.hsn||"",String(num(i.qty)||""),i.unit||"",m2(num(i.rate)),num(i.gst)+"%",m2(k.lines[n])])});
+  table(c,cols,["S.No","Description of Goods / Services","HSN / SAC","Qty","Unit","Rate (Rs.)","GST %","Amount (Rs.)"],its,{minH:7});
+  c.y+=3;need(c,60);
+  var wl=wrap(d,rupeeWords(k.grand)+"     E & O.E",96,{size:9,bold:true}),ah=7+wl.length*lh(9)+3;
+  var tr=[["TOTAL (Taxable Value)",k.taxable]];if(k.intra){tr.push(["Add : CGST",k.cgst]);tr.push(["Add : SGST",k.sgst])}else tr.push(["Add : IGST",k.igst]);tr.push(["Round off",k.round]);
+  var th=tr.length*6.2+8.5,top=c.y,bh=Math.max(ah,th);
+  rect(d,MX,top,100,6,GREY,LINEC);txt(d,"AMOUNT CHARGEABLE (IN WORDS)",MX+2,top+4.2,{size:8.2,bold:true,color:MUT});rect(d,MX,top+6,100,bh-6,null,LINEC);
+  var wy=top+7;wl.forEach(function(l){txt(d,l,MX+2,wy+lh(9)*0.78,{size:9,bold:true});wy+=lh(9)});
+  tr.forEach(function(r,i){var ry=top+i*6.2;valCell(d,MX+100,ry,50,6.2,r[0],{size:9});valCell(d,MX+150,ry,CW-150,6.2,m2(r[1]),{size:9,bold:true});var yy2=ry;d.setDrawColor.apply(d,LINEC)});
+  var gy=top+tr.length*6.2;rect(d,MX+100,gy,CW-100,8.5,RED,null);txt(d,"GRAND TOTAL (Rs.)",MX+102,gy+5.6,{size:9.5,bold:true,color:[255,255,255]});txt(d,m2(k.grand),MX+CW-2,gy+5.6,{size:11,bold:true,color:[255,255,255],align:"right"});
+  c.y=top+bh+4;need(c,30);
+  var tc=[{w:42,a:"r"},{w:25,a:"c"},{w:36,a:"r"},{w:36,a:"r"},{w:40.6,a:"r"}];
+  var trs=k.rates.map(function(r){return [m2(r.taxable),r.rate+"%",m2(r.cgst),m2(r.sgst),m2(r.igst)]});trs.push({bold:true,cells:[m2(k.taxable),"Total",m2(k.cgst),m2(k.sgst),m2(k.igst)]});
+  table(c,tc,["Taxable Value","GST Rate","CGST (Rs.)","SGST (Rs.)","IGST (Rs.)"],trs,{size:8.5,minH:6});
+  c.y+=2;para(c,"Tax Amount (in words) : ("+rupeeWords(k.tax)+")",{size:8.8,bold:true});c.y+=3;
+  need(c,52);var top2=c.y,bl=[["Bank Name",b.bank],["A/C No.",b.acct],["IFSC Code",b.ifsc],["Branch",b.branch]];
+  rect(d,MX,top2,92,6,GREY,LINEC);txt(d,"DECLARATION",MX+2,top2+4.2,{size:8.2,bold:true,color:MUT});rect(d,MX,top2+6,92,26,null,LINEC);
+  var dy=top2+7;wrap(d,b.declaration,88,{size:8.5}).forEach(function(l){txt(d,l,MX+2,dy+lh(8.5)*0.78,{size:8.5});dy+=lh(8.5)});
+  if(inv.notes){wrap(d,inv.notes,88,{size:8.5,italic:true}).forEach(function(l){if(dy<top2+31){txt(d,l,MX+2,dy+lh(8.5)*0.78,{size:8.5,italic:true});dy+=lh(8.5)}})}
+  rect(d,MX+92,top2,CW-92,6,GREY,LINEC);txt(d,"COMPANY'S BANK DETAILS",MX+94,top2+4.2,{size:8.2,bold:true,color:MUT});
+  bl.forEach(function(r,i){var ry=top2+6+i*6.5;labelCell(d,MX+92,ry,28,6.5,r[0].toUpperCase());valCell(d,MX+120,ry,CW-120,6.5,r[1],{bold:true,size:9})});
+  c.y=top2+36;need(c,28);
+  txt(d,"Customer's seal & signature",MX+2,c.y+22,{size:9,bold:true});d.setDrawColor(0,0,0);d.setLineWidth(0.3);d.line(MX,c.y+17,MX+70,c.y+17);
+  txt(d,"For "+b.name,MX+CW-2,c.y+4,{size:9.5,bold:true,align:"right"});d.line(MX+CW-70,c.y+17,MX+CW,c.y+17);txt(d,"Authorised Signatory",MX+CW-2,c.y+22,{size:9,bold:true,align:"right"});
+  footers(c,"This is a computer generated "+String(inv.docType||"document").toLowerCase()+".");
+  return c}
+
+/* ===== PDF: warranty certificate ===== */
+function pdfWarranty(w){var b=biz(),c=newPdf(),d=c.d;
+  letterhead(c,b,"WARRANTY CERTIFICATE",w.title||"FIRE EXTINGUISHER SUPPLY & INSTALLATION");
+  var cw=[26,34.2,26.2,33.5,28.3,31.4],vals=[["CERTIFICATE NO.",w.certNo],["DATE OF ISSUE",dmy(w.issueDate)],["INVOICE NO.",w.invoiceNo]],x=MX;
+  vals.forEach(function(v,i){labelCell(d,x,c.y,cw[i*2],8.8,v[0]);valCell(d,x+cw[i*2],c.y,cw[i*2+1],8.8,v[1]||"",{bold:true,size:10.5});x+=cw[i*2]+cw[i*2+1]});
+  c.y+=8.8+3.5;secHead(c,"THIS IS TO CERTIFY THAT");
+  [["CUSTOMER NAME",w.custName],["ADDRESS",w.custAddress],["SITE OF INSTALLATION",w.site],["CONTACT PERSON / PHONE",w.contact]].forEach(function(r){
+    var ls=wrap(d,r[1]||"",CW-44.6,{size:9.5,bold:true}),hh=Math.max(6.8,ls.length*lh(9.5)+2.4);labelCell(d,MX,c.y,40.6,hh,r[0]);valCell(d,MX+40.6,c.y,CW-40.6,hh,r[1]||"",{bold:true,size:9.5});c.y+=hh});
+  c.y+=2.5;para(c,w.intro||wintro(),{size:9.4});c.y+=2.5;
+  var cols=[{w:11,a:"c"},{w:42,a:"l"},{w:11,a:"c"},{w:34,a:"c"},{w:21,a:"c"},{w:37.6,a:"c"},{w:23,a:"c"}],rows=(w.items||[]).filter(function(i){return (i.desc||"").trim()}).map(function(i,n){return [String(n+1),i.desc,(i.qty||"")+(i.unit?" "+i.unit:""),i.serial||"",i.years?i.years+(num(i.years)===1?" Year":" Years"):"",(dmy(i.from)||"")+(i.to?"\nto\n"+dmy(i.to):""),i.remarks||""]});
+  table(c,cols,["S.NO","PRODUCT DESCRIPTION","QTY","SERIAL / BATCH NO.","WARRANTY","WARRANTY VALID FROM - TO","REMARKS"],rows,{size:8.8,minH:12});
+  c.y+=4;need(c,16);var tw=[59.8,59.8,60],tv=[["DATE OF INSTALLATION",dmy(w.installDate)],["NEXT INSPECTION DUE",dmy(w.nextInspection)],["SERVICE / WARRANTY HELPLINE",w.helpline||b.phone]];x=MX;
+  tv.forEach(function(v,i){rect(d,x,c.y,tw[i],12.5,GREY,LINEC);txt(d,v[0],x+2,c.y+4.6,{size:8.2,bold:true,color:MUT});txt(d,v[1]||"",x+2,c.y+9.8,{size:10.2,bold:true});x+=tw[i]});
+  c.y+=15.5;secHead(c,"TERMS & CONDITIONS");
+  String(b.terms||"").split("\n").filter(function(l){return l.trim()}).forEach(function(l,i){var m=/^(.*?\.)\s(.*)$/.exec(l.trim()),lead=m?m[1]:"",rest=m?m[2]:l;need(c,9);var y0=c.y;txt(d,String(i+1)+".",MX+1,y0+lh(8.6)*0.78,{size:8.6,bold:true});para(c,rest,{lead:lead,x:MX+8.5,w:CW-9,size:8.6});c.y+=0.6});
+  c.y+=4;need(c,32);var s=c.y;txt(d,"Received in good condition",MX+10,s+5,{size:9.3,bold:true});
+  txt(d,"Place :  "+(w.place||b.place),PW/2-8,s+11,{size:9.5,bold:true});txt(d,"Date  :  "+dmy(w.issueDate),PW/2-8,s+17,{size:9.5,bold:true});
+  d.setDrawColor(0,0,0);d.setLineWidth(0.3);d.line(MX+2,s+25,MX+60,s+25);d.line(MX+CW-62,s+25,MX+CW-2,s+25);
+  txt(d,"Customer Signature & Seal",MX+10,s+30,{size:9.3,bold:true});txt(d,"For "+b.name,MX+CW-58,s+5,{size:9.3,bold:true});txt(d,"Authorised Signatory",MX+CW-58,s+30,{size:9.3,bold:true});
+  footers(c,b.warrantyFooter);return c}
+
+/* ===== PDF: MOU ===== */
+function mouFill(t,f){return String(t||"").replace(/\{(\w+)\}/g,function(_,k){var v=(f&&f[k]!=null?String(f[k]):"").trim();return v||"__________"})}
+function pdfMou(m){var b=biz(),c=newPdf(),d=c.d,f=m.fields||{};
+  letterhead(c,b,"MEMORANDUM OF UNDERSTANDING",(m.subtitle||"").toUpperCase());
+  (m.sections||[]).forEach(function(s,idx){var body=mouFill(s.t,f),head=(s.h||"").trim();
+    if(head){need(c,14);c.y+=1.5;txt(d,mouFill(head,f),MX,c.y+lh(10.5)*0.78,{size:10.5,bold:true,color:RED});c.y+=lh(10.5)+1}
+    body.split("\n").forEach(function(l){if(!l.trim()){c.y+=1.6;return}var bl=/^\s*[-\u2022]\s+/.test(l);
+      if(bl){need(c,lh(9.5));d.setFillColor.apply(d,INK);d.circle(MX+3,c.y+lh(9.5)*0.5,0.45,"F");para(c,l.replace(/^\s*[-\u2022]\s+/,""),{x:MX+6,w:CW-6,size:9.5})}
+      else para(c,l,{size:9.5});c.y+=0.7});
+    c.y+=1.2});
+  need(c,60);c.y+=3;var cw=CW/2,y0=c.y;
+  [["For "+(f.p1Name||"First Party")+" (First Party)",f.p1Rep],["For "+(f.p2Name||"Second Party")+" (Second Party)",f.p2Rep]].forEach(function(p,i){var x=MX+i*cw;rect(d,x,y0,cw,8,GREY,LINEC);txt(d,wrap(d,p[0],cw-4,{size:8.8,bold:true})[0],x+2,y0+5.2,{size:8.8,bold:true});
+    rect(d,x,y0+8,cw,40,null,LINEC);["Signature:","Name:","Designation:","Date:"].forEach(function(l,k){var ly=y0+8+k*10+8;txt(d,l,x+2,ly,{size:8.8,bold:true,color:MUT});d.setDrawColor.apply(d,LINEC);d.setLineWidth(0.2);d.line(x+26,ly+0.6,x+cw-3,ly+0.6)});
+    if(p[1])txt(d,p[1],x+27,y0+8+10+7.4,{size:8.8})});
+  c.y=y0+52;need(c,34);secHead(c,"WITNESSES");
+  for(var i=1;i<=2;i++){var ry=c.y;rect(d,MX,ry,CW,9,null,LINEC);txt(d,i+".  Name:",MX+2,ry+5.8,{size:8.8,bold:true,color:MUT});txt(d,"Signature:",MX+62,ry+5.8,{size:8.8,bold:true,color:MUT});txt(d,"Address:",MX+112,ry+5.8,{size:8.8,bold:true,color:MUT});c.y+=9}
+  footers(c,"MOU - "+(f.p2Name||"Second Party")+" - "+(f.p1Name||""));return c}
+
+/* ===== PDF: GST summary + register ===== */
+function gstData(month){var b=biz(),inv=S.invoices.filter(function(i){return i.docType==="TAX INVOICE"&&(i.date||"").slice(0,7)===month}).sort(function(a,c){return (a.date||"").localeCompare(c.date||"")}),reg=[],B2B={n:0,t:0,c:0,s:0,i:0,v:0},B2C={n:0,t:0,c:0,s:0,i:0,v:0},byRate={};
+  inv.forEach(function(i){var k=calcInv(i,b),bucket=(i.custGstin||"").trim()?B2B:B2C;bucket.n++;
+    k.rates.forEach(function(r){var v=r2(r.taxable+r.cgst+r.sgst+r.igst);reg.push({date:i.date,no:i.no,cust:i.custName,rate:r.rate,t:r.taxable,c:r.cgst,s:r.sgst,i:r.igst,v:v});bucket.t=r2(bucket.t+r.taxable);bucket.c=r2(bucket.c+r.cgst);bucket.s=r2(bucket.s+r.sgst);bucket.i=r2(bucket.i+r.igst);bucket.v=r2(bucket.v+v);
+      var x=byRate[r.rate]||(byRate[r.rate]={rate:r.rate,t:0,c:0,s:0,i:0,v:0});x.t=r2(x.t+r.taxable);x.c=r2(x.c+r.cgst);x.s=r2(x.s+r.sgst);x.i=r2(x.i+r.igst);x.v=r2(x.v+v)})});
+  var tot={n:B2B.n+B2C.n,t:r2(B2B.t+B2C.t),c:r2(B2B.c+B2C.c),s:r2(B2B.s+B2C.s),i:r2(B2B.i+B2C.i),v:r2(B2B.v+B2C.v)};
+  return{reg:reg,B2B:B2B,B2C:B2C,tot:tot,rates:Object.keys(byRate).map(Number).sort(function(a,c){return a-c}).map(function(r){return byRate[r]})}}
+function pdfGst(month,itc){var b=biz(),g=gstData(month),c=newPdf(),y=+month.slice(0,4),mo=+month.slice(5,7),last=new Date(y,mo,0).getDate();
+  letterhead(c,b,"GST SUMMARY","PERIOD 01."+month.slice(5,7)+"."+y+" TO "+last+"."+month.slice(5,7)+"."+y);
+  secHead(c,"OUTWARD SUPPLIES");var cols=[{w:54},{w:18,a:"r"},{w:29,a:"r"},{w:26,a:"r"},{w:26,a:"r"},{w:26.6,a:"r"}];
+  function rw(n,o){return [n,String(o.n),m2(o.t),m2(o.c),m2(o.s),m2(o.i)]}
+  table(c,cols,["Section","Invoices","Taxable value","CGST","SGST","IGST"],[rw("B2B (registered customers)",g.B2B),rw("B2C (unregistered customers)",g.B2C),{bold:true,cells:rw("TOTAL OUTWARD SUPPLIES",g.tot)}],{minH:6.5});
+  c.y+=4;secHead(c,"RATE-WISE");table(c,[{w:30},{w:42,a:"r"},{w:35,a:"r"},{w:35,a:"r"},{w:37.6,a:"r"}],["GST rate","Taxable value","CGST","SGST","IGST"],g.rates.map(function(r){return [r.rate+"%",m2(r.t),m2(r.c),m2(r.s),m2(r.i)]}),{minH:6.5});
+  c.y+=4;secHead(c,"TAX PAYABLE");itc=itc||{};var rows=[["Output tax (from sales)",g.tot.c,g.tot.s,g.tot.i],["Less: Input tax credit (GSTR-2B)",num(itc.cgst),num(itc.sgst),num(itc.igst)]],net=[r2(g.tot.c-num(itc.cgst)),r2(g.tot.s-num(itc.sgst)),r2(g.tot.i-num(itc.igst))];
+  table(c,[{w:80},{w:33,a:"r"},{w:33,a:"r"},{w:33.6,a:"r"}],["","CGST","SGST","IGST"],rows.map(function(r){return [r[0],m2(r[1]),m2(r[2]),m2(r[3])]}).concat([{bold:true,cells:["Net tax to pay (simple difference)",m2(net[0]),m2(net[1]),m2(net[2])]}]),{minH:6.5});
+  c.y+=2;para(c,"Net figures are a simple difference. IGST credit can be set off against CGST and SGST in a fixed order. Confirm with your CA before paying.",{size:8.3,color:MUT});
+  c.d.addPage();frame(c.d);c.y=15;secHead(c,"SALES REGISTER - "+month.slice(5,7)+"."+y);
+  table(c,[{w:19},{w:20},{w:42},{w:12,a:"r"},{w:23,a:"r"},{w:19,a:"r"},{w:19,a:"r"},{w:19,a:"r"},{w:6.6}].slice(0,8).map(function(x,i){return x}),["Date","Invoice","Customer","GST","Taxable","CGST","SGST","IGST"],g.reg.map(function(r){return [dmy(r.date),r.no||"",r.cust||"",r.rate+"%",m2(r.t),m2(r.c),m2(r.s),m2(r.i)]}),{size:7.8,minH:5.5});
+  footers(c,"Calculation aid, not tax advice. Check returns with your CA.");return c}
+
+/* ===== UI shell ===== */
+function openSheet(title,content,wide){$("#sheetTitle").textContent=title;$("#panel").className="panel"+(wide?" wide":"");$("#sheetBody").replaceChildren(content);$("#sheet").hidden=false;$("#sheetBody").scrollTop=0;
+  if(!canWrite)content.querySelectorAll("input,select,textarea").forEach(function(x){x.disabled=true})}
+function closeSheet(){$("#sheet").hidden=true;$("#sheetBody").replaceChildren()}
+function fld(l,el){return h("label",{class:"fld"},h("span",null,l),el)}
+function opts(list,sel){return list.map(function(o){return h("option",{value:o,selected:String(o)===String(sel)},o)})}
+function sel(list,v,id){return h("select",{id:id,value:v},opts(list,v))}
+function inp(id,type,v,ex){return h("input",Object.assign({id:id,type:type,value:v==null?"":v},ex||{}))}
+function area(id,v,rows){return h("textarea",{id:id,rows:rows||3,value:v||""})}
+function delBtn(go){var b=h("button",{class:"btn danger",type:"button"},"Delete"),t;b.addEventListener("click",function(){if(b.dataset.arm){clearTimeout(t);go();return}b.dataset.arm="1";b.textContent="Tap again to delete";t=setTimeout(function(){delete b.dataset.arm;b.textContent="Delete"},3000)});return b}
+function pill(t,c){return h("span",{class:"pill "+(c||"")},t)}
+function band(t,s){return h("div",{class:"band"},h("b",null,t),s?h("span",null,s):null)}
+function topBar(btns){return h("div",{class:"bar"},btns)}
+function emptyMsg(k,load,txt){return h("div",{class:"empty"},ready[k]?txt:"Loading")}
+function actBtn(label,fn,cls){return h("button",{class:"btn "+(cls||""),type:"button",onclick:fn},label)}
+function autoGrow(t){t.style.height="auto";t.style.height=Math.max(t.scrollHeight+2,64)+"px"}
+
+/* ----- Home ----- */
+function leadStatus(l){if(l.stage==="Won")return["Won","ok",null];if(l.stage==="Lost")return["Closed","",null];if(!l.followup)return["Set a date","info",null];var d=diffDays(parse(l.followup),today());return d<0?["Overdue","bad",d]:d<=2?["Due soon","warn",d]:["On track","ok",d]}
+function isOpen(l){return l.stage!=="Won"&&l.stage!=="Lost"}
+function amcInfo(a){if(!a.last||!a.every)return{next:null,days:null,label:"Set dates",cls:"info"};var next=addMonths(parse(a.last),a.every),d=diffDays(next,today());return{next:next,days:d,label:d<0?"Overdue":d<=14?"Due soon":"OK",cls:d<0?"bad":d<=14?"warn":"ok"}}
+function homeView(){var root=h("div",{class:"list"});return{el:root,refresh:function(){var b=biz();
+  var mon=iso(today()).slice(0,7),billed=0,unpaid=0;S.invoices.forEach(function(i){if(i.docType!=="TAX INVOICE"&&i.docType!=="BILL OF SUPPLY")return;var g=calcInv(i,b).grand;if((i.date||"").slice(0,7)===mon)billed+=g;if(i.status!=="Paid")unpaid+=g});
+  var open=S.leads.filter(isOpen),pipe=open.reduce(function(s,l){return s+num(l.value)},0),amcs=S.amc.map(function(a){return{a:a,i:amcInfo(a)}}),amcDue=amcs.filter(function(x){return x.i.label!=="OK"&&x.i.label!=="Set dates"}).length;
+  var kp=function(v,l,hot){return h("div",{class:"kpi"+(hot?" hot":"")},h("span",null,l),h("b",null,v))};
+  var att=[];S.leads.forEach(function(l){var s=leadStatus(l);if(s[0]==="Overdue"||s[0]==="Due soon")att.push({d:s[2],t:l.name||"Unnamed lead",sub:"Lead follow-up"+(l.company?" · "+l.company:""),p:s[0],c:s[1],go:function(){leadSheet(l)}})});
+  amcs.forEach(function(x){if(x.i.label==="Overdue"||x.i.label==="Due soon")att.push({d:x.i.days,t:x.a.client||"Unnamed client",sub:"AMC · "+(x.a.equipment||""),p:x.i.label,c:x.i.cls,go:function(){amcSheet(x.a)}})});
+  S.invoices.forEach(function(i){if(i.status==="Paid"||(i.docType!=="TAX INVOICE"&&i.docType!=="BILL OF SUPPLY"))return;var d=diffDays(parse(i.date||iso(today())),today())+30;if(d<=7)att.push({d:d,t:(i.custName||"Customer")+" · "+i.no,sub:"Payment pending · "+money(calcInv(i,b).grand),p:d<0?"Overdue":"Due soon",c:d<0?"bad":"warn",go:function(){invoiceSheet(i)}})});
+  att.sort(function(a,c){return a.d-c.d});
+  root.replaceChildren(band("Today",today().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})),
+    h("div",{class:"quick"},actBtn("New invoice",function(){invoiceSheet(null)},"primary"),actBtn("New warranty",function(){warrantySheet(null)},"dark"),actBtn("New MOU",function(){mouSheet(null)},"dark"),actBtn("New lead",function(){leadSheet(null)})),
+    h("div",{class:"kpis"},kp(money(billed),"Billed this month"),kp(money(unpaid),"Payment pending",unpaid>0),kp(String(open.length),"Open leads"),kp(money(pipe),"Pipeline"),kp(String(amcDue),"AMC due or late",amcDue>0),kp(String(S.invoices.length+S.warranties.length+S.mous.length),"Documents made")),
+    h("h2",{class:"sec"},"Needs attention"),
+    att.length?h("div",{class:"list"},att.slice(0,8).map(function(x){return h("button",{class:"card",type:"button",onclick:x.go},h("div",{class:"row"},h("div",{class:"title"},x.t),pill(x.p,x.c)),h("div",{class:"row"},h("div",{class:"sub"},x.sub),h("div",{class:"sub num"},rel(x.d))))})):h("div",{class:"empty"},ready.leads&&ready.invoices?"Nothing is late right now.":"Loading"))}}}
+
+/* ----- Customers ----- */
+function customersView(){var list=h("div",{class:"list"}),add=actBtn("Add customer",function(){customerSheet(null)},"primary");
+  var q=h("input",{class:"search",type:"search",id:"custSearch",placeholder:"Search customers","aria-label":"Search customers",oninput:function(e){VS.custQ=e.target.value;draw()}});
+  function draw(){add.hidden=!canWrite;var s=VS.custQ.toLowerCase(),rows=S.customers.filter(function(c){return !s||[c.name,c.gstin,c.phone,c.address].join(" ").toLowerCase().indexOf(s)>=0}).sort(function(a,b){return (a.name||"").localeCompare(b.name||"")});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(c){return h("button",{class:"card",type:"button",onclick:function(){customerSheet(c)}},h("div",{class:"title"},c.name||"Unnamed"),h("div",{class:"sub"},c.address||""),h("div",{class:"pills"},c.gstin?pill("GSTIN "+c.gstin,"info"):pill("No GSTIN (B2C)",""),c.phone?h("span",{class:"sub"},c.phone):null))}):[emptyMsg("customers",0,"No customers yet. Add each customer once and pick them on invoices and certificates.")])}
+  return{el:h("div",{class:"list"},band("Customers","Used on invoices, quotations and warranties"),topBar([add]),q,list),refresh:draw}}
+function customerSheet(c){var isNew=!c,d=c||{};var f={name:inp("c-name","text",d.name),address:area("c-addr",d.address,3),gstin:inp("c-gstin","text",d.gstin,{autocapitalize:"characters"}),phone:inp("c-phone","text",d.phone)};var note=h("div",{class:"note"});
+  function chk(){var g=f.gstin.value.trim().toUpperCase();note.textContent=!g?"Leave blank for an unregistered customer (B2C).":g.length!==15?"A GSTIN has 15 characters. Check it on the GST portal.":stateOf(g)?"State: "+stateOf(g):"Unknown state code in GSTIN."}
+  f.gstin.addEventListener("input",chk);chk();
+  openSheet(isNew?"New customer":"Edit customer",h("div",{style:"display:grid;gap:12px"},fld("Customer name",f.name),fld("Address",f.address),h("div",{class:"grid2"},fld("GSTIN",f.gstin),fld("Phone or email",f.phone)),note,
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){if(!f.name.value.trim()){toast("Add the customer name",true);return}var id=isNew?newId("customers"):c.id;
+      var ok=await write(function(){return db.collection("customers").doc(id).set({name:f.name.value.trim(),address:f.address.value.trim(),gstin:f.gstin.value.trim().toUpperCase(),phone:f.phone.value.trim()})},"Customer saved");if(ok)closeSheet()}},"Save"):null,
+      canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("customers").doc(c.id).delete()},"Customer deleted");if(ok)closeSheet()}):null)))}
+function custPicker(onPick){var s=h("select",{id:"custPick","aria-label":"Choose a saved customer"},h("option",{value:""},"Choose a saved customer"),S.customers.slice().sort(function(a,b){return (a.name||"").localeCompare(b.name||"")}).map(function(c){return h("option",{value:c.id},c.name)}));s.addEventListener("change",function(){var c=S.customers.filter(function(x){return x.id===s.value})[0];if(c)onPick(c)});return s}
+
+/* ----- Billing (invoices, quotations, GST) ----- */
+function billingView(){var list=h("div",{class:"list"}),seg=h("div",{class:"seg"}),chips=h("div",{class:"chips"}),addBtn=actBtn("New document",function(){invoiceSheet(null)},"primary"),body=h("div",{class:"list"});
+  function draw(){seg.replaceChildren(h("button",{type:"button","aria-pressed":String(VS.billTab==="docs"),onclick:function(){VS.billTab="docs";draw()}},"Invoices and quotes"),h("button",{type:"button","aria-pressed":String(VS.billTab==="gst"),onclick:function(){VS.billTab="gst";draw()}},"GST summary"));
+    addBtn.hidden=!canWrite||VS.billTab!=="docs";if(VS.billTab==="gst"){chips.hidden=true;list.hidden=true;body.hidden=false;gstDraw(body);return}body.hidden=true;list.hidden=false;chips.hidden=false;
+    chips.replaceChildren.apply(chips,["All","Unpaid","Paid","Quotations"].map(function(f){return h("button",{class:"chip",type:"button","aria-pressed":String(VS.billFilter===f),onclick:function(){VS.billFilter=f;draw()}},f)}));
+    var b=biz(),f=VS.billFilter,rows=S.invoices.filter(function(i){if(f==="Unpaid")return i.status!=="Paid"&&i.docType!=="QUOTATION";if(f==="Paid")return i.status==="Paid";if(f==="Quotations")return i.docType==="QUOTATION";return true}).sort(function(a,c){return (c.date||"").localeCompare(a.date||"")||(c.no||"").localeCompare(a.no||"")});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(i){var k=calcInv(i,b);return h("div",{class:"card"},h("button",{type:"button",style:"all:unset;display:grid;gap:6px;cursor:pointer",onclick:function(){invoiceSheet(i)}},
+      h("div",{class:"row"},h("div",{class:"title"},(i.custName||"Customer")),h("div",{class:"title num"},money(k.grand))),h("div",{class:"row"},h("div",{class:"sub"},i.docType+" · "+(i.no||"")+" · "+fmtDate(i.date)),i.docType==="QUOTATION"?pill("Quote","info"):pill(i.status||"Unpaid",i.status==="Paid"?"ok":i.status==="Part paid"?"warn":"bad"))),
+      h("div",{class:"actions"},actBtn("Download PDF",function(){savePdf(pdfInvoice(i),i.docType+" "+i.no+" "+(i.custName||""))},"small")))}):[emptyMsg("invoices",0,"No documents yet. Tap New document to make a tax invoice or quotation.")])}
+  return{el:h("div",{class:"list"},band("Billing","Tax invoices, quotations and GST"),seg,topBar([addBtn]),chips,list,body),refresh:draw}}
+function nextInvNo(){return nextNo(S.invoices.filter(function(i){return i.docType==="TAX INVOICE"}),"no","JF/1")}
+function invoiceSheet(inv0,asCopy){var isNew=!inv0||asCopy,b=biz();
+  var d=inv0?JSON.parse(JSON.stringify(inv0)):{docType:"TAX INVOICE",copy:COPIES[0],date:iso(today()),terms:"CREDIT BILL",gstMode:"Auto",status:"Unpaid",items:[{desc:"",hsn:"",qty:"",unit:"",rate:"",gst:18}]};
+  if(asCopy){d.no=nextNo(S.invoices.filter(function(i){return i.docType===d.docType}),"no","JF/1");d.date=iso(today());d.status="Unpaid"}
+  if(!d.no)d.no=d.docType==="QUOTATION"?nextNo(S.invoices.filter(function(i){return i.docType==="QUOTATION"}),"no","QT/1"):nextInvNo();
+  var items=(d.items||[]).map(function(i){return Object.assign({},i)});if(!items.length)items.push({desc:"",hsn:"",qty:"",unit:"",rate:"",gst:18});
+  var f={type:sel(DOCTYPES,d.docType,"i-type"),copy:sel(COPIES,d.copy,"i-copy"),no:inp("i-no","text",d.no),date:inp("i-date","date",d.date),po:inp("i-po","text",d.po),poDate:inp("i-pod","date",d.poDate),disp:inp("i-disp","text",d.dispatched),terms:sel(TERMS,d.terms,"i-terms"),mode:sel(["Auto","Intra-State","Inter-State"],d.gstMode||"Auto","i-mode"),status:sel(PAYSTATUS,d.status||"Unpaid","i-status"),
+    name:inp("i-cname","text",d.custName),addr:area("i-caddr",d.custAddress,3),gstin:inp("i-cgstin","text",d.custGstin,{autocapitalize:"characters"}),phone:inp("i-cphone","text",d.custPhone),notes:area("i-notes",d.notes,2)};
+  var itemsBox=h("div",{style:"display:grid;gap:10px"}),totals=h("div",{class:"totals"}),words=h("div",{class:"note"});
+  function cur(){return{gstMode:f.mode.value,custGstin:f.gstin.value,items:items}}
+  function drawTotals(){var k=calcInv(cur(),b),rows=[["Taxable value",k.taxable]];if(k.intra){rows.push(["CGST",k.cgst]);rows.push(["SGST",k.sgst])}else rows.push(["IGST",k.igst]);rows.push(["Round off",k.round]);
+    totals.replaceChildren.apply(totals,rows.map(function(r){return h("div",null,h("span",null,r[0]),h("span",{class:"num"},m2(r[1])))}).concat([h("div",{class:"big"},h("span",null,"Grand total"),h("span",{class:"num"},"₹ "+m2(k.grand)))]));words.textContent=rupeeWords(k.grand)+" · "+(k.intra?"CGST + SGST":"IGST")+(stateOf(f.gstin.value)?" · Supply to "+stateOf(f.gstin.value):"")}
+  function drawItems(){itemsBox.replaceChildren.apply(itemsBox,items.map(function(it,idx){var amt=h("span",{class:"num"});function setAmt(){amt.textContent="₹ "+m2(r2(num(it.qty)*num(it.rate)))}
+    function bind(el,k){el.addEventListener("input",function(){it[k]=el.value;setAmt();drawTotals()});return el}
+    var rate=[0,5,18,40].indexOf(num(it.gst))<0?GSTRATES.concat([num(it.gst)]):GSTRATES;
+    var gs=h("select",{id:"ig-"+idx,"aria-label":"GST rate",value:String(num(it.gst))},rate.map(function(r){return h("option",{value:String(r),selected:r===num(it.gst)},r+"% GST")}));gs.addEventListener("change",function(){it.gst=num(gs.value);drawTotals()});
+    var row=h("div",{class:"irow"},bind(h("textarea",{id:"id-"+idx,rows:1,placeholder:"Description of goods or service","aria-label":"Description "+(idx+1),value:it.desc||""}),"desc"),
+      h("div",{class:"grid3"},bind(h("input",{id:"ih-"+idx,type:"text",placeholder:"HSN / SAC","aria-label":"HSN or SAC",value:it.hsn||""}),"hsn"),bind(h("input",{id:"iq-"+idx,type:"number",inputmode:"decimal",placeholder:"Qty","aria-label":"Quantity",value:it.qty==null?"":it.qty}),"qty"),bind(h("input",{id:"iu-"+idx,type:"text",placeholder:"Unit (Nos, Job)","aria-label":"Unit",value:it.unit||""}),"unit"),bind(h("input",{id:"ir-"+idx,type:"number",inputmode:"decimal",placeholder:"Rate ₹","aria-label":"Rate",value:it.rate==null?"":it.rate}),"rate"),gs),
+      h("div",{class:"amt"},h("span",null,"Amount"),amt,canWrite?h("button",{class:"btn small danger",type:"button",onclick:function(){items.splice(idx,1);if(!items.length)items.push({desc:"",hsn:"",qty:"",unit:"",rate:"",gst:18});drawItems();drawTotals()}},"Remove"):null));
+    setAmt();if(!canWrite)row.querySelectorAll("input,select,textarea").forEach(function(x){x.disabled=true});return row}))}
+  [f.mode,f.gstin].forEach(function(e){e.addEventListener("input",drawTotals);e.addEventListener("change",drawTotals)});
+  f.type.addEventListener("change",function(){if(isNew&&!inv0){f.no.value=f.type.value==="QUOTATION"?nextNo(S.invoices.filter(function(i){return i.docType==="QUOTATION"}),"no","QT/1"):nextInvNo()}});
+  function snap(){return{docType:f.type.value,copy:f.copy.value,no:f.no.value.trim(),date:f.date.value||iso(today()),po:f.po.value.trim(),poDate:f.poDate.value||null,dispatched:f.disp.value.trim(),terms:f.terms.value,gstMode:f.mode.value,status:f.status.value,
+    custName:f.name.value.trim(),custAddress:f.addr.value.trim(),custGstin:f.gstin.value.trim().toUpperCase(),custPhone:f.phone.value.trim(),notes:f.notes.value.trim(),
+    items:items.filter(function(i){return (i.desc||"").trim()||num(i.rate)||num(i.qty)}).map(function(i){return{desc:(i.desc||"").trim(),hsn:(i.hsn||"").trim(),qty:num(i.qty),unit:(i.unit||"").trim(),rate:num(i.rate),gst:num(i.gst)}})}}
+  var cp=custPicker(function(c){f.name.value=c.name||"";f.addr.value=c.address||"";f.gstin.value=c.gstin||"";f.phone.value=c.phone||"";drawTotals()});
+  var saveCust=h("button",{class:"btn small",type:"button",onclick:async function(){var s=snap();if(!s.custName){toast("Add the customer name first",true);return}if(S.customers.some(function(c){return (c.name||"").toLowerCase()===s.custName.toLowerCase()})){toast("Already in your customers");return}
+    await write(function(){return db.collection("customers").doc(newId("customers")).set({name:s.custName,address:s.custAddress,gstin:s.custGstin,phone:s.custPhone})},"Added to customers")}},"Save to customers");
+  var body=h("div",{style:"display:grid;gap:12px"},h("div",{class:"grid2"},fld("Document",f.type),fld("Copy",f.copy)),h("div",{class:"grid3"},fld("Number",f.no),fld("Date",f.date),fld("Payment status",f.status)),
+    h("h2",{class:"sec"},"Bill to"),cp,fld("Customer name",f.name),fld("Address",f.addr),h("div",{class:"grid2"},fld("Customer GSTIN",f.gstin),fld("Phone",f.phone)),canWrite?h("div",null,saveCust):null,
+    h("div",{class:"grid3"},fld("Customer PO no.",f.po),fld("PO date",f.poDate),fld("Dispatched through",f.disp)),h("div",{class:"grid2"},fld("Payment terms",f.terms),fld("GST type",f.mode)),
+    h("h2",{class:"sec"},"Items"),itemsBox,canWrite?actBtn("Add item",function(){items.push({desc:"",hsn:"",qty:"",unit:"",rate:"",gst:18});drawItems()}):null,
+    totals,words,fld("Notes (printed on the PDF, for example quotation validity)",f.notes),
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){var s=snap();if(!s.no){toast("Add the document number",true);return}if(!s.custName){toast("Add the customer name",true);return}
+        var id=isNew?newId("invoices"):inv0.id;var ok=await write(function(){return db.collection("invoices").doc(id).set(s)},"Saved");if(ok)closeSheet()}},"Save"):null,
+      actBtn("Download PDF",function(){savePdf(pdfInvoice(snap()),f.type.value+" "+f.no.value+" "+f.name.value)},"dark"),
+      canWrite&&!isNew?actBtn("Make a copy",function(){closeSheet();invoiceSheet(inv0,true)}):null,
+      canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("invoices").doc(inv0.id).delete()},"Deleted");if(ok)closeSheet()}):null));
+  drawItems();drawTotals();openSheet(isNew?"New "+d.docType.toLowerCase():"Edit "+d.docType.toLowerCase(),body,true)}
+function gstDraw(box){var m=VS.gstMonth||iso(today()).slice(0,7);VS.gstMonth=m;var g=gstData(m),itc=(S.itc||[]).filter(function(x){return x.id===m})[0]||{};
+  var mi=h("input",{class:"search",type:"month",id:"gstMonth","aria-label":"Month",value:m,onchange:function(e){VS.gstMonth=e.target.value||m;gstDraw(box)}});
+  function tbl(head,rows,rcols){return h("div",{class:"table-wrap"},h("table",null,h("thead",null,h("tr",null,head.map(function(x,i){return h("th",{class:rcols.indexOf(i)>=0?"r":""},x)}))),h("tbody",null,rows.map(function(r){return h("tr",{class:r.tot?"tot":""},(r.c||r).map(function(x,i){return h("td",{class:rcols.indexOf(i)>=0?"r num":""},x)}))}))))}
+  var sec=function(n,o){return [n,String(o.n),m2(o.t),m2(o.c),m2(o.s),m2(o.i)]};
+  var itcIn=function(k,lab){return fld("Input tax credit "+lab+" (₹)",h("input",{type:"number",inputmode:"decimal",id:"itc-"+k,value:itc[k]==null?"":itc[k],disabled:!canWrite,onchange:function(e){var o=Object.assign({},itc);delete o.id;o[k]=e.target.value===""?null:num(e.target.value);write(function(){return db.collection("itc").doc(m).set(o)},"Saved")}}))};
+  var net=[r2(g.tot.c-num(itc.cgst)),r2(g.tot.s-num(itc.sgst)),r2(g.tot.i-num(itc.igst))];
+  box.replaceChildren(mi,h("h2",{class:"sec"},"Outward supplies"),tbl(["Section","Invoices","Taxable","CGST","SGST","IGST"],[sec("B2B (registered)",g.B2B),sec("B2C (unregistered)",g.B2C),{tot:1,c:sec("Total",g.tot)}],[1,2,3,4,5]),
+    h("h2",{class:"sec"},"Rate-wise"),tbl(["GST rate","Taxable","CGST","SGST","IGST"],g.rates.length?g.rates.map(function(r){return [r.rate+"%",m2(r.t),m2(r.c),m2(r.s),m2(r.i)]}):[["No tax invoices this month","","","",""]],[1,2,3,4]),
+    h("h2",{class:"sec"},"Tax payable"),h("div",{class:"grid3"},itcIn("cgst","CGST"),itcIn("sgst","SGST"),itcIn("igst","IGST")),
+    tbl(["","CGST","SGST","IGST"],[["Output tax",m2(g.tot.c),m2(g.tot.s),m2(g.tot.i)],{tot:1,c:["Net tax to pay",m2(net[0]),m2(net[1]),m2(net[2])]}],[1,2,3]),
+    h("div",{class:"note"},"Only TAX INVOICE documents are counted. The net figure is a simple difference. IGST credit can be set off against CGST and SGST in a fixed order, so confirm with your CA before paying."),
+    h("div",{class:"actions"},actBtn("Download GST summary PDF",function(){savePdf(pdfGst(m,itc),"GST summary "+m)},"dark")))}
+
+/* ----- Warranty ----- */
+function warrantyView(){var list=h("div",{class:"list"}),add=actBtn("New certificate",function(){warrantySheet(null)},"primary");
+  function draw(){add.hidden=!canWrite;var rows=S.warranties.slice().sort(function(a,b){return (b.issueDate||"").localeCompare(a.issueDate||"")});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(w){var due=w.nextInspection?diffDays(parse(w.nextInspection),today()):null;
+      return h("div",{class:"card"},h("button",{type:"button",style:"all:unset;display:grid;gap:6px;cursor:pointer",onclick:function(){warrantySheet(w)}},h("div",{class:"row"},h("div",{class:"title"},w.custName||"Customer"),h("div",{class:"title num"},"No. "+(w.certNo||""))),
+        h("div",{class:"sub"},(w.items||[]).map(function(i){return (i.qty||"")+" × "+(i.desc||"")}).join(", ")),h("div",{class:"pills"},pill("Issued "+fmtDate(w.issueDate),""),due!=null?pill("Inspection "+rel(due),due<0?"bad":due<=30?"warn":"ok"):null)),
+        h("div",{class:"actions"},actBtn("Download PDF",function(){savePdf(pdfWarranty(w),"Warranty Certificate "+w.certNo+" "+(w.custName||""))},"small")))}):[emptyMsg("warranties",0,"No certificates yet. Tap New certificate to issue one for fire extinguishers you supplied.")])}
+  return{el:h("div",{class:"list"},band("Warranty","Certificates for supplied equipment"),topBar([add]),list),refresh:draw}}
+function warrantySheet(w0,asCopy){var isNew=!w0||asCopy,b=biz();
+  var d=w0?JSON.parse(JSON.stringify(w0)):{certNo:nextCert(),issueDate:iso(today()),title:"FIRE EXTINGUISHER SUPPLY & INSTALLATION",intro:wintro(),helpline:b.phone,place:b.place,items:[{desc:"",qty:"",unit:"No.",serial:"",years:2,from:iso(today()),to:addYearsMinusDay(iso(today()),2),remarks:"Good condition"}]};
+  if(asCopy){d.certNo=nextCert();d.issueDate=iso(today())}
+  if(!d.installDate)d.installDate=d.issueDate;if(!d.nextInspection)d.nextInspection=addYear(d.installDate,1);
+  var items=(d.items||[]).map(function(i){return Object.assign({},i)});
+  var f={no:inp("w-no","text",d.certNo),issue:inp("w-issue","date",d.issueDate),inv:inp("w-inv","text",d.invoiceNo,{list:"invList"}),title:inp("w-title","text",d.title),name:inp("w-cname","text",d.custName),addr:area("w-caddr",d.custAddress,2),site:inp("w-site","text",d.site),contact:inp("w-contact","text",d.contact),intro:area("w-intro",d.intro||WINTRO,3),install:inp("w-install","date",d.installDate),next:inp("w-next","date",d.nextInspection),help:inp("w-help","text",d.helpline),place:inp("w-place","text",d.place||b.place)};
+  var dlist=h("datalist",{id:"invList"},S.invoices.filter(function(i){return i.docType==="TAX INVOICE"}).map(function(i){return h("option",{value:i.no})}));
+  var itemsBox=h("div",{style:"display:grid;gap:10px"});
+  function drawItems(){itemsBox.replaceChildren.apply(itemsBox,items.map(function(it,idx){var inputs={};
+    function bind(el,k,after){el.addEventListener("input",function(){it[k]=el.value;if(after)after()});return el}
+    function recalc(){if(it.from&&num(it.years)){it.to=addYearsMinusDay(it.from,num(it.years));inputs.to.value=it.to}}
+    inputs.to=bind(h("input",{id:"wt-"+idx,type:"date","aria-label":"Valid to",value:it.to||""}),"to");
+    var row=h("div",{class:"irow"},bind(h("input",{id:"wd-"+idx,type:"text",placeholder:"Product description, for example ABC Fire Extinguisher, Cap. 6 kg (New)","aria-label":"Product description",value:it.desc||""}),"desc"),
+      h("div",{class:"grid3"},bind(h("input",{id:"wq-"+idx,type:"number",inputmode:"decimal",placeholder:"Qty","aria-label":"Quantity",value:it.qty==null?"":it.qty}),"qty"),bind(h("input",{id:"wu-"+idx,type:"text",placeholder:"Unit","aria-label":"Unit",value:it.unit||""}),"unit"),bind(h("input",{id:"wy-"+idx,type:"number",inputmode:"decimal",placeholder:"Warranty years","aria-label":"Warranty years",value:it.years==null?"":it.years}),"years",recalc)),
+      bind(h("textarea",{id:"ws-"+idx,rows:2,placeholder:"Serial / batch numbers","aria-label":"Serial or batch numbers",value:it.serial||""}),"serial"),
+      h("div",{class:"grid3"},fld("Valid from",bind(h("input",{id:"wf-"+idx,type:"date",value:it.from||""}),"from",recalc)),fld("Valid to",inputs.to),fld("Remarks",bind(h("input",{id:"wr-"+idx,type:"text",value:it.remarks||""}),"remarks"))),
+      canWrite?h("div",{class:"actions"},h("button",{class:"btn small danger",type:"button",onclick:function(){items.splice(idx,1);drawItems()}},"Remove item")):null);
+    if(!canWrite)row.querySelectorAll("input,select,textarea").forEach(function(x){x.disabled=true});return row}))}
+  f.install.addEventListener("change",function(){f.next.value=addYear(f.install.value,1)});
+  var cp=custPicker(function(c){f.name.value=c.name||"";f.addr.value=c.address||"";f.site.value=f.site.value||(c.address||"").split(",").slice(-2).join(",").trim();f.contact.value=c.phone||f.contact.value});
+  function snap(){return{certNo:f.no.value.trim(),issueDate:f.issue.value||iso(today()),invoiceNo:f.inv.value.trim(),title:f.title.value.trim(),custName:f.name.value.trim(),custAddress:f.addr.value.trim(),site:f.site.value.trim(),contact:f.contact.value.trim(),intro:f.intro.value.trim(),installDate:f.install.value||null,nextInspection:f.next.value||null,helpline:f.help.value.trim(),place:f.place.value.trim(),
+    items:items.filter(function(i){return (i.desc||"").trim()}).map(function(i){return{desc:i.desc.trim(),qty:num(i.qty),unit:(i.unit||"").trim(),serial:(i.serial||"").trim(),years:num(i.years),from:i.from||null,to:i.to||null,remarks:(i.remarks||"").trim()}})}}
+  var body=h("div",{style:"display:grid;gap:12px"},dlist,h("div",{class:"grid3"},fld("Certificate no.",f.no),fld("Date of issue",f.issue),fld("Invoice no.",f.inv)),fld("Certificate subtitle",f.title),
+    h("h2",{class:"sec"},"This is to certify that"),cp,fld("Customer name",f.name),fld("Address",f.addr),fld("Site of installation",f.site),fld("Contact person and phone",f.contact),fld("Warranty statement",f.intro),
+    h("h2",{class:"sec"},"Products"),itemsBox,canWrite?actBtn("Add product",function(){items.push({desc:"",qty:"",unit:"No.",serial:"",years:2,from:f.install.value||iso(today()),to:addYearsMinusDay(f.install.value||iso(today()),2),remarks:"Good condition"});drawItems()}):null,
+    h("div",{class:"grid3"},fld("Date of installation",f.install),fld("Next inspection due",f.next),fld("Helpline",f.help)),fld("Place",f.place),h("div",{class:"note"},"The terms and conditions come from the Business page and can be edited there."),
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){var s=snap();if(!s.certNo||!s.custName){toast("Add the certificate number and customer name",true);return}
+        var id=isNew?newId("warranties"):w0.id;var ok=await write(function(){return db.collection("warranties").doc(id).set(s)},"Certificate saved");if(ok)closeSheet()}},"Save"):null,
+      actBtn("Download PDF",function(){savePdf(pdfWarranty(snap()),"Warranty Certificate "+f.no.value+" "+f.name.value)},"dark"),canWrite&&!isNew?actBtn("Make a copy",function(){closeSheet();warrantySheet(w0,true)}):null,
+      canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("warranties").doc(w0.id).delete()},"Deleted");if(ok)closeSheet()}):null));
+  drawItems();openSheet(isNew?"New warranty certificate":"Edit warranty certificate",body,true)}
+
+/* ----- MOU ----- */
+function mouView(){var list=h("div",{class:"list"}),add=actBtn("New MOU from template",function(){mouSheet(null)},"primary");
+  function draw(){add.hidden=!canWrite;var rows=S.mous.slice().sort(function(a,b){return (b.updated||"").localeCompare(a.updated||"")});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(m){var f=m.fields||{};return h("div",{class:"card"},h("button",{type:"button",style:"all:unset;display:grid;gap:6px;cursor:pointer",onclick:function(){mouSheet(m)}},h("div",{class:"row"},h("div",{class:"title"},m.title||"MOU"),pill(m.status||"Draft",m.status==="Signed"?"ok":m.status==="Sent"?"info":"")),
+        h("div",{class:"sub"},(f.p2Name||"Second party not set")+" · "+(f.commission||"?")+"% commission"),h("div",{class:"sub"},(m.sections||[]).length+" sections")),
+      h("div",{class:"actions"},actBtn("Download PDF",function(){savePdf(pdfMou(m),"MOU "+(m.fields&&m.fields.p2Name||""))},"small")))}):[emptyMsg("mous",0,"No MOUs yet. Tap New MOU to start from your referral commission template, then edit any clause.")])}
+  return{el:h("div",{class:"list"},band("MOU","Agreements with editable clauses"),topBar([add]),list),refresh:draw}}
+function mouSheet(m0){var isNew=!m0;
+  var d=m0?JSON.parse(JSON.stringify(m0)):{title:"MOU - Marketing & Referral Commission",subtitle:"Marketing & Referral Commission Agreement",status:"Draft",fields:Object.assign({},MOU_DEFAULT,{p1Name:biz().name}),sections:MOU_SECTIONS.map(function(s){return{h:s[0],t:s[1]}})};
+  var fields=Object.assign({},MOU_DEFAULT,d.fields||{}),secs=d.sections.map(function(s){return{h:s.h,t:s.t}});
+  var f={title:inp("m-title","text",d.title),sub:inp("m-sub","text",d.subtitle),status:sel(["Draft","Sent","Signed"],d.status||"Draft","m-status")};
+  var fbox=h("div",{class:"grid3"},MOU_FIELDS.map(function(p){var el=p[0]==="gstBasis"?sel(["excluding","including"],fields.gstBasis,"mf-gstBasis"):h("input",{id:"mf-"+p[0],type:"text",value:fields[p[0]]||""});el.addEventListener("input",function(){fields[p[0]]=el.value});el.addEventListener("change",function(){fields[p[0]]=el.value});return fld(p[1],el)}));
+  var sbox=h("div",{style:"display:grid;gap:10px"});
+  function drawSecs(){sbox.replaceChildren.apply(sbox,secs.map(function(s,idx){var hd=h("input",{class:"h",id:"mh-"+idx,type:"text",placeholder:"Heading (leave blank for none)","aria-label":"Heading",value:s.h||""}),tx=h("textarea",{id:"mt-"+idx,"aria-label":"Clause text",value:s.t||""});
+    hd.addEventListener("input",function(){s.h=hd.value});tx.addEventListener("input",function(){s.t=tx.value;autoGrow(tx)});
+    var el=h("div",{class:"sect"},hd,tx,canWrite?h("div",{class:"actions"},idx>0?h("button",{class:"btn small",type:"button",onclick:function(){secs.splice(idx-1,0,secs.splice(idx,1)[0]);drawSecs()}},"Move up"):null,idx<secs.length-1?h("button",{class:"btn small",type:"button",onclick:function(){secs.splice(idx+1,0,secs.splice(idx,1)[0]);drawSecs()}},"Move down"):null,h("button",{class:"btn small danger",type:"button",onclick:function(){secs.splice(idx,1);drawSecs()}},"Remove")):null);
+    if(!canWrite)el.querySelectorAll("input,textarea").forEach(function(x){x.disabled=true});setTimeout(function(){autoGrow(tx)},0);return el}))}
+  function snap(){return{title:f.title.value.trim()||"MOU",subtitle:f.sub.value.trim(),status:f.status.value,fields:fields,sections:secs.map(function(s){return{h:s.h,t:s.t}}),updated:iso(today())}}
+  var body=h("div",{style:"display:grid;gap:12px"},h("div",{class:"grid3"},fld("Document name",f.title),fld("Subtitle on PDF",f.sub),fld("Status",f.status)),
+    h("h2",{class:"sec"},"Fill in the details"),h("div",{class:"note"},"These fill the {curly brace} blanks in the clauses below. Empty ones print as a blank line you can write on."),fbox,
+    h("h2",{class:"sec"},"Clauses (edit any text)"),sbox,canWrite?actBtn("Add clause",function(){secs.splice(secs.length-1,0,{h:"",t:""});drawSecs()}):null,
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){var id=isNew?newId("mous"):m0.id;var ok=await write(function(){return db.collection("mous").doc(id).set(snap())},"MOU saved");if(ok)closeSheet()}},"Save"):null,
+      actBtn("Download PDF",function(){savePdf(pdfMou(snap()),"MOU "+(fields.p2Name||""))},"dark"),canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("mous").doc(m0.id).delete()},"MOU deleted");if(ok)closeSheet()}):null));
+  drawSecs();openSheet(isNew?"New MOU":"Edit MOU",body,true)}
+
+/* ----- Leads ----- */
+function leadsView(){var list=h("div",{class:"list"}),chipBox=h("div",{class:"chips"}),addBtn=actBtn("Add lead",function(){leadSheet(null)},"primary");
+  var search=h("input",{class:"search",type:"search",id:"leadSearch",placeholder:"Search name, company or phone","aria-label":"Search leads",oninput:function(e){VS.leadQ=e.target.value;draw()}});
+  function draw(){chipBox.replaceChildren.apply(chipBox,["Open","Overdue","Won","All"].map(function(f){return h("button",{class:"chip",type:"button","aria-pressed":String(VS.leadFilter===f),onclick:function(){VS.leadFilter=f;draw()}},f)}));addBtn.hidden=!canWrite;
+    var q=VS.leadQ.trim().toLowerCase(),f=VS.leadFilter,rows=S.leads.filter(function(l){if(f==="Open"&&!isOpen(l))return false;if(f==="Won"&&l.stage!=="Won")return false;if(f==="Overdue"&&leadStatus(l)[0]!=="Overdue")return false;return !q||[l.name,l.company,l.phone,l.requirement].join(" ").toLowerCase().indexOf(q)>=0}).sort(function(a,b){var ao=isOpen(a),bo=isOpen(b);if(ao!==bo)return ao?-1:1;if(ao)return (a.followup||"9999").localeCompare(b.followup||"9999");return (b.created||"").localeCompare(a.created||"")});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(l){var s=leadStatus(l);return h("button",{class:"card",type:"button",onclick:function(){leadSheet(l)}},h("div",{class:"row"},h("div",{class:"title"},l.name||"Unnamed lead"),h("div",{class:"title num"},l.value?money(l.value):"")),h("div",{class:"sub"},[l.company,l.requirement,l.phone].filter(Boolean).join(" · ")),h("div",{class:"pills"},pill(l.stage||"New",l.stage==="Won"?"ok":l.stage==="Lost"?"":"info"),pill(s[0],s[1]),l.followup&&isOpen(l)?h("span",{class:"sub"},fmtDate(l.followup)):null))}):[emptyMsg("leads",0,S.leads.length?"No leads match this filter.":"No leads yet. Tap Add lead to log the first enquiry.")])}
+  return{el:h("div",{class:"list"},band("Leads","Enquiries and follow-ups"),topBar([addBtn]),search,chipBox,list),refresh:draw}}
+function leadSheet(l){var isNew=!l,d=l||{stage:"New",source:"Google",requirement:"Fire extinguishers"};
+  var f={name:inp("l-name","text",d.name),company:inp("l-company","text",d.company),phone:inp("l-phone","tel",d.phone),source:sel(SOURCES,d.source,"l-source"),req:sel(REQS,d.requirement,"l-req"),stage:sel(STAGES,d.stage,"l-stage"),value:inp("l-value","number",d.value,{inputmode:"decimal",min:"0"}),follow:inp("l-follow","date",d.followup),notes:area("l-notes",d.notes,3)};
+  openSheet(isNew?"New lead":"Edit lead",h("div",{style:"display:grid;gap:12px"},fld("Name",f.name),fld("Company",f.company),h("div",{class:"grid2"},fld("Phone",f.phone),fld("Quote value (₹)",f.value)),h("div",{class:"grid2"},fld("Source",f.source),fld("Requirement",f.req)),h("div",{class:"grid2"},fld("Stage",f.stage),fld("Next follow-up",f.follow)),fld("Notes",f.notes),
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){if(!f.name.value.trim()&&!f.company.value.trim()){toast("Add a name or company",true);return}var id=isNew?newId("leads"):l.id;
+      var ok=await write(function(){return db.collection("leads").doc(id).set({name:f.name.value.trim(),company:f.company.value.trim(),phone:f.phone.value.trim(),source:f.source.value,requirement:f.req.value,stage:f.stage.value,value:f.value.value===""?null:num(f.value.value),followup:f.follow.value||null,notes:f.notes.value.trim(),created:d.created||iso(today())})},"Lead saved");if(ok)closeSheet()}},"Save"):null,
+      canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("leads").doc(l.id).delete()},"Lead deleted");if(ok)closeSheet()}):null)))}
+
+/* ----- AMC ----- */
+function amcView(){var list=h("div",{class:"list"}),addBtn=actBtn("Add item",function(){amcSheet(null)},"primary");
+  function draw(){addBtn.hidden=!canWrite;var rows=S.amc.map(function(a){return{a:a,i:amcInfo(a)}}).sort(function(x,y){return (x.i.days==null?9e6:x.i.days)-(y.i.days==null?9e6:y.i.days)});
+    list.replaceChildren.apply(list,rows.length?rows.map(function(x){var a=x.a,i=x.i;return h("div",{class:"card"},h("button",{type:"button",style:"all:unset;display:grid;gap:6px;cursor:pointer",onclick:function(){amcSheet(a)}},h("div",{class:"row"},h("div",{class:"title"},a.client||"Unnamed client"),pill(i.label,i.cls)),h("div",{class:"sub"},[a.equipment&&(a.equipment+(a.qty?" × "+a.qty:"")),a.site].filter(Boolean).join(" · ")),h("div",{class:"row"},h("div",{class:"sub"},i.next?"Next service "+fmtDate(i.next):"Add last service date"),h("div",{class:"sub num"},i.days==null?"":rel(i.days)))),
+      canWrite&&i.next?h("div",{class:"actions"},actBtn("Mark serviced today",function(){write(function(){return db.collection("amc").doc(a.id).update({last:iso(today())})},"Marked serviced today")},"small")):null)}):[emptyMsg("amc",0,"No AMC items yet. Add each system you install or service, with its last service date and how often it is due.")])}
+  return{el:h("div",{class:"list"},band("AMC","Annual maintenance due dates"),topBar([addBtn]),list),refresh:draw}}
+function amcSheet(a){var isNew=!a,d=a||{equipment:"Extinguishers",every:12,qty:1};
+  var f={client:inp("a-client","text",d.client),site:inp("a-site","text",d.site),equip:sel(EQUIP,d.equipment,"a-equip"),qty:inp("a-qty","number",d.qty,{inputmode:"numeric",min:"0"}),last:inp("a-last","date",d.last),every:inp("a-every","number",d.every,{inputmode:"numeric",min:"1"}),phone:inp("a-phone","tel",d.phone),notes:area("a-notes",d.notes,3)};var nn=h("div",{class:"note"});
+  function upd(){var i=amcInfo({last:f.last.value,every:num(f.every.value)});nn.textContent=i.next?"Next service due "+fmtDate(i.next)+" ("+rel(i.days)+")":""}f.last.addEventListener("input",upd);f.every.addEventListener("input",upd);upd();
+  openSheet(isNew?"New AMC item":"Edit AMC item",h("div",{style:"display:grid;gap:12px"},fld("Client",f.client),fld("Site or address",f.site),h("div",{class:"grid2"},fld("Equipment",f.equip),fld("Quantity",f.qty)),h("div",{class:"grid2"},fld("Last service",f.last),fld("Service every (months)",f.every)),nn,fld("Contact phone",f.phone),fld("Notes",f.notes),
+    h("div",{class:"actions"},canWrite?h("button",{class:"btn primary grow",type:"button",onclick:async function(){if(!f.client.value.trim()){toast("Add the client name",true);return}var id=isNew?newId("amc"):a.id;
+      var ok=await write(function(){return db.collection("amc").doc(id).set({client:f.client.value.trim(),site:f.site.value.trim(),equipment:f.equip.value,qty:f.qty.value===""?null:num(f.qty.value),last:f.last.value||null,every:f.every.value===""?null:num(f.every.value),phone:f.phone.value.trim(),notes:f.notes.value.trim()})},"AMC item saved");if(ok)closeSheet()}},"Save"):null,
+      canWrite&&!isNew?delBtn(async function(){var ok=await write(function(){return db.collection("amc").doc(a.id).delete()},"Item deleted");if(ok)closeSheet()}):null)))}
+
+/* ----- Tools ----- */
+function toolsView(){var box=h("div",{class:"list"}),seg=h("div",{class:"seg"});
+  function draw(){seg.replaceChildren(h("button",{type:"button","aria-pressed":String(VS.toolsMode==="tools"),onclick:function(){VS.toolsMode="tools";draw()}},"Tool stack"),h("button",{type:"button","aria-pressed":String(VS.toolsMode==="flow"),onclick:function(){VS.toolsMode="flow";draw()}},"Job workflow"));
+    if(VS.toolsMode==="flow"){var steps=S.steps.slice().sort(function(a,b){return num(a.n)-num(b.n)});box.replaceChildren.apply(box,steps.length?steps.map(function(s){return h("div",{class:"card"},h("div",{class:"step"},h("div",{class:"n"},String(s.n)),h("div",null,h("div",{class:"title"},s.stage),h("div",{class:"sub"},s.what),h("dl",null,h("div",null,h("dt",null,"Tools: "),h("dd",null,s.tools)),h("div",null,h("dt",null,"Output: "),h("dd",null,s.output)),h("div",null,h("dt",null,"Target: "),h("dd",null,s.target)),h("div",null,h("dt",null,"Owner: "),h("dd",null,s.owner))))))}):[emptyMsg("steps",0,"The workflow has not been loaded yet.")]);return}
+    var tools=S.tools.slice().sort(function(a,b){return num(a.order)-num(b.order)}),counts=TSTATUS.map(function(s){return s+" "+tools.filter(function(t){return t.status===s}).length}).join(" · "),budget=tools.reduce(function(s,t){return s+num(t.budget)},0);
+    var out=[h("div",{class:"card"},h("div",{class:"title"},tools.length+" tools"),h("div",{class:"sub"},counts),h("div",{class:"sub"},"Monthly budget entered: "+money(budget)))];if(!tools.length)out=[emptyMsg("tools",0,"The tool list has not been loaded yet.")];
+    TSTAGES.forEach(function(st){var g=tools.filter(function(t){return t.stage===st});if(!g.length)return;out.push(h("h2",{class:"sec"},st));
+      g.forEach(function(t){var s=h("select",{"aria-label":"Status of "+t.tool,value:t.status||"To set up",disabled:!canWrite,onchange:function(e){write(function(){return db.collection("tools").doc(t.id).update({status:e.target.value})},"Status updated")}},opts(TSTATUS,t.status));
+        var bi=h("input",{type:"number",inputmode:"decimal",placeholder:"₹ per month","aria-label":"Monthly budget for "+t.tool,value:t.budget==null?"":t.budget,disabled:!canWrite,onchange:function(e){write(function(){return db.collection("tools").doc(t.id).update({budget:e.target.value===""?null:num(e.target.value)})},"Budget saved")}});
+        out.push(h("div",{class:"card tool"},h("div",{class:"row"},h("div",{class:"title"},t.tool),h("div",{class:"pills"},pill(t.priority,t.priority==="Must"?"bad":t.priority==="Should"?"warn":""),pill(t.pricing,""))),h("div",{class:"sub"},t.what),h("div",{class:"ctl"},s,bi)))})});
+    box.replaceChildren.apply(box,out)}
+  return{el:h("div",{class:"list"},band("Tools","Tool stack and job workflow"),seg,box),refresh:draw}}
+
+/* ----- Business settings ----- */
+function settingsView(){var root=h("div",{class:"list"});
+  function draw(){var b=biz(),f={};var F=[["name","Business name"],["tagline","Tagline"],["address","Address"],["phone","Phone numbers"],["email","Email"],["web","Website"],["gstin","GSTIN"],["pan","PAN"],["bank","Bank name"],["acct","Account number"],["ifsc","IFSC code"],["branch","Branch"],["place","Place (for certificates)"]];
+    var grid=h("div",{class:"grid2"},F.map(function(p){f[p[0]]=h("input",{id:"s-"+p[0],type:"text",value:b[p[0]]||""});return fld(p[1],f[p[0]])}));
+    var decl=area("s-decl",b.declaration,3),foot=area("s-foot",b.warrantyFooter,2),terms=area("s-terms",b.terms,10);
+    if(!canWrite)[decl,foot,terms].forEach(function(x){x.disabled=true});
+    root.replaceChildren(band("Business","Letterhead, bank and certificate terms"),h("div",{class:"note"},"These details print on every PDF. Edit them here once."),grid,fld("Invoice declaration",decl),fld("Warranty footer line",foot),fld("Warranty terms and conditions (one per line, start each with a short title ending in a full stop)",terms),
+      canWrite?h("div",{class:"actions"},h("button",{class:"btn primary",type:"button",onclick:async function(){var o={};Object.keys(f).forEach(function(k){o[k]=f[k].value.trim()});o.declaration=decl.value.trim();o.warrantyFooter=foot.value.trim();o.terms=terms.value.trim();
+        await write(function(){return db.doc("settings/business").set(o)},"Business details saved")}},"Save")):null)}
+  draw();var first=true,team=teamPanel();return{el:team?h("div",{class:"list"},root,team):root,refresh:function(){if(first||!root.contains(document.activeElement)){first=false;draw()}}}}
+function teamPanel(){var Y=window.JF_SYNC;if(!Y)return null;var box=h("div",{class:"card"}),busy=false;
+  async function draw(){if(busy)return;var st=Y.state(),k=[h("div",{class:"title"},"Team access (Google Drive)")];
+    if(!st.configured){k.push(h("div",{class:"sub"},"Drive sync is not set up yet. Data is saved on this device only. See SETUP.txt."))}
+    else if(!st.drive){k.push(h("div",{class:"sub"},"Not connected to Google Drive."),h("div",{class:"actions"},h("button",{class:"btn primary",type:"button",onclick:function(){Y.signIn()}},"Sign in with Google")))}
+    else{k.push(h("div",{class:"sub"},"Signed in as "+(st.email||"your Google account")+". Everyone listed below can open and edit the company data."));
+      var list=h("div",{class:"list"});k.push(list);
+      var inp=h("input",{id:"team-email",type:"email",inputmode:"email",placeholder:"name@gmail.com"});
+      k.push(fld("Add a person (their Google email)",inp),h("div",{class:"actions"},h("button",{class:"btn primary",type:"button",onclick:async function(){var e=inp.value.trim();if(!e)return;busy=true;try{await Y.addPerson(e);toast("Added "+e);inp.value=""}catch(x){toast("Could not add. Only people with edit rights on the Drive file can add others.",true)}busy=false;draw()}},"Add person"),h("button",{class:"btn",type:"button",onclick:function(){Y.signOut()}},"Sign out")));
+      box.replaceChildren.apply(box,k);
+      try{var ps=await Y.people();list.replaceChildren.apply(list,ps.map(function(p){return h("div",{class:"row"},h("div",{class:"sub"},(p.emailAddress||"Someone")+" · "+(p.role==="owner"?"owner":"editor")),p.role==="owner"?null:h("button",{class:"btn small",type:"button",onclick:async function(){busy=true;try{await Y.removePerson(p.id);toast("Removed")}catch(x){toast("Could not remove.",true)}busy=false;draw()}},"Remove"))}))}catch(x){list.replaceChildren(h("div",{class:"sub"},st.noFile?"No company file yet. Ask the owner to share the Drive file with you.":"Could not load the list."))}
+      return}
+    box.replaceChildren.apply(box,k)}
+  draw();Y.onChange(function(){if(!busy&&!box.contains(document.activeElement))draw()});return box}
+
+/* ===== shell ===== */
+var views={home:homeView(),billing:billingView(),warranty:warrantyView(),mou:mouView(),leads:leadsView(),amc:amcView(),customers:customersView(),tools:toolsView(),settings:settingsView()},current="home";
+function svg(d){var s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");var p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",d);s.append(p);return s}
+function mountNav(){var side=$("#side");side.replaceChildren.apply(side,NAV.map(function(n){return h("button",{class:"nav",type:"button","data-tab":n[0],onclick:function(){location.hash=n[0]}},svg(n[2]),n[1])}));
+  var tabs=$("#tabs"),t=NAV.filter(function(n){return MAIN_TABS.indexOf(n[0])>=0}).map(function(n){return h("button",{class:"tab",type:"button","data-tab":n[0],onclick:function(){location.hash=n[0]}},svg(n[2]),n[1])});
+  t.push(h("button",{class:"tab",type:"button","data-tab":"more",onclick:moreMenu},svg("M5 12h.01M12 12h.01M19 12h.01"),"More"));tabs.replaceChildren.apply(tabs,t)}
+function moreMenu(){var box=h("div",{class:"more"},NAV.filter(function(n){return MAIN_TABS.indexOf(n[0])<0}).map(function(n){return h("button",{class:"btn",type:"button",onclick:function(){closeSheet();location.hash=n[0]}},n[1])}));openSheet("More",box)}
+function show(name){if(!views[name])name="home";current=name;$("#main").replaceChildren(views[name].el);views[name].refresh();
+  document.querySelectorAll("[data-tab]").forEach(function(b){var on=b.dataset.tab===name||(b.dataset.tab==="more"&&MAIN_TABS.indexOf(name)<0);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});window.scrollTo(0,0)}
+window.addEventListener("hashchange",function(){show(location.hash.slice(1))});
+$("#sheetClose").addEventListener("click",closeSheet);$("#sheet").addEventListener("click",function(e){if(e.target.id==="sheet")closeSheet()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("#sheet").hidden)closeSheet()});
+mountNav();show(location.hash.slice(1)||"home");
+function setSync(live,t){var s=$("#sync");s.className="sync"+(live?" live":"");s.lastChild.textContent=t}
+function offline(msg){$("#main").replaceChildren(h("div",{class:"empty"},msg));setSync(false,"Offline")}
+function applyBrand(){var b=biz();$("#bizName").textContent=b.name;$("#bizTag").textContent=b.tagline}
+async function start(){try{
+  if(!window.claude||!window.claude.use){offline("Open this app from Claude while signed in to load your data.");return}
+  var user=null;try{user=await window.claude.use("user")}catch(e){}
+  try{dl=await window.claude.use("downloads")}catch(e){dl=null}
+  db=await window.claude.use("db");
+  if(!db){offline("Sign in to Claude to open J Fire Desk. Your data is private to the people you share it with.");return}
+  if(user&&typeof user.can==="function"&&user.can("data.write")===false)canWrite=false;
+  if(!canWrite)$("#main").before(h("div",{class:"banner gut"},"You can view this app but not change it. Ask the owner for Contributor access."));
+  var names=["leads","amc","tools","steps","customers","invoices","warranties","mous","itc"],first=0;
+  names.forEach(function(n){db.collection(n).onSnapshot(function(snap){S[n]=snap.docs.map(function(x){var o=Object.assign({},x.data());o.id=x.id;return o});if(!ready[n]){ready[n]=true;first++;if(first===names.length+1)setSync(true,"Synced")}refreshCur()},function(){setSync(false,"Offline");toast("Connection lost. Reload to reconnect.",true)})});
+  db.doc("settings/business").onSnapshot(function(snap){S.settings=snap.exists?snap.data():{};if(!ready.settings){ready.settings=true;first++;if(first===names.length+1)setSync(true,"Synced")}applyBrand();refreshCur()});
+}catch(e){offline("Could not connect to your data. Reload the page to try again.")}}
+function refreshCur(){views[current].refresh()}
+start();
+})();
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</html>

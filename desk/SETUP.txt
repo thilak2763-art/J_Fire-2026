@@ -1,0 +1,38 @@
+J FIRE DESK - SETUP (about 20 minutes, once)
+
+A. PUT THE APP ON YOUR WEBSITE
+1. Unzip. You get a folder called "desk".
+2. In your GitHub repo J_Fire-2026, add the folder "desk" at the top level (next to index.html).
+3. Vercel deploys it. The app opens at https://www.jfiresafetysystem.com/desk/
+
+B. CREATE THE GOOGLE SIGN-IN (free)
+1. Go to console.cloud.google.com and sign in with the owner Google account.
+2. Create a project named "J Fire Desk".
+3. APIs and Services > Library > search "Google Drive API" > Enable.
+4. APIs and Services > OAuth consent screen (Google Auth Platform):
+   - User type: External. App name: J Fire Desk. Support email: your email.
+   - Leave it in "Testing" status.
+   - Under Audience > Test users, add the Google emails of all 3-4 people (and the owner).
+5. Clients > Create client > Web application.
+   - Authorised JavaScript origins: https://www.jfiresafetysystem.com
+   - Copy the Client ID (ends with .apps.googleusercontent.com).
+6. Open desk/config.js, paste the Client ID and the owner email, save, push to GitHub.
+
+C. FIRST USE
+1. The owner opens the app, signs in with Google. This creates the file JFire-Desk-Data.json in the owner's Drive.
+2. Business page > Team access > add each person's Google email. They can now sign in and see the same data.
+3. Staff open the app, sign in with their own Google account.
+
+D. INSTALL ON PHONES
+- iPhone: open the link in Safari > Share > Add to Home Screen.
+- Android: open in Chrome > menu > Install app (or Add to Home screen).
+
+D2. WHEN THE NAME CHANGES TO J FIRE SAFETY SYSTEM
+Business page: change Business name, phone numbers, email, GSTIN if it changes, then Save.
+Letterhead, certificate wording and new MOUs follow. Old invoices keep their saved details.
+
+NOTES
+- The app works without internet and syncs when back online. Sync runs about every 25 seconds.
+- While the Google sign-in is in Testing status, Google asks people to sign in again about once a week.
+- The app asks for access to Google Drive (needed to find the shared file). It only reads and writes JFire-Desk-Data.json.
+- Do not rename or move the Drive file. Back it up occasionally with Drive > Make a copy.

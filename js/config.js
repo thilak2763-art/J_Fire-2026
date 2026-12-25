@@ -13,17 +13,15 @@ const SITE = {
 
   /* Two WhatsApp numbers. number = country code + number (no spaces or +); label = how it shows on the site */
   WHATSAPP: [
-    { label: "Lets Talk Safety", number: "+919965159494" },
+    { label: "Let,s Talk Safety", number: "+919965159494" },
     { label: "Your Safety Expert", number: "+918300312633" }
   ],
   JUSTDIAL: "https://jsdl.in/DT-21A27MNSYXO",   /* paste your Justdial listing link */
   MAP_URL: "https://maps.app.goo.gl/Sjq5c6mAv6N9NMyc7?g_st=ac",   /* paste your Google Maps share link */
   CONTACT: { email: "j.firesafetysystem@gmail.com", phone: "+918300312633", address: "J Fire Safety system,R.S puram, Mtp Road, Coimbatore 641002 " },
-  /* Footer credit. EDIT HERE when you pick your brand name: change name, and add your site link in url (leave url "" for no link). Set name to "" to hide it. */
-  CREDIT: { prefix: "Crafted by", name: "www.trexark.com", url: "" },
   SOCIAL: {
-    instagram: "https://www.instagram.com/j_firesafetysystem?dmpr=M3NlN3hzODRranh0", facebook: "https://www.facebook.com/share/1ECAz4uBiT/",
-    linkedin: "https://www.linkedin.com/company/j-fire-safety-system/", x: "https://x.com", youtube: "https://youtube.com/@jfiresafetysystem?si=UKAG3Od1PDLT5dlc"
+    instagram: "https://www.instagram.com/_j_fire2021?utm_source=qr&dlrf=bzh6cHBvbmZ0ZHpm", facebook: "https://www.facebook.com",
+    linkedin: "https://www.linkedin.com", x: "https://x.com", youtube: "https://youtube.com/@jfiresafetysystem?si=UKAG3Od1PDLT5dlc"
   },
 
   /* Image paths (relative to BASE). Replace the files in the Media folder, or change the paths here. */
