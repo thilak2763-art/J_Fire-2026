@@ -1,28 +1,93 @@
 {
- "id": "/desk/",
- "name": "J Fire Desk",
- "short_name": "J Fire Desk",
- "start_url": "index.html",
- "scope": "./",
- "display": "standalone",
- "background_color": "#dcdcdc",
- "theme_color": "#e0e0e0",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
+  "id": "/desk/",
+  "name": "J Fire Desk",
+  "short_name": "J Fire Desk",
+  "description": "Quotations, invoices, cash inflow and files for the fire safety business. Created by Trexark.",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
   },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-maskable-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ]
+  "background_color": "#dcdcdc",
+  "theme_color": "#e0e0e0",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New quotation",
+      "short_name": "Quotation",
+      "url": "index.html?do=quotation",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "New invoice",
+      "short_name": "Invoice",
+      "url": "index.html?do=invoice",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Add payment",
+      "short_name": "Payment",
+      "url": "index.html?do=payment",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "short_name": "Files",
+      "url": "index.html?do=files",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }

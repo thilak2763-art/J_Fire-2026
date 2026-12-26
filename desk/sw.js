@@ -1,5 +1,106 @@
-var V="jfdesk-v1",FILES=["./","index.html","config.js","seed.js","sync.js","jspdf.umd.min.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"];
-self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}))});
-self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(x){return x!==V}).map(function(x){return caches.delete(x)}))}).then(function(){return self.clients.claim()}))});
-self.addEventListener("fetch",function(e){var u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
-  e.respondWith(fetch(e.request).then(function(r){var c=r.clone();caches.open(V).then(function(x){x.put(e.request,c)});return r}).catch(function(){return caches.match(e.request).then(function(m){return m||caches.match("index.html")})}))});
+/*
+  J FIRE DESK, HELPER FILE
+  Version 4, 26 December 2026
+  Created by Trexark, www.trexark.com
+
+  Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
+  It keeps only the app itself. Your records are not in here.
+*/
+
+/* A new name for every version. The copies of older versions are removed. */
+var KEEP = "jfdesk-4";
+
+/* What is kept */
+var FILES = [
+  "index.html",
+  "config.js",
+  "jspdf.umd.min.js",
+  "manifest.webmanifest",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+  "apple-touch-icon.png"
+];
+
+/* These never change, so the kept copy is used at once */
+var SAME = /(jspdf\.umd\.min\.js|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/;
+
+/* How long to wait for a slow internet before the kept copy opens the app */
+var PATIENCE = 3000;
+
+self.addEventListener("install", function (e) {
+  e.waitUntil(
+    caches.open(KEEP).then(function (box) {
+      return Promise.all(
+        FILES.map(function (f) {
+          return box.add(new Request(f, { cache: "reload" })).catch(function () {});
+        })
+      );
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener("activate", function (e) {
+  e.waitUntil(
+    caches.keys().then(function (names) {
+      return Promise.all(names.filter(function (n) { return n.indexOf("jfdesk") === 0 && n !== KEEP; }).map(function (n) { return caches.delete(n); }));
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+/* The address without what follows the question mark, so every shortcut finds the same copy */
+function plain(request) {
+  var u = new URL(request.url);
+  u.search = "";
+  return u.href;
+}
+
+function kept(request) {
+  return caches.match(plain(request)).then(function (copy) {
+    return copy || (request.mode === "navigate" ? caches.match("index.html") : undefined);
+  });
+}
+
+/* From the internet. A good answer also replaces the kept copy. */
+function online(request) {
+  return fetch(request).then(function (answer) {
+    if (answer.status === 200) {
+      var copy = answer.clone();
+      caches.open(KEEP).then(function (box) { return box.put(plain(request), copy); }).catch(function () {});
+    }
+    return answer;
+  });
+}
+
+/* The newest file wins. The kept copy helps when the internet is slow, broken or missing. */
+function newest(request) {
+  var net = online(request).then(function (answer) {
+    return answer.status < 500 ? answer : kept(request).then(function (copy) { return copy || answer; });
+  });
+  var late = new Promise(function (go) { setTimeout(go, PATIENCE); }).then(function () {
+    return kept(request);
+  }).then(function (copy) {
+    return copy || net;
+  });
+  return Promise.race([net, late]).catch(function () {
+    return kept(request).then(function (copy) {
+      if (copy) return copy;
+      throw new Error("offline");
+    });
+  });
+}
+
+self.addEventListener("fetch", function (e) {
+  var url = new URL(e.request.url);
+  /* Google Drive and everything else outside this website goes straight through */
+  if (e.request.method !== "GET" || url.origin !== location.origin || e.request.headers.has("range")) return;
+  if (SAME.test(url.pathname)) {
+    e.respondWith(kept(e.request).then(function (copy) { return copy || online(e.request); }));
+    return;
+  }
+  e.respondWith(newest(e.request));
+});
