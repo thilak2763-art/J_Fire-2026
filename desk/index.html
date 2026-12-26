@@ -1,26 +1,27 @@
 <!doctype html>
 <!--
   J FIRE DESK
-  Version 2, 26 December 2026
+  Version 3, 26 December 2026
 
   WHERE TO CHANGE THINGS
   Company name, address, phones, GSTIN, bank   In the app: Business page.
-                                               A device that has never logged in uses the starting details in this file:
-                                               Part 5, the lines under  var DEF.
+                                               Until that page is saved once, the app uses the starting details in
+                                               this file: Part 5, the lines under  var DEF.
   Items and prices                             In the app: Items page.
-  Google login ID and owner email              In the file config.js
+  Google login ID and owner email              In the file config.js. If that file is blank, the ones in this file are used:
+                                               look for JF_DEFAULTS a few lines below.
   How long a login lasts                       In config.js, add the line  LOGIN_HOURS: 12,  above FILE_NAME and change the hours.
   Colours                                      In this file: Part 3, the lines that start with two dashes.
 
   PARTS OF THIS FILE
   Part 1   STARTER LISTS: the first tool list, job steps and item names
-  Part 2   SAVING, GOOGLE DRIVE AND LOGIN: what is kept on the device and in Drive, who may log in, the login page
+  Part 2   SAVING, GOOGLE DRIVE AND LOGIN: what is kept on the device and in Drive, and who may log in
   Part 3   LOOK: colours, sizes and layout for phone and laptop
-  Part 4   PAGE FRAME: the empty frame that the app fills in
+  Part 4   PAGE FRAME: the login and the empty frame that the app fills in after login
   Part 5   FIXED LISTS, TAX SUMS AND PDF PAGES: company defaults, GST maths, quotation, invoice, warranty and MOU PDFs
   Part 6   RECORDS AND TOTALS: document numbers, payments, months, follow-ups
   Part 7   BUTTONS, BOXES AND PAGES THAT SLIDE UP: small building blocks used everywhere
-  Part 8   LOGIN AND NORMAL MODE: what shows before login, the counts, log out
+  Part 8   LOGIN: the login on the home page, locking, log out, and the counts on the home page
   Part 9   HOME PAGE: cash dashboard, chart, rings, recent documents
   Part 10  CASH INFLOW: payments, older months, cash report PDF
   Part 11  ITEMS: price list, picking items, bringing in a list from Excel
@@ -52,7 +53,13 @@
 
 <script>
 /* The version that shows on the login page and at the bottom of the Business page */
-window.JF_VERSION = "version 2, 26 December 2026";
+window.JF_VERSION = "version 3, 26 December 2026";
+/* Google login. Used when config.js is blank or missing. Values in config.js come first. */
+window.JF_DEFAULTS = {
+  CLIENT_ID: "555324753890-iq9ilk85iccliq7aalqapba1ulplhr2g.apps.googleusercontent.com",
+  OWNER_EMAIL: "j.firesafetysystem@gmail.com",
+  HOST: "www.jfiresafetysystem.com"
+};
 /* The installed app and offline use need an address inside the /desk/ folder */
 if (/^\/desk\/?$/.test(location.pathname)) history.replaceState(null, "", "/desk/index.html" + location.search + location.hash);
 </script>
@@ -672,14 +679,19 @@ window.JF_SEED = {
 
 /* ==========================================================
    PART 2. SAVING, GOOGLE DRIVE AND LOGIN
-   What is kept on the device and in Drive, who may log in, the login page
+   What is kept on the device and in Drive, and who may log in
    ========================================================== */
 /* J Fire Desk data layer. Works offline on this device and keeps everything in Google Drive:
    all records in one data file, and a PDF copy of every document in a shared folder. */
 (function () {
   "use strict";
-  var C = window.JF_CONFIG || {},
-    P = "jfdesk.",
+  var C = Object.assign({}, window.JF_CONFIG),
+    BASE = window.JF_DEFAULTS || {};
+  /* config.js wins. Where it is blank or missing, the settings at the top of index.html are used, so the login cannot go missing. */
+  ["CLIENT_ID", "OWNER_EMAIL", "HOST"].forEach(function (k) {
+    C[k] = String(C[k] || "").trim() || BASE[k] || "";
+  });
+  var P = "jfdesk.",
     FILE = C.FILE_NAME || "JFire-Desk-Data.json",
     FOLDER = C.PDF_FOLDER || "J Fire Desk PDFs";
   var DSCOPE = "https://www.googleapis.com/auth/drive",
@@ -924,15 +936,14 @@ window.JF_SEED = {
   };
 
   /* ---- login ----
-   The cash dashboard, payments and prices open only after a Google login by someone who can open the company file.
+   The app opens only after a Google login by someone who can open the company file. Without a Google login ID it stays locked.
    A login is remembered on this device for LOGIN_HOURS after the last connection, so it also works offline.
    To change the time, add a line such as LOGIN_HOURS:24 to config.js. Without that line it is 12 hours. */
   var HOURS = num(C.LOGIN_HOURS) || 12;
   function logged() {
-    if (!C.CLIENT_ID) return true;
     var l = stored("login"),
       t = Date.now();
-    return !!(l && l.e && l.e === email && l.x > t && l.x <= t + HOURS * 36e5 + 6e4);
+    return !!(C.CLIENT_ID && l && l.e && l.e === email && l.x > t && l.x <= t + HOURS * 36e5 + 6e4);
   }
   function remember() {
     var l = stored("login"),
@@ -964,7 +975,7 @@ window.JF_SEED = {
       s,
       L = logged(),
       sg = !!ls("signed");
-    if (!C.CLIENT_ID) s = ["local", "This device only"];
+    if (!C.CLIENT_ID) s = ["unset", "Login not set up"];
     else if (!L && !(sg && live())) s = ["out", "Not logged in"];
     else if (navigator.onLine === false) s = ["away", "Offline"];
     else if (!live()) s = ["away", "Reconnect Drive"];
@@ -978,10 +989,10 @@ window.JF_SEED = {
       kind: s[0],
       text: s[1],
       problem: prob,
-      configured: !!C.CLIENT_ID,
       login: L,
-      loaded: !!ls("has") || sg,
-      signed: sg,
+      host: C.HOST,
+      wrongHost:
+        !!C.HOST && location.hostname !== C.HOST && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname),
       drive: live(),
       email: email,
       owner: isOwner(),
@@ -1003,7 +1014,6 @@ window.JF_SEED = {
         if (window.console) console.error(e);
       }
     });
-    gatePaint();
   }
 
   /* ---- Google window ----
@@ -1060,14 +1070,12 @@ window.JF_SEED = {
       await whoAmI();
     } catch (e) {}
     ls("signed", "1");
-    ls("local", null);
     ls("pick", null);
     prob = "";
     noFile = false;
     seen = "";
     synced = false;
     shared = false;
-    closeGate();
     finish(true);
     syncNow();
   }
@@ -1375,8 +1383,6 @@ window.JF_SEED = {
       noFile = false;
       lost = 0;
       remember();
-      ls("has", "1");
-      ls("sum", null);
     } catch (e) {
       var m = String((e && e.message) || e);
       if (m === "auth" || m === "nofile") {
@@ -1564,86 +1570,8 @@ window.JF_SEED = {
   });
   window.addEventListener("offline", paint);
 
-  /* ---- login page ---- */
-  var gate = null,
-    logo = "icon-192.png";
-  function closeGate() {
-    if (gate) {
-      gate.remove();
-      gate = null;
-    }
-  }
-  function el(t, c, x) {
-    var e = document.createElement(t);
-    if (c) e.className = c;
-    if (x) e.textContent = x;
-    return e;
-  }
   function homeApp() {
     return !!navigator.standalone;
-  }
-  function showGate() {
-    if (gate) return;
-    var g = el("div", "gate"),
-      b = el("div", "gate-in"),
-      i = el("img");
-    i.src = logo;
-    i.alt = "";
-    i.height = 76;
-    var go = el("button", "btn primary big", "Log in with Google"),
-      msg = el("p", "gate-msg"),
-      alt = el("button", "link", "Log in without the pop-up window"),
-      loc = el("button", "link", "Open without login");
-    go.type = alt.type = loc.type = "button";
-    go.id = "jfIn";
-    msg.id = "jfMsg";
-    loc.id = "jfLocal";
-    alt.id = "jfAlt";
-    msg.setAttribute("role", "status");
-    var tip = el(
-      "p",
-      "tiny",
-      "If that shows an error, add this address in Google Cloud, Clients, Authorised redirect URIs: " + redirectUri()
-    );
-    tip.id = "jfTip";
-    b.append(
-      i,
-      el("h1", "", "J Fire Desk"),
-      el("p", "", "Log in to see the cash dashboard and keep everything in the company Google Drive."),
-      go,
-      msg,
-      alt,
-      tip,
-      loc,
-      el("p", "tiny", "Without login you see counts only, with no prices or charts."),
-      el("p", "tiny ver", window.JF_VERSION ? "J Fire Desk, " + window.JF_VERSION : "")
-    );
-    g.append(b);
-    document.body.append(g);
-    gate = g;
-    go.onclick = function () {
-      connect();
-    };
-    alt.onclick = connectByRedirect;
-    loc.onclick = function () {
-      ls("local", "1");
-      closeGate();
-      paint();
-    };
-    gatePaint();
-  }
-  function gatePaint() {
-    if (!gate) return;
-    var go = gate.querySelector("#jfIn");
-    go.disabled = gsi === 0;
-    go.textContent = gsi === 0 ? "Loading Google" : "Log in with Google";
-    gate.querySelector("#jfMsg").textContent = whyText();
-    gate.querySelector("#jfTip").hidden = gate.querySelector("#jfAlt").hidden = !(
-      homeApp() &&
-      why &&
-      why !== "wait" &&
-      why !== "nodrive"
-    );
   }
 
   /* ---- used by the app ---- */
@@ -1655,40 +1583,23 @@ window.JF_SEED = {
     homeApp: homeApp,
     whyText: whyText,
     syncNow: syncNow,
-    showGate: showGate,
     onChange: function (f) {
       cbs.push(f);
     },
-    /* wipe: also take the company records off this device. Only done when everything is already in Drive.
-     The counts and the next document numbers are kept, so the page without login still has something to show. */
-    logOut: function (wipe, sum) {
-      if (wipe && !count(dirty) && !q.length) {
-        var b = store.docs["settings/business"];
-        ls("sum", JSON.stringify(sum || {}));
-        ["data", "dirty", "has"].forEach(function (k) {
+    /* The records leave this device too. What is not in Drive yet stays, locked, and is sent after the next login. */
+    logOut: function () {
+      if (!count(dirty) && !q.length)
+        ["data", "dirty"].forEach(function (k) {
           ls(k, null);
         });
-        if (b && !b.x) ls("data", JSON.stringify({ docs: { "settings/business": b } }));
-      }
       ["login", "email", "fid", "tok", "rst"].forEach(function (k) {
         ls(k, null);
       });
-      ls("local", "1");
       ls("pick", "1");
       tok = null;
       ls("signed", null);
       history.replaceState(null, "", location.pathname + location.search);
       location.reload();
-    },
-    summary: function () {
-      return ls("has") ? null : stored("sum");
-    },
-    /* how many records of one kind were made on this device, leaving out the starter lists */
-    added: function (name) {
-      return Object.keys(store.docs).filter(function (k) {
-        var e = store.docs[k];
-        return k.indexOf(name + "/") === 0 && !e.x && e.u > 0;
-      }).length;
     },
     people: async function () {
       await ensureFile();
@@ -1711,11 +1622,6 @@ window.JF_SEED = {
     },
     setPdfMaker: function (f) {
       maker = f;
-    },
-    setLogo: function (u) {
-      logo = u;
-      var i = gate && gate.querySelector("img");
-      if (i) i.src = u;
     },
     queuePdf: queuePdf,
     db: db,
@@ -1767,6 +1673,9 @@ window.JF_SEED = {
   };
 
   load();
+  ["local", "sum", "has"].forEach(function (k) {
+    ls(k, null);
+  }); /* left over from version 2 */
   var t0 = stored("tok");
   if (t0 && t0.x > Date.now() + 30000) {
     tok = t0.t;
@@ -1775,7 +1684,6 @@ window.JF_SEED = {
   takeRedirect();
   if (C.CLIENT_ID) loadGsi();
   document.addEventListener("DOMContentLoaded", function () {
-    if (C.CLIENT_ID && !ls("signed") && !ls("local") && !done) showGate();
     if (live()) syncNow();
     paint();
   });
@@ -2089,7 +1997,84 @@ main > * {
   color: inherit;
 }
 
-/* login button, login card and counts */
+/* login page: the only thing on screen until someone has logged in */
+#login {
+  display: none;
+}
+.locked #login {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px))
+    calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+}
+.locked .frame,
+.locked .tabs,
+.locked .sheet,
+.locked .toast {
+  display: none !important;
+}
+.lpage {
+  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.lpage > img {
+  background: #fff;
+  border-radius: 22px;
+  padding: 13px 18px;
+  width: 90px;
+  height: 90px;
+  object-fit: contain;
+}
+.lpage h1 {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+.lpage .box {
+  width: 100%;
+  text-align: left;
+  padding: 22px 20px;
+}
+.lpage .box h2 {
+  font-size: 20px;
+}
+.lpage .actions .btn {
+  width: 100%;
+}
+.lpage .sub {
+  color: var(--on-dark2);
+}
+.lpage .tiny {
+  font-size: 13px;
+  color: #3f3f3f;
+}
+.lpage .ver {
+  margin-top: -4px;
+}
+.lockic {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--dark2);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.lockic .ic {
+  width: 17px;
+  height: 17px;
+}
+.lockmsg {
+  font-size: 14px;
+  color: #ffb9ad;
+}
+/* log out button and counts */
 .acct {
   display: inline-flex;
   align-items: center;
@@ -2111,42 +2096,6 @@ main > * {
 }
 .acct span {
   display: none;
-}
-.acct.in {
-  background: var(--dark);
-  color: #fff;
-  padding: 0 15px;
-}
-.acct.in span {
-  display: inline;
-}
-.acct:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-.c-login .sub {
-  color: var(--on-dark2);
-  max-width: 60ch;
-}
-.lockic {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--dark2);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.lockic .ic {
-  width: 17px;
-  height: 17px;
-}
-.lockmsg {
-  font-size: 13.5px;
-  color: var(--bad);
-}
-.dark .lockmsg {
-  color: #ffb9ad;
 }
 .c-count {
   display: grid;
@@ -3436,46 +3385,6 @@ html.lock .toast {
 .step dt {
   color: var(--muted);
 }
-.gate {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: #dcdcdc
-    url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22a%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ececec%22/%3E%3Cstop offset=%22.5%22 stop-color=%22%23cfcfcf%22/%3E%3Cstop offset=%221%22 stop-color=%22%23e9e9e9%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23ffffff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23c2c2c2%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22c%22 x1=%221%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23b3b3b3%22/%3E%3Cstop offset=%221%22 stop-color=%22%23f3f3f3%22/%3E%3C/linearGradient%3E%3Cfilter id=%22f%22 x=%22-20%25%22 y=%22-20%25%22 width=%22140%25%22 height=%22140%25%22%3E%3CfeGaussianBlur stdDeviation=%2216%22/%3E%3C/filter%3E%3Cfilter id=%22g%22 x=%22-20%25%22 y=%22-20%25%22 width=%22140%25%22 height=%22140%25%22%3E%3CfeGaussianBlur stdDeviation=%225%22/%3E%3C/filter%3E%3C/defs%3E%3Crect width=%221200%22 height=%22900%22 fill=%22url(%23a)%22/%3E%3Cpath d=%22M620 -80C520 180 760 300 700 560S420 900 520 1000H980C860 760 1080 640 1000 380S820 80 940 -80Z%22 fill=%22url(%23c)%22 opacity=%22.75%22 filter=%22url(%23f)%22/%3E%3Cpath d=%22M940 -80C820 80 920 220 1000 380S860 760 980 1000H1300V-80Z%22 fill=%22url(%23b)%22 opacity=%22.8%22 filter=%22url(%23g)%22/%3E%3Cpath d=%22M-80 560C120 420 260 640 420 760S560 940 640 1000H-80Z%22 fill=%22url(%23b)%22 opacity=%22.85%22 filter=%22url(%23g)%22/%3E%3Cpath d=%22M-80 200C100 260 220 120 340 -80H-80Z%22 fill=%22%23fff%22 opacity=%22.6%22 filter=%22url(%23f)%22/%3E%3C/svg%3E")
-    center/cover no-repeat;
-  overflow: auto;
-}
-.gate-in {
-  background: #fff;
-  border-radius: 26px;
-  max-width: 390px;
-  width: 100%;
-  padding: 30px 24px 20px;
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  text-align: center;
-}
-.gate-in img {
-  height: 76px;
-  width: auto;
-}
-.gate-in p {
-  color: var(--muted);
-}
-.gate-msg {
-  font-size: 14px;
-  color: var(--bad) !important;
-}
-.gate-msg:empty {
-  display: none;
-}
-.gate-in .tiny {
-  font-size: 12.5px;
-}
 
 @media (max-width: 639px) {
   .grid2.one,
@@ -3563,7 +3472,6 @@ html.lock .toast {
     grid-column: 1/-1;
   }
   .c-total,
-  .c-login,
   .c-count {
     grid-column: 1/-1;
   }
@@ -3766,44 +3674,6 @@ html.lock .toast {
   .c-count {
     grid-column: 1/-1;
   }
-  .plain .c-login {
-    grid-column: span 4;
-    display: flex;
-    flex-direction: column;
-  }
-  .plain .c-login h2 {
-    font-size: 22px;
-  }
-  .plain .c-login > .boxhd + .sub {
-    margin-top: auto;
-    font-size: 15px;
-  }
-  .plain .c-count {
-    grid-column: span 8;
-    gap: 12px;
-    grid-auto-rows: 1fr;
-  }
-  .plain .ct {
-    padding: 15px 17px;
-  }
-  .plain .ct b {
-    font-size: 30px;
-  }
-  .plain .ct span {
-    font-size: 14px;
-  }
-  .plain .ct small {
-    font-size: 12.5px;
-  }
-  .plain .c-follow {
-    grid-column: span 5;
-  }
-  .plain .c-follow ~ .c-docs {
-    grid-column: span 7;
-  }
-  .plain .c-docs.full {
-    grid-column: 1/-1;
-  }
   .acct {
     padding: 0 15px;
   }
@@ -3848,7 +3718,7 @@ html.lock .toast {
   }
 }
 @media (min-width: 1300px) {
-  .dash:not(.plain) .c-count {
+  .c-count {
     grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 12px;
   }
@@ -3889,9 +3759,6 @@ html.lock .toast {
   .acct:hover {
     background: #f1f1f1;
   }
-  .acct.in:hover {
-    background: var(--dark2);
-  }
   .make button:hover .ic {
     background: var(--dark);
     color: #fff;
@@ -3906,13 +3773,15 @@ html.lock .toast {
 </style>
 </head>
 
-<body>
+<body class="locked">
 <!-- ==========================================================
      PART 4. PAGE FRAME
-     The empty frame that the app fills in
+     The login, and the empty frame that the app fills in after login.
+     The page starts locked.
      ========================================================== -->
 <div class="bgart" aria-hidden="true"></div>
-<div class="frame" id="frame"><aside class="side" id="side"></aside><div class="col"><header class="topbar" id="topbar"></header><main id="main"><p class="boot">Loading J Fire Desk</p></main></div></div>
+<section id="login" aria-label="Login"><p class="boot">Loading J Fire Desk</p></section>
+<div class="frame" id="frame"><aside class="side" id="side"></aside><div class="col"><header class="topbar" id="topbar"></header><main id="main"></main></div></div>
 <nav class="tabs" id="tabs" aria-label="Pages"></nav>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -3923,7 +3792,7 @@ html.lock .toast {
 (function () {
   "use strict";
   if (!window.JF_SYNC || !window.jspdf) {
-    document.getElementById("main").textContent =
+    document.getElementById("login").textContent =
       "The app did not load fully. Check your internet and reload this page.";
     return;
   }
@@ -4315,8 +4184,6 @@ html.lock .toast {
       var m = /^(\d+)\//.exec(w.certNo || "");
       if (m && +m[1] > mx) mx = +m[1];
     });
-    var k = window.JF_SYNC.summary();
-    if (!mx && k && k.cert) mx = num(k.cert) - 1;
     return (mx || 0) + 1 + "/" + today().getFullYear();
   }
   function addYearsMinusDay(s, y) {
@@ -5329,15 +5196,13 @@ html.lock .toast {
   }
 
   /* ===== document numbers ===== */
-  /* on a device that was cleared at log out, the number series carries on from the one kept at that time */
   function nextFor(type) {
-    var k = window.JF_SYNC.summary();
     return nextNo(
       S.invoices.filter(function (i) {
         return (i.docType || "TAX INVOICE") === type;
       }),
       "no",
-      (k && k.nos && k.nos[type]) || SERIES[type] || "JF/1"
+      SERIES[type] || "JF/1"
     );
   }
   function sameNo(type, no, exceptId) {
@@ -5770,15 +5635,7 @@ html.lock .toast {
     return b;
   }
   function emptyMsg(k, load, txt) {
-    return h(
-      "div",
-      { class: "empty" },
-      !ready[k]
-        ? "Loading"
-        : !LOGIN && !window.JF_SYNC.state().loaded
-          ? "The company records are not on this device. Log in to load them."
-          : txt
-    );
+    return h("div", { class: "empty" }, ready[k] ? txt : "Loading");
   }
   function autoGrow(t) {
     t.style.height = "auto";
@@ -5962,6 +5819,10 @@ html.lock .toast {
     }
     var s = top1();
     if (!s) return;
+    if (!LOGIN) {
+      history.pushState({ s: stack.length }, "");
+      return;
+    }
     if (!mayClose(s)) {
       history.pushState({ s: stack.length }, "");
       return;
@@ -5969,7 +5830,7 @@ html.lock .toast {
     dropSheet();
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && stack.length) {
+    if (e.key === "Escape" && stack.length && LOGIN) {
       e.preventDefault();
       tryClose();
     }
@@ -6003,35 +5864,41 @@ html.lock .toast {
   }
 
   /* ==========================================================
-   PART 8. LOGIN AND NORMAL MODE
-   What shows before login, the counts, log out
+   PART 8. LOGIN
+   The login on the home page, locking, log out, and the counts on the home page
    ========================================================== */
-  /* ===== login and normal mode =====
-   LOGIN is true after a Google login by someone on the team.
-   Until then the app is in normal mode: counts only, no prices, payments or charts. */
+  /* ===== login =====
+   Until someone on the team has logged in, the home page shows only the login.
+   Nothing else is put on the page, so nothing can be opened, read or changed. */
   var LOGIN = false,
     loginKey = "",
-    afterLogin = null,
-    askBox = null,
-    opened = false;
+    mounted = false;
 
-  /* an amount in a list. In normal mode it is left out. */
-  function amtOf(n) {
-    return LOGIN ? h("b", { class: "num" }, money(n)) : null;
-  }
-
-  /* what stops the login right now, and the buttons that help */
-  function loginParts(main) {
+  /* what the login page says right now, and the buttons that help */
+  function loginParts() {
     var Y = window.JF_SYNC,
       s = Y.state(),
       msg = "",
-      acts,
-      wait = function (t) {
-        var b = btn(t, null, function () {}, main);
-        b.disabled = true;
-        return b;
-      };
-    if (s.kind === "busy") acts = [wait("Checking your login")];
+      acts = [],
+      alt = null;
+    var go = function (t, off) {
+      var b = btn(
+        t,
+        off ? null : "log-in",
+        function () {
+          connectNow();
+        },
+        "light big"
+      );
+      b.id = "jfIn";
+      b.disabled = !!off;
+      return b;
+    };
+    if (s.kind === "unset") msg = "Login is not set up. The Google login ID is missing at the top of index.html.";
+    else if (s.wrongHost) {
+      msg = "Google login works only at " + s.host + "/desk.";
+      acts = [h("a", { class: "btn light big", href: "https://" + s.host + "/desk" }, "Open that address")];
+    } else if (s.kind === "busy") acts = [go("Opening your records", true)];
     else if (s.kind === "bad" && s.noFile) {
       msg = noFileText(s);
       acts = [
@@ -6039,9 +5906,9 @@ html.lock .toast {
           "Try again",
           "refresh-cw",
           function () {
-            Y.syncNow();
+            return Y.syncNow();
           },
-          main
+          "light big"
         ),
         btn(
           "Use another account",
@@ -6056,72 +5923,121 @@ html.lock .toast {
       msg = s.problem;
       acts = [
         /Log in again/.test(msg)
-          ? btn(
-              "Log in with Google",
-              "log-in",
-              function () {
-                connectNow();
-              },
-              main
-            )
+          ? go("Log in with Google")
           : btn(
               "Try again",
               "refresh-cw",
               function () {
-                Y.syncNow();
+                return Y.syncNow();
               },
-              main
+              "light big"
             )
       ];
     } else if (s.offline) {
       msg = "You are offline. Connect to the internet to log in.";
-      acts = [wait("Log in with Google")];
-    } else if (s.gsi === 0) acts = [wait("Loading Google")];
+      acts = [go("Log in with Google", true)];
+    } else if (s.gsi === 0) acts = [go("Loading Google", true)];
     else {
       msg = Y.whyText();
-      acts = [
-        btn(
-          "Log in with Google",
-          "log-in",
-          function () {
-            connectNow();
-          },
-          main
+      acts = [go("Log in with Google")];
+    }
+    /* iPhone home-screen app: a second way in when the Google window does not come back */
+    if (s.kind === "out" && s.why && Y.homeApp() && s.why !== "wait" && s.why !== "nodrive")
+      alt = [
+        h(
+          "button",
+          { class: "link", type: "button", id: "jfAlt", onclick: Y.connectByRedirect },
+          "Log in without the pop-up window"
+        ),
+        h(
+          "p",
+          { class: "sub" },
+          "If that shows an error, add this address in Google Cloud, Clients, Authorised redirect URIs: " +
+            Y.redirectUri()
         )
       ];
-    }
-    if (s.kind === "out" && s.why && Y.homeApp() && s.why !== "wait" && s.why !== "nodrive")
-      acts.push(
-        h("button", { class: "link", type: "button", onclick: Y.connectByRedirect }, "Log in without the pop-up window")
-      );
-    return [msg ? h("p", { class: "lockmsg", role: "status" }, msg) : null, h("div", { class: "actions" }, acts)];
+    return [
+      msg ? h("p", { class: "lockmsg", id: "jfMsg", role: "status" }, msg) : null,
+      h("div", { class: "actions" }, acts),
+      alt
+    ];
   }
 
-  /* the dark card that stands in for the money until someone logs in */
-  function loginCard(title, text, note) {
-    return h(
-      "section",
-      { class: "box dark c-login", "aria-label": title },
-      h("div", { class: "boxhd" }, h("h2", null, title), h("span", { class: "lockic" }, ic("lock"))),
-      h("p", { class: "sub" }, text),
-      note ? h("p", { class: "sub" }, note) : null,
-      loginParts("light")
+  function drawLogin() {
+    var s = window.JF_SYNC.state(),
+      had = document.activeElement && document.activeElement.id === "jfIn",
+      note = stack.length
+        ? "The form you were filling in is still there. Log in to go on."
+        : s.waiting
+          ? (s.waiting === 1
+              ? "1 new entry on this device is safe. It goes"
+              : s.waiting + " new entries on this device are safe. They go") + " to Google Drive after you log in."
+          : "";
+    $("#login").replaceChildren(
+      h(
+        "div",
+        { class: "lpage" },
+        h("img", { src: LOGO, alt: "", width: "54", height: "64" }),
+        h("h1", null, "J Fire Desk"),
+        h(
+          "section",
+          { class: "box dark", "aria-label": "Log in" },
+          h("div", { class: "boxhd" }, h("h2", null, "Log in"), h("span", { class: "lockic" }, ic("lock"))),
+          h("p", { class: "sub" }, "Quotations, invoices, items, customers and the cash dashboard open after login."),
+          note ? h("p", { class: "sub" }, note) : null,
+          loginParts()
+        ),
+        h("p", { class: "tiny" }, "Only people added by the owner can log in."),
+        h("p", { class: "tiny ver" }, "J Fire Desk, " + window.JF_VERSION)
+      )
     );
+    var b = $("#jfIn");
+    if (had && b && !b.disabled) b.focus();
   }
 
-  /* ask for a login first, then carry on with what was tapped */
-  function needLogin(title, text, then) {
-    if (LOGIN) {
-      then();
-      return;
+  function openApp() {
+    if (!mounted) {
+      mounted = true;
+      mount();
     }
-    askBox = h("div", { class: "stack login-in" }, loginParts("primary"));
-    var s = openSheet(title, h("div", { class: "stack" }, h("p", { class: "note" }, text), askBox), { guard: false });
-    afterLogin = then;
-    s.onclose = function () {
-      afterLogin = null;
-      askBox = null;
-    };
+    document.body.classList.remove("locked");
+    $("#login").replaceChildren();
+    if (stack.length) document.documentElement.classList.add("lock");
+    paintDrive();
+    show(location.hash.slice(1) || "home");
+  }
+  /* the login ran out, or someone logged out in another tab. A form with typing in it waits behind the login. */
+  function lockApp() {
+    if (
+      !stack.some(function (x) {
+        return x.dirty;
+      })
+    )
+      while (stack.length) dropSheet();
+    document.body.classList.add("locked");
+    document.documentElement.classList.remove("lock");
+    $("#main").replaceChildren();
+    $("#toast").hidden = true;
+    document.title = "J Fire Desk";
+    window.scrollTo(0, 0);
+  }
+
+  /* runs whenever the login, the internet or Google Drive changes */
+  function checkLogin() {
+    var s = window.JF_SYNC.state(),
+      was = LOGIN,
+      first = !loginKey,
+      k = [s.login, s.kind, s.noFile, s.problem, s.why, s.gsi, s.offline, s.waiting].join("|");
+    LOGIN = s.login;
+    if (k === loginKey) return;
+    loginKey = k;
+    if (LOGIN && !was) {
+      openApp();
+      if (!first) toast("Logged in as " + s.email);
+    } else if (!LOGIN) {
+      if (was) lockApp();
+      drawLogin();
+    }
   }
 
   function logoutSheet() {
@@ -6131,66 +6047,30 @@ html.lock .toast {
     openSheet(
       "Log out",
       h(
-        "div",
-        { class: "choice" },
-        h(
-          "button",
-          {
-            type: "button",
-            onclick: function () {
-              Y.logOut(false);
-            }
-          },
-          ic("log-out"),
-          h(
-            "span",
-            null,
-            h("b", null, "Log out"),
-            h(
-              "small",
-              null,
-              "Hides the cash dashboard, payments and prices in lists until the next login. Customers and documents stay on this device."
-            )
-          )
-        ),
+        "p",
+        { class: "note" },
         left
-          ? h(
-              "p",
-              { class: "note" },
-              (left === 1 ? "1 entry is" : left + " entries are") +
-                " not in Google Drive yet, so the records have to stay on this device for now."
-            )
-          : h(
-              "button",
-              {
-                type: "button",
-                onclick: function () {
-                  Y.logOut(true, countsNow());
-                }
-              },
-              ic("shield-check"),
-              h(
-                "span",
-                null,
-                h("b", null, "Log out and clear this device"),
-                h(
-                  "small",
-                  null,
-                  "For a shared computer. Takes the company records off this device. They stay safe in Google Drive."
-                )
-              )
-            )
+          ? (left === 1 ? "1 entry is" : left + " entries are") +
+              " not in Google Drive yet. The records stay on this device, locked, and are sent after the next login."
+          : "Everything is saved in Google Drive. The records are removed from this device and come back after the next login."
       ),
-      { guard: false }
+      {
+        guard: false,
+        foot: btn(
+          "Log out",
+          "log-out",
+          function () {
+            Y.logOut();
+          },
+          "primary"
+        )
+      }
     );
   }
 
-  /* ===== how many of everything, without any amounts ===== */
+  /* ===== how many of everything ===== */
   function countList() {
     var m = thisMonth(),
-      Y = window.JF_SYNC,
-      sum = Y.summary(),
-      old = (sum && sum.n) || null,
       on = function (l, k) {
         return l.filter(function (x) {
           return String(x[k] || "").slice(0, 7) === m;
@@ -6228,41 +6108,16 @@ html.lock .toast {
         };
       };
     return [
-      ["quotations", "file-text", "Quotations", quotes.length, mon(on(quotes, "date")), bill("Quotations")],
-      ["invoices", "receipt-text", "Invoices", bills.length, mon(on(bills, "date")), bill("Invoices")],
-      ["unpaid", "circle-alert", "Unpaid", pend.length, late ? late + " over 30 days" : "", bill("Unpaid")],
-      ["customers", "users", "Customers", S.customers.length, "", go("customers")],
-      ["leads", "phone-incoming", "Open leads", leads.length, over ? over + " overdue" : "", go("leads")],
-      ["amc", "calendar-clock", "AMC", S.amc.length, due ? due + " due" : "", go("amc")],
-      [
-        "warranties",
-        "shield-check",
-        "Warranty",
-        S.warranties.length,
-        mon(on(S.warranties, "issueDate")),
-        go("warranty")
-      ],
-      ["mous", "handshake", "MOU", S.mous.length, "", go("mou")],
-      ["items", "package", "Items", S.items.length, "", go("items")]
-    ].map(function (c) {
-      /* after "clear this device": the counts of the last login, plus anything made here since */
-      if (old) {
-        c[3] = num(old[c[0]]) + (c[0] === "items" ? Y.added("items") : c[3]);
-        c[4] = "";
-      }
-      return c;
-    });
-  }
-  function countsNow() {
-    var n = {},
-      nos = {};
-    countList().forEach(function (c) {
-      n[c[0]] = c[3];
-    });
-    DOCTYPES.forEach(function (t) {
-      nos[t] = nextFor(t);
-    });
-    return { at: new Date().toISOString(), n: n, nos: nos, cert: nextCert() };
+      ["file-text", "Quotations", quotes.length, mon(on(quotes, "date")), bill("Quotations")],
+      ["receipt-text", "Invoices", bills.length, mon(on(bills, "date")), bill("Invoices")],
+      ["circle-alert", "Unpaid", pend.length, late ? late + " over 30 days" : "", bill("Unpaid")],
+      ["users", "Customers", S.customers.length, "", go("customers")],
+      ["phone-incoming", "Open leads", leads.length, over ? over + " overdue" : "", go("leads")],
+      ["calendar-clock", "AMC", S.amc.length, due ? due + " due" : "", go("amc")],
+      ["shield-check", "Warranty", S.warranties.length, mon(on(S.warranties, "issueDate")), go("warranty")],
+      ["handshake", "MOU", S.mous.length, "", go("mou")],
+      ["package", "Items", S.items.length, "", go("items")]
+    ];
   }
   function countBox() {
     return h(
@@ -6271,76 +6126,14 @@ html.lock .toast {
       countList().map(function (c) {
         return h(
           "button",
-          { class: "ct", type: "button", onclick: c[5] },
-          ic(c[1]),
-          h("b", null, String(c[3])),
-          h("span", null, c[2]),
-          c[4] ? h("small", null, c[4]) : null
+          { class: "ct", type: "button", onclick: c[4] },
+          ic(c[0]),
+          h("b", null, String(c[2])),
+          h("span", null, c[1]),
+          c[3] ? h("small", null, c[3]) : null
         );
       })
     );
-  }
-
-  /* ===== home page in normal mode ===== */
-  function normalHome() {
-    var s = window.JF_SYNC.state(),
-      sum = window.JF_SYNC.summary(),
-      fol = followUps(),
-      note = "";
-    if (sum && sum.at)
-      note =
-        "The counts are from the last login on this device, " +
-        new Date(sum.at).toLocaleString("en-IN", {
-          day: "numeric",
-          month: "short",
-          hour: "numeric",
-          minute: "2-digit"
-        }) +
-        ".";
-    else if (!s.loaded) note = "Log in once on this device to load the company records.";
-    if (s.waiting)
-      note +=
-        (note ? " " : "") +
-        (s.waiting === 1 ? "1 new entry is" : s.waiting + " new entries are") +
-        " kept on this device and " +
-        (s.waiting === 1 ? "goes" : "go") +
-        " to Google Drive after you log in.";
-    return [
-      loginCard("Cash dashboard", "Log in to see cash inflow, charts and payments.", note),
-      countBox(),
-      followBox(fol),
-      docsBox(!fol.length)
-    ].filter(Boolean);
-  }
-
-  /* runs whenever the login, the internet or Google Drive changes */
-  function checkLogin() {
-    var s = window.JF_SYNC.state(),
-      was = LOGIN,
-      k = [s.login, s.kind, s.noFile, s.problem, s.why, s.gsi, s.offline, s.loaded, s.waiting].join("|");
-    LOGIN = s.login;
-    if (k === loginKey) return;
-    loginKey = k;
-    if (!opened) return;
-    if (askBox && !LOGIN) askBox.replaceChildren.apply(askBox, loginParts("primary").filter(Boolean));
-    if (LOGIN && !was) {
-      toast("Logged in" + (s.email ? " as " + s.email : ""));
-      if (afterLogin) {
-        var f = afterLogin;
-        afterLogin = null;
-        closeSheet(f);
-      }
-    }
-    /* the login ran out: close open pages, but never one with typing in it */
-    if (
-      was &&
-      !LOGIN &&
-      !stack.some(function (x) {
-        return x.dirty;
-      })
-    )
-      while (stack.length) dropSheet();
-    if (was !== LOGIN || !LOGIN) refreshSoon();
   }
 
   /* ==========================================================
@@ -6610,12 +6403,6 @@ html.lock .toast {
       );
     }
     function refresh() {
-      root.classList.toggle("plain", !LOGIN);
-      if (!LOGIN) {
-        F = null;
-        root.replaceChildren.apply(root, normalHome());
-        return;
-      }
       F = flow();
       var now = thisMonth(),
         last = addM(now, -1),
@@ -6902,10 +6689,81 @@ html.lock .toast {
           )
         )
       );
-      var fo = followBox(fol),
-        dc = docsBox(!fo),
-        cn = countBox();
-      if (!fo) cn.classList.add("row1");
+      /* follow-ups */
+      var fo = fol.length
+        ? h(
+            "section",
+            { class: "box c-follow", "aria-label": "Follow-ups" },
+            h(
+              "div",
+              { class: "boxhd" },
+              h("h2", null, "Follow-ups (" + fol.length + ")"),
+              fol.length > 4 ? iconBtn("arrow-up-right", "See all follow-ups", bellSheet) : null
+            ),
+            h("ul", { class: "flist" }, fol.slice(0, 4).map(followRow))
+          )
+        : null;
+      /* recent documents */
+      var docs = S.invoices
+        .map(function (d) {
+          return { d: d.date || "", no: d.no, k: "i", r: d };
+        })
+        .concat(
+          S.warranties.map(function (d) {
+            return { d: d.issueDate || "", no: d.certNo, k: "w", r: d };
+          }),
+          S.mous.map(function (d) {
+            return { d: d.updated || "", no: "", k: "m", r: d };
+          })
+        )
+        .sort(function (a, b) {
+          return (
+            b.d.localeCompare(a.d) || String(b.no || "").localeCompare(String(a.no || ""), "en", { numeric: true })
+          );
+        })
+        .slice(0, 3);
+      var dc = h(
+        "section",
+        { class: "c-docs" + (fo ? "" : " full"), "aria-label": "Recent documents" },
+        secHd(
+          "Recent documents",
+          docs.length
+            ? h(
+                "button",
+                {
+                  class: "more",
+                  type: "button",
+                  onclick: function () {
+                    VS.billTab = "docs";
+                    VS.billFilter = "All";
+                    nav("billing");
+                  }
+                },
+                "See all",
+                ic("chevron-right")
+              )
+            : null
+        ),
+        h(
+          "div",
+          { class: "docs" },
+          docs.map(docCard),
+          docs.length < 3
+            ? h(
+                "button",
+                {
+                  class: "dash-add",
+                  type: "button",
+                  onclick: function () {
+                    invoiceSheet(null, { type: "QUOTATION" });
+                  }
+                },
+                ic("plus"),
+                "New quotation"
+              )
+            : null
+        )
+      );
       root.replaceChildren.apply(
         root,
         [
@@ -6931,7 +6789,7 @@ html.lock .toast {
           pn,
           fo,
           dc,
-          cn
+          countBox()
         ].filter(Boolean)
       );
       chart.draw(F, months, VS.month);
@@ -6948,82 +6806,6 @@ html.lock .toast {
       refresh: refresh
     };
   }
-  /* follow-ups and recent documents: the same in both modes, amounts only after login */
-  function followBox(fol) {
-    return fol.length
-      ? h(
-          "section",
-          { class: "box c-follow", "aria-label": "Follow-ups" },
-          h(
-            "div",
-            { class: "boxhd" },
-            h("h2", null, "Follow-ups (" + fol.length + ")"),
-            fol.length > 4 ? iconBtn("arrow-up-right", "See all follow-ups", bellSheet) : null
-          ),
-          h("ul", { class: "flist" }, fol.slice(0, 4).map(followRow))
-        )
-      : null;
-  }
-  function docsBox(full) {
-    var docs = S.invoices
-      .map(function (d) {
-        return { d: d.date || "", no: d.no, k: "i", r: d };
-      })
-      .concat(
-        S.warranties.map(function (d) {
-          return { d: d.issueDate || "", no: d.certNo, k: "w", r: d };
-        }),
-        S.mous.map(function (d) {
-          return { d: d.updated || "", no: "", k: "m", r: d };
-        })
-      )
-      .sort(function (a, b) {
-        return b.d.localeCompare(a.d) || String(b.no || "").localeCompare(String(a.no || ""), "en", { numeric: true });
-      })
-      .slice(0, 3);
-    return h(
-      "section",
-      { class: "c-docs" + (full ? " full" : ""), "aria-label": "Recent documents" },
-      secHd(
-        "Recent documents",
-        docs.length
-          ? h(
-              "button",
-              {
-                class: "more",
-                type: "button",
-                onclick: function () {
-                  VS.billTab = "docs";
-                  VS.billFilter = "All";
-                  nav("billing");
-                }
-              },
-              "See all",
-              ic("chevron-right")
-            )
-          : null
-      ),
-      h(
-        "div",
-        { class: "docs" },
-        docs.map(docCard),
-        docs.length < 3
-          ? h(
-              "button",
-              {
-                class: "dash-add",
-                type: "button",
-                onclick: function () {
-                  invoiceSheet(null, { type: "QUOTATION" });
-                }
-              },
-              ic("plus"),
-              "New quotation"
-            )
-          : null
-      )
-    );
-  }
   function docCard(x) {
     var r = x.r;
     if (x.k === "i") {
@@ -7039,9 +6821,9 @@ html.lock .toast {
             invoiceSheet(r);
           }
         },
-        h("span", { class: "dt" }, h("b", null, r.custName || "Customer"), bill && LOGIN ? miniRing(pct) : null),
+        h("span", { class: "dt" }, h("b", null, r.custName || "Customer"), bill ? miniRing(pct) : null),
         h("span", { class: "ds" }, DOCNAME[r.docType || "TAX INVOICE"] + " " + (r.no || "")),
-        LOGIN ? h("span", { class: "da" }, money(grandOf(r))) : null,
+        h("span", { class: "da" }, money(grandOf(r))),
         h("span", { class: "ds" }, bill ? p.s : r.madeInto ? "Made into " + r.madeInto.no : fmtDate(r.date))
       );
     }
@@ -7140,7 +6922,7 @@ html.lock .toast {
                         h("b", null, x.i.custName || "Customer"),
                         h("small", null, (x.i.no || "") + ", " + x.age + " days since invoice")
                       ),
-                      amtOf(x.p.left)
+                      h("b", { class: "num" }, money(x.p.left))
                     )
                   );
                 })
@@ -7270,11 +7052,6 @@ html.lock .toast {
       list.replaceChildren.apply(list, out);
     }
     function draw() {
-      if (!LOGIN) {
-        root.replaceChildren(loginCard("Cash inflow is locked", "Log in to see payments, monthly totals and reports."));
-        return;
-      }
-      if (head.parentNode !== root) root.replaceChildren(head, body);
       var F = flow(),
         now = thisMonth(),
         fy = fyOf(now),
@@ -7419,6 +7196,7 @@ html.lock .toast {
           })
       );
     }
+    root.append(head, body);
     return {
       title: function () {
         return "Cash inflow";
@@ -7498,18 +7276,15 @@ html.lock .toast {
       from: inp("p-from", "text", d.from || (cur ? cur.custName : ""), { list: "p-cust", autocomplete: "off" }),
       note: inp("p-note", "text", d.note, { placeholder: "Optional, for example cheque number" })
     };
-    /* without a login only this payment's own invoice is offered, so the other amounts stay hidden */
-    var choices = !LOGIN
-      ? []
-      : pendingBills()
-          .map(function (x) {
-            return x.i;
-          })
-          .concat(
-            S.invoices.filter(function (i) {
-              return i.docType === "PROFORMA INVOICE" && leftOf(i) > 0.5;
-            })
-          );
+    var choices = pendingBills()
+      .map(function (x) {
+        return x.i;
+      })
+      .concat(
+        S.invoices.filter(function (i) {
+          return i.docType === "PROFORMA INVOICE" && leftOf(i) > 0.5;
+        })
+      );
     if (cur && choices.indexOf(cur) < 0) choices.unshift(cur);
     f.inv = h(
       "select",
@@ -9420,7 +9195,7 @@ html.lock .toast {
                         h("small", null, fmtDate(i.date))
                       ),
                       isBill(i) ? payPill(i) : null,
-                      amtOf(grandOf(i))
+                      h("b", { class: "num" }, money(grandOf(i)))
                     )
                   );
                 })
@@ -9545,7 +9320,12 @@ html.lock .toast {
                       invoiceSheet(i);
                     }
                   },
-                  h("span", { class: "row" }, h("b", null, i.custName || "Customer"), amtOf(grandOf(i))),
+                  h(
+                    "span",
+                    { class: "row" },
+                    h("b", null, i.custName || "Customer"),
+                    h("b", { class: "num" }, money(grandOf(i)))
+                  ),
                   h(
                     "span",
                     { class: "row" },
@@ -9561,9 +9341,7 @@ html.lock .toast {
                       bill ? payPill(i) : i.madeInto ? pill("Made into " + i.madeInto.no, "ok") : null
                     )
                   ),
-                  bill && LOGIN && p.s === "Part paid"
-                    ? h("span", { class: "sub" }, money(p.left) + " still to come")
-                    : null
+                  bill && p.s === "Part paid" ? h("span", { class: "sub" }, money(p.left) + " still to come") : null
                 ),
                 h(
                   "div",
@@ -9635,17 +9413,12 @@ html.lock .toast {
           function (v) {
             VS.billTab = v;
             draw();
-            paintBar();
           },
           "Billing view"
         )
       );
       if (VS.billTab === "gst") {
-        if (LOGIN) gstDraw(body);
-        else
-          body.replaceChildren(
-            loginCard("GST summary is locked", "Log in to see the sales and tax totals of each month.")
-          );
+        gstDraw(body);
         return;
       }
       if (VS.billTab === "items") {
@@ -11364,7 +11137,7 @@ html.lock .toast {
                       ),
                       h("span", { class: "pills" }, pill(l.stage || "New", ""), isOpen(l) ? pill(st[0], st[1]) : null)
                     ),
-                    l.value ? amtOf(l.value) : null
+                    l.value ? h("b", { class: "num" }, money(l.value)) : null
                   )
                 );
               })
@@ -11807,28 +11580,12 @@ html.lock .toast {
   function settingsView() {
     var root = h("div", { class: "stack" }),
       form = h("div", { class: "stack" }),
-      touched = false,
-      locked = false;
+      touched = false;
     form.addEventListener("input", function () {
       touched = true;
     });
     function draw() {
-      if (!LOGIN) {
-        if (touched && !locked) return;
-        locked = true;
-        team.el.hidden = true;
-        form.replaceChildren(
-          loginCard(
-            "This page is locked",
-            "Log in to see Google Drive, the team and the company, GST and bank details."
-          )
-        );
-        return;
-      }
-      team.el.hidden = false;
-      if (touched && !locked) return;
-      locked = false;
-      touched = false;
+      if (touched) return;
       var b = biz(),
         nm = tcase(b.name),
         f = {};
@@ -11919,12 +11676,13 @@ html.lock .toast {
       }
     };
   }
+  /* the login page shows its own messages, so the small pop-up line is only for people already logged in */
   function connectNow(other) {
     var Y = window.JF_SYNC;
-    Y.connect(other).then(function (ok) {
-      if (ok) {
-        if (LOGIN) toast("Connected to Google Drive");
-      } else if (Y.whyText()) toast(Y.whyText(), true);
+    Y.connect(other === true).then(function (ok) {
+      if (!LOGIN) return;
+      if (ok) toast("Connected to Google Drive");
+      else if (Y.whyText()) toast(Y.whyText(), true);
     });
   }
   function drivePanel() {
@@ -11950,23 +11708,17 @@ html.lock .toast {
         return;
       key = k;
       var line =
-        st.kind === "out"
-          ? "Not logged in. New entries are kept on this device and go to Google Drive after you log in."
-          : st.kind === "ok"
-            ? "Everything is saved in Google Drive."
-            : st.kind === "busy"
-              ? st.login
-                ? "Saving to Google Drive."
-                : "Checking your login."
-              : st.kind === "local"
-                ? "Google Drive is not set up, so data stays on this device only."
-                : st.kind === "bad"
-                  ? st.noFile
-                    ? noFileText(st)
-                    : st.problem
-                  : st.offline
-                    ? "You are offline. New entries are kept on this device and go to Drive when you are back online."
-                    : "Google Drive needs one tap to reconnect. New entries are kept on this device until then.";
+        st.kind === "ok"
+          ? "Everything is saved in Google Drive."
+          : st.kind === "busy"
+            ? "Saving to Google Drive."
+            : st.kind === "bad"
+              ? st.noFile
+                ? noFileText(st)
+                : st.problem
+              : st.offline
+                ? "You are offline. New entries are kept on this device and go to Drive when you are back online."
+                : "Google Drive needs one tap to reconnect. New entries are kept on this device until then.";
       var out = [
         h(
           "div",
@@ -11978,20 +11730,19 @@ html.lock .toast {
           "p",
           { class: "sub" },
           line +
-            (st.waiting && st.kind !== "ok" && st.kind !== "local" ? " Waiting: " + st.waiting + "." : "") +
-            (st.pdfWaiting && st.configured ? " PDF copies waiting: " + st.pdfWaiting + "." : "")
+            (st.waiting && st.kind !== "ok" ? " Waiting: " + st.waiting + "." : "") +
+            (st.pdfWaiting ? " PDF copies waiting: " + st.pdfWaiting + "." : "")
         )
       ];
-      if (st.login && st.email)
-        out.push(h("p", { class: "sub" }, "Logged in as " + st.email + (st.owner ? " (owner)" : "")));
+      out.push(h("p", { class: "sub" }, "Logged in as " + st.email + (st.owner ? " (owner)" : "")));
       out.push(
         h(
           "div",
           { class: "actions" },
-          st.configured && !st.drive && !st.offline
+          !st.drive && !st.offline
             ? btn(
-                st.login ? "Reconnect Google Drive" : "Log in with Google",
-                st.login ? "cloud" : "log-in",
+                "Reconnect Google Drive",
+                "cloud",
                 function () {
                   connectNow();
                 },
@@ -12021,13 +11772,13 @@ html.lock .toast {
                 "Open the PDF folder"
               )
             : null,
-          st.login && st.configured ? btn("Log out", "log-out", logoutSheet) : null
+          btn("Log out", "log-out", logoutSheet)
         )
       );
-      if (st.drive && !st.noFile && st.login) {
+      if (st.drive && !st.noFile) {
         out.push(
           h("h4", null, "Team"),
-          h("p", { class: "sub" }, "Everyone here can log in, see the cash dashboard and change the company data.")
+          h("p", { class: "sub" }, "Everyone here can log in, see everything and change the company data.")
         );
         if (people)
           out.push(
@@ -12190,13 +11941,7 @@ html.lock .toast {
       "indian-rupee",
       function () {
         closeSheet(function () {
-          needLogin(
-            "Log in to add a payment",
-            "Payments are part of the cash dashboard. To add one without login, open Billing and tap Add payment on the invoice.",
-            function () {
-              paySheet();
-            }
-          );
+          paySheet();
         });
       }
     ],
@@ -12301,7 +12046,7 @@ html.lock .toast {
         class: "search",
         type: "search",
         id: "allSearch",
-        placeholder: LOGIN ? "Customer, number, item or payment" : "Customer, number or item",
+        placeholder: "Customer, number, item or payment",
         "aria-label": "Search everything"
       });
     function run() {
@@ -12328,7 +12073,7 @@ html.lock .toast {
                   "receipt-text",
                   i.custName || "Customer",
                   DOCNAME[i.docType || "TAX INVOICE"] + " " + (i.no || "") + ", " + fmtDate(i.date),
-                  LOGIN ? money(grandOf(i)) : "",
+                  money(grandOf(i)),
                   function () {
                     invoiceSheet(i);
                   }
@@ -12337,24 +12082,22 @@ html.lock .toast {
           ],
           [
             "Payments",
-            !LOGIN
-              ? []
-              : S.receipts
-                  .filter(function (r) {
-                    return r.kind !== "month" && has(r.from, r.invoiceNo, r.note, r.amount);
-                  })
-                  .sort(byDate)
-                  .map(function (r) {
-                    return [
-                      "indian-rupee",
-                      receiptName(r),
-                      receiptSub(r),
-                      money(r.amount),
-                      function () {
-                        paySheet(r);
-                      }
-                    ];
-                  })
+            S.receipts
+              .filter(function (r) {
+                return r.kind !== "month" && has(r.from, r.invoiceNo, r.note, r.amount);
+              })
+              .sort(byDate)
+              .map(function (r) {
+                return [
+                  "indian-rupee",
+                  receiptName(r),
+                  receiptSub(r),
+                  money(r.amount),
+                  function () {
+                    paySheet(r);
+                  }
+                ];
+              })
           ],
           [
             "Customers",
@@ -12533,7 +12276,21 @@ html.lock .toast {
       ic("bell")
     ),
     dbar = h("div", { class: "dbar", hidden: true, role: "status" }),
-    acct = h("button", { class: "acct", type: "button", id: "acct" });
+    acct = h(
+      "button",
+      {
+        class: "acct",
+        type: "button",
+        "aria-label": "Log out",
+        title: "Log out",
+        onclick: function () {
+          logoutSheet();
+        }
+      },
+      ic("log-out"),
+      h("span", null, "Log out")
+    );
+  acct.id = "acct";
   function mount() {
     $("#side").replaceChildren(
       h(
@@ -12662,9 +12419,9 @@ html.lock .toast {
     window.scrollTo(0, 0);
   }
   function refreshCur() {
+    if (!LOGIN) return;
     heads();
     views[current].refresh();
-    paintBar();
   }
   var rq = 0;
   function refreshSoon() {
@@ -12675,15 +12432,15 @@ html.lock .toast {
     }, 16);
   }
   window.addEventListener("hashchange", function () {
+    if (!LOGIN) return;
     var n = location.hash.slice(1) || "home";
     if (n !== current) show(n);
   });
 
-  /* top right: is the data safely in Drive, and the login button */
+  /* is the data safely in Drive? */
   function paintDrive() {
     var Y = window.JF_SYNC,
       s = Y.state();
-    cloud.hidden = !s.login;
     cloud.className = "cloud " + s.kind;
     cloud.replaceChildren(ic(s.kind === "ok" || s.kind === "busy" ? "cloud" : "cloud-off"), h("span", null, s.text));
     cloud.setAttribute("aria-label", s.text);
@@ -12692,63 +12449,9 @@ html.lock .toast {
       if (s.kind === "away" && !s.offline) connectNow();
       else nav("settings");
     };
-    var busy = !s.login && s.kind === "busy";
-    acct.hidden = !s.configured;
-    acct.className = "acct" + (s.login ? "" : " in");
-    acct.disabled = busy;
-    acct.replaceChildren(
-      ic(s.login ? "log-out" : "log-in"),
-      h("span", null, s.login ? "Log out" : busy ? "Checking" : "Log in")
-    );
-    acct.setAttribute("aria-label", s.login ? "Log out" : "Log in with Google");
-    acct.title = s.login ? "Log out" : "Log in with Google";
-    acct.onclick = function () {
-      if (s.login) logoutSheet();
-      else connectNow();
-    };
-    paintBar();
-  }
-  /* the line above the page when something needs a tap. Not shown where the page already has its own login card. */
-  function paintBar() {
-    var Y = window.JF_SYNC,
-      s = Y.state();
     var t = "",
       b = null;
-    if (!s.login) {
-      t = document.querySelector("#main .c-login")
-        ? ""
-        : s.kind === "busy"
-          ? "Checking your login."
-          : s.kind === "bad"
-            ? s.noFile
-              ? noFileText(s)
-              : s.problem
-            : s.offline
-              ? "You are offline. New entries are kept on this device."
-              : current === "customers" || current === "leads" || (current === "billing" && VS.billTab === "docs")
-                ? "Not logged in. Amounts are hidden, and new entries stay on this device."
-                : "Not logged in. New entries stay on this device until you log in.";
-      b =
-        (s.kind === "out" && !s.offline) || (s.kind === "bad" && /Log in again/.test(t))
-          ? btn(
-              "Log in",
-              "log-in",
-              function () {
-                connectNow();
-              },
-              "small dark"
-            )
-          : s.kind === "bad"
-            ? btn(
-                "Try again",
-                "refresh-cw",
-                function () {
-                  Y.syncNow();
-                },
-                "small"
-              )
-            : null;
-    } else if (s.kind === "away") {
+    if (s.kind === "away") {
       t = s.offline
         ? "You are offline. New entries are kept on this device and go to Drive when you are back online."
         : "Google Drive needs one tap to reconnect." +
@@ -12786,13 +12489,7 @@ html.lock .toast {
           );
     }
     var alt =
-      b &&
-      t &&
-      (s.kind === "out" || s.kind === "away") &&
-      s.why &&
-      Y.homeApp() &&
-      s.why !== "wait" &&
-      s.why !== "nodrive"
+      b && s.kind === "away" && s.why && Y.homeApp() && s.why !== "wait" && s.why !== "nodrive"
         ? h(
             "button",
             { class: "link", type: "button", onclick: Y.connectByRedirect },
@@ -12825,15 +12522,13 @@ html.lock .toast {
   function start() {
     var Y = window.JF_SYNC;
     if (!Y || !window.jspdf) {
-      $("#main").replaceChildren(
+      $("#login").replaceChildren(
         h("div", { class: "empty" }, "The app did not load fully. Check your internet and reload this page.")
       );
       return;
     }
     db = Y.db;
     dl = { save: Y.save };
-    Y.setLogo(LOGO);
-    mount();
     Y.setPdfMaker(makePdf);
     COLS.forEach(function (n) {
       db.collection(n).onSnapshot(function (snap) {
@@ -12855,6 +12550,7 @@ html.lock .toast {
     });
     Y.onChange(function () {
       checkLogin();
+      if (!LOGIN) return;
       paintDrive();
       var s = Y.state();
       if (s.kind === "ok" && s.owner && s.folder && ready.mous)
@@ -12875,9 +12571,6 @@ html.lock .toast {
     });
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     checkLogin();
-    paintDrive();
-    show(location.hash.slice(1) || "home");
-    opened = true;
   }
   start();
 })();
