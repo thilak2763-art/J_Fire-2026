@@ -1,5 +1,6 @@
 /* =====================================================================
    J FIRE SAFETY SYSTEM · SITE SETTINGS
+   Version 6, 28 December 2026
    Edit THIS file to change links, image paths, contact details and text.
    ===================================================================== */
 const SITE = {
@@ -19,6 +20,9 @@ const SITE = {
   JUSTDIAL: "https://jsdl.in/DT-21A27MNSYXO",   /* paste your Justdial listing link */
   MAP_URL: "https://maps.app.goo.gl/Sjq5c6mAv6N9NMyc7?g_st=ac",   /* paste your Google Maps share link */
   CONTACT: { email: "j.firesafetysystem@gmail.com", phone: "+918300312633", address: "J Fire Safety system,R.S puram, Mtp Road, Coimbatore 641002 " },
+  /* The states you work in. They show in the footer of every page.
+     The home page has its own list, under "Where we work" in index.html. Change both. */
+  AREAS: ["Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh"],
   /* Footer credit. EDIT HERE when you pick your brand name: change name, and add your site link in url (leave url "" for no link). Set name to "" to hide it. */
   CREDIT: { prefix: "Crafted by", name: "www.trexark.com", url: "" },
   SOCIAL: {

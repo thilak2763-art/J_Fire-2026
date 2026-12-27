@@ -1,4 +1,5 @@
-/* ===== J FIRE SAFETY SYSTEM · SHARED STYLES (all pages) ===== */
+/* ===== J FIRE SAFETY SYSTEM · SHARED STYLES (all pages) =====
+   Version 6, 28 December 2026 */
 :root{--bg:#e3e2df;--paper:#f6f5f3;--gray:#cdccc9;--ink:#0e0e0e;--line:rgba(14,14,14,.2);--red:#ff0000;--red2:#cc0000;--red3:#b30000;--cherry:#d2042d;--top:30px;--nv:76px;--hdr:calc(var(--top) + var(--nv) + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:90px}
@@ -180,3 +181,10 @@ ul.f{list-style:none;font-size:14px;line-height:1.9;margin-bottom:14px}ul.f li::
 .cp{opacity:.55}
 .cn{font-weight:700;letter-spacing:.08em;text-transform:none;background:linear-gradient(90deg,#fff,#ffb27a,#ff4d1f,#fff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 6s linear infinite}
 @keyframes shim{to{background-position:-250% 0}}
+
+/* where we work: the states on the home page, and the line in the footer */
+.areas{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:0 clamp(16px,3vw,40px);margin-top:12px}
+.areas li{border-top:1px solid rgba(255,255,255,.35);padding:18px 0 6px;font-weight:800;letter-spacing:-.02em;line-height:1;text-transform:uppercase;font-size:clamp(20px,2.6vw,38px)}
+.far{margin:0 0 30px;font-size:11px;font-weight:600;letter-spacing:.2em;line-height:1.9;text-transform:uppercase}
+.far span{display:block;font-weight:400;letter-spacing:.12em;opacity:.75}
+@media(max-width:820px){.areas{grid-template-columns:1fr 1fr}.areas li{padding:16px 0 20px;font-size:clamp(20px,5.6vw,34px)}}

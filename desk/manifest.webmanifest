@@ -2,7 +2,7 @@
   "id": "/desk/",
   "name": "J Fire Desk",
   "short_name": "J Fire Desk",
-  "description": "Quotations, invoices, cash inflow and files for the fire safety business. Created by Trexark.",
+  "description": "Quotations, invoices, letters, mails, cash inflow and files for the fire safety business. Created by Trexark.",
   "lang": "en-IN",
   "dir": "ltr",
   "categories": [
@@ -20,8 +20,8 @@
       "auto"
     ]
   },
-  "background_color": "#dcdcdc",
-  "theme_color": "#e0e0e0",
+  "background_color": "#e2e2e2",
+  "theme_color": "#e6e6e6",
   "icons": [
     {
       "src": "icon-192.png",

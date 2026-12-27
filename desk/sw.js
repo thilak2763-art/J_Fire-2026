@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 5, 26 December 2026
+  Version 6, 28 December 2026
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -8,13 +8,14 @@
 */
 
 /* A new name for every version. The copies of older versions are removed. */
-var KEEP = "jfdesk-5";
+var KEEP = "jfdesk-6";
 
 /* What is kept */
 var FILES = [
   "index.html",
   "config.js",
   "jspdf.umd.min.js",
+  "inter.woff2",
   "manifest.webmanifest",
   "icon-192.png",
   "icon-512.png",
@@ -23,7 +24,7 @@ var FILES = [
 ];
 
 /* These never change, so the kept copy is used at once */
-var SAME = /(jspdf\.umd\.min\.js|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/;
+var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/;
 
 /* How long to wait for a slow internet before the kept copy opens the app */
 var PATIENCE = 3000;
