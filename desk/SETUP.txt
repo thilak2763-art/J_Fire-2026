@@ -8,13 +8,15 @@ A. PUT THE APP ON YOUR WEBSITE
 B. CREATE THE GOOGLE SIGN-IN (free)
 1. Go to console.cloud.google.com and sign in with the owner Google account.
 2. Create a project named "J Fire Desk".
-3. APIs and Services > Library > search "Google Drive API" > Enable.
+3. APIs and Services > Library > search "Google Drive API" > Enable. Then search "Gmail API" > Enable (needed to send mails from the app).
 4. APIs and Services > OAuth consent screen (Google Auth Platform):
    - User type: External. App name: J Fire Desk. Support email: your email.
    - Leave it in "Testing" status.
    - Under Audience > Test users, add the Google emails of all 3-4 people (and the owner).
 5. Clients > Create client > Web application.
    - Authorised JavaScript origins: https://www.jfiresafetysystem.com
+   - Authorised redirect URIs: https://www.jfiresafetysystem.com/desk
+     (needed for the app installed on a phone: there Google opens inside the app and comes back to this address)
    - Copy the Client ID (ends with .apps.googleusercontent.com).
 6. Open desk/config.js, paste the Client ID and the owner email, save, push to GitHub.
 

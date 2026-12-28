@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 6, 28 December 2026
+  Version 7, 28 December 2026
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -8,7 +8,7 @@
 */
 
 /* A new name for every version. The copies of older versions are removed. */
-var KEEP = "jfdesk-6";
+var KEEP = "jfdesk-7";
 
 /* What is kept */
 var FILES = [

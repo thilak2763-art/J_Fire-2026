@@ -73,7 +73,7 @@
 
 <script>
 /* The version that shows on the login page and at the bottom of the Business page */
-window.JF_VERSION = "version 6, 28 December 2026";
+window.JF_VERSION = "version 7, 28 December 2026";
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. Used on the pages and in every PDF and Excel file. */
@@ -741,7 +741,8 @@ window.JF_SEED = {
     UP = "https://www.googleapis.com/upload/drive/v3/files";
   /* for sending mails from the app: one more permission of Google, asked for only when somebody wants to send the first mail */
   var MSCOPE = "https://www.googleapis.com/auth/gmail.send",
-    MAILTO = "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media";
+    MAILTO = "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=media",
+    MAILJSON = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
   var store = { docs: {} },
     dirty = {},
     fresh = {},
@@ -1401,8 +1402,17 @@ window.JF_SEED = {
   function connect(other) {
     return ask(other, false);
   }
+  /* the installed app on Android (and any installed app where the Google window did not come back): Google opens in the app itself */
+  function byRedirect() {
+    return homeApp() && (/Android/i.test(navigator.userAgent) || ls("nopop") === "1");
+  }
   function ask(other, mail) {
     return new Promise(function (res) {
+      if (byRedirect() && navigator.onLine !== false) {
+        if (other) ls("pick", "1");
+        connectByRedirect(mail === true);
+        return;
+      }
       if (gsi !== 1) {
         why = gsi === -1 ? "nogoogle" : "wait";
         if (gsi === -1) loadGsi();
@@ -1420,6 +1430,11 @@ window.JF_SEED = {
             callback: onToken,
             error_callback: function (e) {
               why = (e && e.type) || "failed";
+              /* the installed app: the Google window could not hand the login back. Next time Google opens in the app itself. */
+              if (why === "popup_closed" && homeApp()) {
+                ls("nopop", "1");
+                why = "popup_home";
+              }
               finish(false);
             }
           });
@@ -1458,7 +1473,13 @@ window.JF_SEED = {
             include_granted_scopes: "true",
             state: s
           },
-          ls("pick") ? { prompt: "select_account" } : {}
+          ls("pick")
+            ? { prompt: "select_account" }
+            : needDrive
+              ? { prompt: "consent" }
+              : email
+                ? { login_hint: email }
+                : {}
         )
       ).toString();
   }
@@ -1472,16 +1493,19 @@ window.JF_SEED = {
     history.replaceState(null, "", location.pathname + location.search);
     if (p.get("access_token"))
       onToken({ access_token: p.get("access_token"), expires_in: p.get("expires_in"), scope: p.get("scope") });
-    else why = p.get("error") || "failed";
+    else {
+      why = p.get("error") || "failed";
+      ls("pick", null);
+    }
   }
   function whyText() {
     return (
       {
         popup_failed_to_open: "The Google window was blocked. Allow pop-ups for this site, then tap again.",
-        popup_closed:
-          "The login did not finish. If Google says access is blocked, the owner must add your email under Test users in Google Cloud.",
-        access_denied:
-          "Google did not allow access. Tap again and choose Allow. If it says access is blocked, the owner must add your email under Test users in Google Cloud.",
+        popup_closed: "The Google window closed before the login came back. Tap again and finish it in the Google window.",
+        popup_home:
+          "Google could not hand the login back to the installed app. Tap again: this time Google opens inside the app.",
+        access_denied: "Google did not allow access. Tap again, and on the Google page tap Continue.",
         nodrive: "Google Drive was not ticked. Tap again and tick the Google Drive box, so your data can be saved.",
         nogoogle: "Could not reach Google. Check your internet, then tap again.",
         wait: "Google is still loading. Tap again in a moment."
@@ -2160,13 +2184,41 @@ window.JF_SEED = {
     out.push("--" + b + "--\r\n");
     return new Blob(out, { type: "message/rfc822" });
   }
+  function b64url(a) {
+    return toB64(a).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function jsonSend(bytes, ms) {
+    return api(
+      MAILJSON,
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ raw: b64url(bytes) }) },
+      ms
+    );
+  }
+  /* Google does not let the browser read the answer of the big-mail address when something is wrong.
+     This asks the normal address with an empty mail without any receiver: nothing goes out, but the real reason comes back. */
+  async function why2() {
+    try {
+      await jsonSend(utf8("Subject: check\r\n\r\ncheck\r\n"), 30000);
+    } catch (e) {
+      if (e && e.status && e.status !== 400) return e;
+      if (e && e.message === "auth") return e;
+    }
+    return null;
+  }
   async function sendMail(m) {
     if (!mayMail()) throw new Error("nomail");
-    var r = await api(
-      MAILTO,
-      { method: "POST", headers: { "Content-Type": "message/rfc822" }, body: await mailText(m) },
-      6e5
-    );
+    var mail = await mailText(m),
+      r;
+    /* up to about 3.4 MB the normal address takes it, and its errors can be read */
+    if (mail.size <= 3.4e6) r = await jsonSend(new Uint8Array(await mail.arrayBuffer()), 6e5);
+    else
+      try {
+        r = await api(MAILTO, { method: "POST", headers: { "Content-Type": "message/rfc822" }, body: mail }, 6e5);
+      } catch (e) {
+        if (e && (e.status || e.message === "auth")) throw e;
+        var w = navigator.onLine === false ? null : await why2();
+        throw w || e;
+      }
     return r.json();
   }
   /* what went wrong, in plain words. code: api when Gmail is not switched on for this app yet, allow when the permission is missing */
@@ -2197,12 +2249,30 @@ window.JF_SEED = {
         code: "limit",
         text: "Gmail has stopped sending for now, because many mails went out. Try again later."
       };
+    if (st) {
+      var said = "";
+      try {
+        said = (JSON.parse(b).error || {}).message || "";
+      } catch (x) {}
+      said = String(said || b || "")
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 180);
+      return {
+        code: "google",
+        text: "Gmail did not send the mail (error " + st + ")" + (said ? ": " + said : ".")
+      };
+    }
+    if (navigator.onLine === false) return { code: "net", text: "You are offline. The mail was not sent." };
+    if (e && e.name === "AbortError")
+      return { code: "net", text: "Gmail took too long to answer, so the mail was not sent. Try again, or send fewer files." };
     return {
       code: "net",
       text:
-        navigator.onLine === false
-          ? "You are offline. The mail was not sent."
-          : "The mail was not sent. Check your internet and try again."
+        "The mail was not sent: this device could not reach Gmail" +
+        (m && !/^drive /.test(m) ? " (" + m.slice(0, 80) + ")" : "") +
+        ". Try again in a moment."
     };
   }
 
@@ -2260,8 +2330,17 @@ window.JF_SEED = {
   });
   window.addEventListener("offline", paint);
 
+  /* the app opened from its own icon, on iPhone or Android */
   function homeApp() {
-    return !!navigator.standalone;
+    return (
+      navigator.standalone === true ||
+      !!(
+        window.matchMedia &&
+        (matchMedia("(display-mode: standalone)").matches ||
+          matchMedia("(display-mode: fullscreen)").matches ||
+          matchMedia("(display-mode: minimal-ui)").matches)
+      )
+    );
   }
 
   /* ---- used by the app ---- */
@@ -9726,7 +9805,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       msg = Y.whyText();
       acts = [go("Log in with Google")];
     }
-    /* iPhone home-screen app: a second way in when the Google window does not come back */
+    /* home-screen app: a second way in when the Google window does not come back */
     if (s.kind === "out" && s.why && Y.homeApp() && s.why !== "wait" && s.why !== "nodrive")
       alt = [
         h(
@@ -20973,6 +21052,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 "Allow without the pop-up window"
               )
             : null,
+          Y.homeApp()
+            ? h(
+                "p",
+                { class: "note" },
+                "In the installed app Google opens inside the app. If Google shows Error 400 redirect_uri_mismatch, the owner adds this address in Google Cloud, Clients, Authorised redirect URIs: " +
+                  Y.redirectUri()
+              )
+            : null,
           h(
             "p",
             { class: "note" },
@@ -20982,6 +21069,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       );
     }
     async function allow() {
+      if (Y.homeApp()) keep();
       var ok = await Y.allowMail();
       if (ok) toast("Allowed. You can send mails now.");
       else toast(Y.whyText() || "Google did not allow it. Tap Allow again and tick the box for sending email.", true);
@@ -21119,7 +21207,11 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           })
         });
         fail = "";
-        await remember(a, "sent", r && r.id);
+        try {
+          await remember(a, "sent", r && r.id);
+        } catch (x) {
+          if (window.console) console.error(x);
+        }
         toast("Mail sent to " + a.to.join(", "));
         busy = false;
         label("Send");
