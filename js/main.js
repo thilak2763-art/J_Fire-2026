@@ -76,13 +76,17 @@
       }).join("") + '<a class="jd" href="' + S.JUSTDIAL + '" target="_blank" rel="noopener" aria-label="Justdial"><img alt="Justdial" src="' + u(S.IMG.justdial) + '" onerror="var b=document.createElement(\'b\');b.textContent=\'jd\';this.replaceWith(b)"></a></div>' +
       '<div class="was">' + S.WHATSAPP.map(function (n) {
         return '<a class="wa" href="' + wa(n) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#25D366"><path d="' + BRANDS.WhatsApp + '"/></svg>' + esc(n.label) + '</a>';
-      }).join("") + '</div>' + areasHTML() + '<div class="fb"><p class="copy">© 2021 J Fire Safety System</p>' +
+      }).join("") + '</div>' + areasHTML() + legalHTML() + '<div class="fb"><p class="copy">© 2021 J Fire Safety System</p>' +
       '<a class="map" href="' + S.MAP_URL + '" target="_blank" rel="noopener" aria-label="Open our location in Google Maps">' + ico("pin") + '<span>Google Maps</span>' +
       '<img alt="" src="' + u(S.IMG.map) + '" onerror="this.remove()"></a></div>' + creditHTML() + '</footer>';
   }
   /* the states from js/config.js, in the footer of every page */
   function areasHTML() {
     return S.AREAS && S.AREAS.length ? '<p class="far">All over South India<span>' + S.AREAS.map(function (a) { return esc(a).replace(/ /g, "&nbsp;"); }).join(" · ") + '</span></p>' : "";
+  }
+  /* links to the privacy policy and terms, in the footer of every page */
+  function legalHTML() {
+    return '<p class="flg"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of service</a></p>';
   }
   function creditHTML() {
     var c = S.CREDIT; if (!c || !c.name) return "";
