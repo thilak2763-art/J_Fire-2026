@@ -1,0 +1,115 @@
+<!doctype html>
+<!--
+  J FIRE DESK, LOGIN THROUGH CHROME
+  Version 8, 29 December 2026
+  Created by Trexark, www.trexark.com
+
+  WHAT IT IS FOR
+  In the app that is installed on an Android phone, the Google window sometimes closes without handing the login back.
+  This page does the login in Chrome instead. It keeps the login where the installed app can find it, on the same phone.
+  It stands outside the folder "desk" on purpose: a page inside that folder would open in the app again.
+
+  The Google login ID is the same as in desk/index.html (JF_DEFAULTS) and desk/config.js.
+  With ?mail=1 at the end of the address it also asks Google for the permission to send mails.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a0a0a">
+<title>Log in to J Fire Desk</title>
+<link rel="icon" href="/desk/icon-v8-192.png">
+<style>
+@font-face { font-family: "Inter"; src: url("/desk/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 20px; background: #e9e9e9; color: #141414; font: 16px/1.5 "Inter", system-ui, Roboto, Arial, sans-serif; }
+main { width: min(420px, 100%); display: grid; gap: 14px; background: #fff; border-radius: 22px; padding: 26px 22px; text-align: center; }
+img { width: 84px; height: 84px; justify-self: center; border-radius: 20px; }
+h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+p { margin: 0; color: #4b4b4b; }
+button, a.b { display: block; width: 100%; min-height: 52px; padding: 14px 18px; border: 0; border-radius: 14px; background: #171717; color: #fff; font: 600 15px/1.4 "Inter", system-ui, Roboto, Arial, sans-serif; text-decoration: none; cursor: pointer; }
+button:active, a.b:active { background: #b3121d; box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.45); }
+button:disabled { opacity: 0.5; }
+#msg { font-weight: 600; color: #141414; }
+#msg.bad { color: #a3200f; }
+small { color: #5a5a5a; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<img src="/desk/icon-v8-192.png" alt="">
+<h1 id="t">Log in to J Fire Desk</h1>
+<p id="help">Tap the button and choose the Google account you use for the company. Then go back to the app.</p>
+<button id="go" type="button" disabled>Loading Google</button>
+<p id="msg" role="status"></p>
+<a class="b" id="back" href="/desk" hidden>Open J Fire Desk here</a>
+<small id="tip">If the Google window closes and nothing happens, open the menu with the three dots at the top, choose Open in Chrome browser, and tap the button again.</small>
+</main>
+<script src="/desk/config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var ID = (window.JF_CONFIG && window.JF_CONFIG.CLIENT_ID) || "555324753890-iq9ilk85iccliq7aalqapba1ulplhr2g.apps.googleusercontent.com",
+    P = "jfdesk.",
+    DRIVE = "https://www.googleapis.com/auth/drive",
+    MAIL = "https://www.googleapis.com/auth/gmail.send",
+    $ = function (id) { return document.getElementById(id); },
+    get = function (k) { try { return localStorage.getItem(P + k); } catch (e) { return null; } },
+    set = function (k, v) { if (v === null) localStorage.removeItem(P + k); else localStorage.setItem(P + k, v); },
+    mail = /[?&]mail=1/.test(location.search) || get("mail") === "1",
+    tc = null;
+  function say(t, bad) { $("msg").textContent = t; $("msg").className = bad ? "bad" : ""; }
+  function ready() {
+    $("go").disabled = false;
+    $("go").textContent = mail ? "Continue with Google and allow mails" : "Continue with Google";
+  }
+  async function got(r) {
+    if (!r || r.error) { say(r && r.error === "access_denied" ? "Google did not allow it. Tap again, and tap Continue on the Google page." : "The login did not finish. Tap again.", true); return; }
+    var sc = " " + String(r.scope || DRIVE) + " ";
+    if (sc.indexOf(" " + DRIVE + " ") < 0) { say("Google Drive was not ticked. Tap again and tick the Google Drive box.", true); return; }
+    say("One moment.");
+    var u = null;
+    try { u = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + r.access_token } })).json(); } catch (e) {}
+    if (!u || !u.email) { say("Google did not say which account it is. Check the internet and tap again.", true); return; }
+    try {
+      if (get("email") !== u.email) set("fid", null);
+      set("email", u.email);
+      set("signed", "1");
+      set("pick", null);
+      set("mail", sc.indexOf(" " + MAIL + " ") >= 0 ? "1" : null);
+      /* written last: the app looks at this one */
+      set("tok", JSON.stringify({ t: r.access_token, x: Date.now() + (parseFloat(r.expires_in) || 3600) * 1000 - 90000, s: String(r.scope || "") }));
+    } catch (e) { say("This browser does not keep the login. Open the page in Chrome, not in a private window.", true); return; }
+    $("t").textContent = "You are logged in";
+    $("help").textContent = "Logged in as " + u.email + (mail && sc.indexOf(" " + MAIL + " ") < 0 ? ". Sending mails was not ticked, so mails cannot go out yet." : ".");
+    say("Now go back to the J Fire Desk app. It opens your records by itself.");
+    $("go").hidden = true;
+    $("tip").hidden = true;
+    $("back").hidden = false;
+  }
+  $("go").addEventListener("click", function () {
+    say("");
+    try {
+      if (!tc) tc = google.accounts.oauth2.initTokenClient({
+        client_id: ID,
+        scope: DRIVE + " openid email" + (mail ? " " + MAIL : ""),
+        callback: got,
+        error_callback: function (e) {
+          say(e && e.type === "popup_failed_to_open" ? "The Google window was blocked. Allow pop-ups for this page and tap again." : "The Google window closed before the login was finished. Tap again.", true);
+        }
+      });
+      tc.requestAccessToken({ prompt: get("pick") ? "select_account" : "", login_hint: get("pick") ? undefined : get("email") || undefined });
+    } catch (e) { say("Google did not load. Check the internet and open this page again.", true); }
+  });
+  var s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.async = true;
+  s.onload = ready;
+  s.onerror = function () { $("go").textContent = "Google did not load"; say("Check the internet and open this page again.", true); };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

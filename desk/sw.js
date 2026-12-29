@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 7, 28 December 2026
+  Version 8, 29 December 2026
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -8,7 +8,7 @@
 */
 
 /* A new name for every version. The copies of older versions are removed. */
-var KEEP = "jfdesk-7";
+var KEEP = "jfdesk-8";
 
 /* What is kept */
 var FILES = [
@@ -17,14 +17,14 @@ var FILES = [
   "jspdf.umd.min.js",
   "inter.woff2",
   "manifest.webmanifest",
-  "icon-192.png",
-  "icon-512.png",
-  "icon-maskable-512.png",
-  "apple-touch-icon.png"
+  "icon-v8-192.png",
+  "icon-v8-512.png",
+  "icon-maskable-v8-512.png",
+  "apple-touch-icon-v8.png"
 ];
 
-/* These never change, so the kept copy is used at once */
-var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)$/;
+/* These never change, so the kept copy is used at once. The files in pdfjs read old PDFs. They are kept after they were needed once. */
+var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs)$/;
 
 /* How long to wait for a slow internet before the kept copy opens the app */
 var PATIENCE = 3000;

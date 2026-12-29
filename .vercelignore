@@ -1,0 +1,7 @@
+# Files that are kept in the repository but must not be served on the website
+J-Fire-Website-Update.zip
+Code.gs
+README.txt
+desk/SETUP.txt
+desk/sync.js
+desk/seed.js
