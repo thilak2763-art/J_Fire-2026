@@ -295,19 +295,20 @@
   function val(t) { return num(String(t).replace(/rs\.?|₹|\/[-=]|[,\s()%]/gi, "")); }
   /* the lines of a price list: a name and a price, with unit, HSN and GST when they stand there */
   K.listItems = function (rows) {
-    var out = [], cols = null, tail = null;
+    var out = [], cols = null, tail = null, wait = "" /* a name that stands a little higher than its price */;
     rows.forEach(function (r) {
       var c = r.c, hits = {}; c.forEach(function (q) { if (/\d{3}/.test(q.t)) return; Object.keys(HEAD).some(function (k) { if (!hits[k] && HEAD[k].test(q.t) && q.t.length < 34) { hits[k] = q; return true; } }); });
       if (hits.name && (hits.rate || hits.unit || hits.hsn)) { cols = hits; tail = null; return; }
       var nums = c.filter(function (q) { return isN(q.t); }), txt = c.filter(function (q) { return !isN(q.t) && /[a-z]{2}/i.test(q.t); }), mid = function (q) { return (q.x + (q.e || q.x)) / 2; };
-      if (!txt.length || /^(total|grand|sub total|page|terms|note|date|gst(in)?\b.*:|ph|phone|email|website)/i.test(txt[0].t)) { tail = null; return; }
+      if ((!txt.length && !(wait && nums.length)) || (txt.length && /^(total|grand|sub total|page|terms|note|date|gst(in)?\b.*:|ph|phone|email|website)/i.test(txt[0].t))) { tail = null; wait = ""; return; }
       var i = { name: "", unit: "", hsn: "", rate: null, gst: null, k: 100 }, used = [];
       if (cols) Object.keys(cols).forEach(function (k) { if (k === "name") return; var h0 = cols[k], b = null, bd = 60; c.forEach(function (q) { if (used.indexOf(q) >= 0) return; var d = Math.abs(mid(q) - mid(h0)); if (k !== "unit" && !isN(q.t) && !/\d/.test(q.t)) return; if (k === "unit" && isN(q.t)) return; Object.keys(cols).forEach(function (z) { if (z !== k && Math.abs(mid(q) - mid(cols[z])) < d) d = 1e9; }); if (d < bd) { bd = d; b = q; } }); if (b) { used.push(b); if (k === "rate") i.rate = val(b.t); else if (k === "gst") i.gst = val(b.t); else if (k === "hsn") i.hsn = String(b.t).replace(/\D/g, ""); else if (k === "unit") i.unit = b.t; if (b.k !== undefined && k === "rate") i.k = Math.min(i.k, b.k); } });
       else { nums = nums.filter(function (q, n) { return !(q === c[0] && /^\d{1,3}\.?$/.test(q.t)); }); nums.forEach(function (q) { if (/%/.test(q.t)) i.gst = val(q.t); else if (/^\d{4}(\d\d)?(\d\d)?$/.test(q.t.trim()) && !i.hsn && nums.length > 1 && q !== nums[nums.length - 1]) i.hsn = q.t.trim(); else i.rate = val(q.t); }); txt.slice(1).forEach(function (q) { if (/^(nos?|sets?|mtrs?|m|kgs?|jobs?|ltrs?|pcs|pairs?|each)\.?$/i.test(q.t)) { i.unit = q.t; used.push(q); } }); }
       i.name = txt.filter(function (q) { return used.indexOf(q) < 0 && (!cols || !cols.rate || q.x < cols.rate.x - 4); }).map(function (q) { if (q.k !== undefined) i.k = Math.min(i.k, q.k); return q.t; }).join(" ").replace(/^\d{1,3}\s*[.):]*\s+(?=[A-Z])/i, "").replace(/\s*[-:.=]+\s*$/, "").trim();
       var m = /^(.*?[a-z)].*?)\s*[-:=.]+\s*(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:\/-)?$/i.exec(i.name); if (i.rate === null && m) { i.name = m[1]; i.rate = val(m[2]); }
-      if (i.name.length < 3) return;
-      if (i.rate === null || !i.rate) { if (tail && !nums.length) tail.spec = (tail.spec ? tail.spec + "\n" : "") + i.name; return; }
+      if (i.name && (i.rate === null || !i.rate)) { if (tail && !nums.length) tail.spec = (tail.spec ? tail.spec + "\n" : "") + i.name; wait = i.name; return; }
+      if (i.name.length < 3 && wait && i.rate) { i.name = wait; if (tail && tail.spec) tail.spec = tail.spec.split("\n").slice(0, -1).join("\n"); }
+      wait = ""; if (i.name.length < 3 || !i.rate) return;
       out.push(i); tail = i;
     });
     return out;
@@ -322,7 +323,7 @@
       var f = files[n]; note.textContent = "Reading " + f.name;
       try {
         var rows, k = K.fileKind({ name: f.name, mimeType: f.type })[1];
-        if (k === "PDF") { rows = await K.pdfRows(f); if (rows.length < 4) rows = await K.picRows(f, "PDF"); } else if (k === "Photo") rows = await K.picRows(f, "Photo"); else rows = await K.sheetRowsOf(f);
+        if (k === "PDF") { rows = await K.pdfRows(f); if (rows.length < 4) rows = await K.picRows(f, "PDF"); } else if (k === "Photo") rows = await K.picRows(f, "Photo"); else if (/\.(csv|tsv|txt)$/i.test(f.name)) rows = K.readText(await f.text()).map(function (r, y) { return { p: 1, y: 1e5 - y * 12, c: r.map(function (v, x) { return { x: 40 + 520 * x / r.length, e: 40 + 520 * (x + 0.8) / r.length, t: String(v).trim() }; }).filter(function (q) { return q.t; }) }; }); else rows = await K.sheetRowsOf(f);
         var p = null; try { p = K.readPaper(rows); } catch (e) {}
         var l = p && p.rec.items.some(function (i) { return !i.sec && num(i.rate) && num(i.qty); }) ? p.rec.items.filter(function (i) { return !i.sec && num(i.rate); }).map(function (i) { var ls = i.desc.split("\n"); return { name: ls[0], spec: ls.slice(1).join("\n"), unit: i.unit, hsn: i.hsn, rate: num(i.rate), erate: i.erate, gst: i.gst, k: p.ask.indexOf("i" + p.rec.items.indexOf(i)) >= 0 ? 0 : 100 }; }) : K.listItems(rows);
         if (l.length) { got = got.concat(l); keepFile(f, f.name); } else bad.push(f.name);
@@ -337,7 +338,7 @@
     if (!ok) { note.textContent = "The items could not be saved. Try again."; return; }
     var low = res.filter(function (r) { return r.i.k < 50; }).length;
     note.textContent = [K.T9.plural(res.filter(function (r) { return !r.o; }).length, "new item"), K.T9.plural(res.filter(function (r) { return r.o && !r.same; }).length, "price") + " changed", res.filter(function (r) { return r.same; }).length + " the same"].join(", ") + "." + (low ? " The marked ones were hard to read, please check them." : "") + (bad.length ? " Not read: " + bad.join(", ") + "." : "");
-    box.append(h("ul", { class: "flist" }, res.map(function (r) { return h("li", null, h("button", { type: "button", onclick: function () { K.over(K.itemSheet(K.byId(S.items, r.id)), function () {}); } }, h("span", { class: "grow" }, h("b", null, r.i.name), h("small", null, r.o ? (r.same ? "Same price as before" : "Was " + (K.hasPrice(r.o) ? money(r.o.rate) : "without a price")) : ["New", r.i.unit, r.i.hsn ? "HSN " + r.i.hsn : ""].filter(Boolean).join(" · "))), r.i.k < 50 ? K.pill("Check it", "warn") : null, h("b", { class: "num" }, money(r.i.rate)))); })),
+    K.fill(box, note, h("ul", { class: "flist" }, res.map(function (r) { return h("li", null, h("button", { type: "button", onclick: function () { K.over(K.itemSheet(K.byId(S.items, r.id)), function () {}); } }, h("span", { class: "grow" }, h("b", null, r.i.name), h("small", null, r.o ? (r.same ? "Same price as before" : "Was " + (K.hasPrice(r.o) ? money(r.o.rate) : "without a price")) : ["New", r.i.unit, r.i.hsn ? "HSN " + r.i.hsn : ""].filter(Boolean).join(" · "))), r.i.k < 50 ? K.pill("Check it", "warn") : null, h("b", { class: "num" }, "₹" + K.m2(r.i.rate).replace(/\.00$/, "")))); })),
       chg.length ? h("div", { class: "actions" }, btn("Put it back as it was", "undo-2", async function () { if (await K.write(function () { return K.db.batch(back); }, "Everything is as before")) K.closeSheet(); })) : null);
   }
 });

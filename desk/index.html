@@ -1980,17 +1980,20 @@ window.JF_SEED = {
     return { d: out, u: Math.max(a.u, b.u) + 1, x: false, h: trimH(h), b: late.b || "" };
   }
   function meet(docs) {
+    var joined = false;
     for (var k in docs) {
       var a = store.docs[k],
         b = docs[k];
       if (!a || !b || typeof b.u !== "number" || a.u === b.u || !base0[k]) continue;
       if (b.u === base0[k].u || knows(a, b) || knows(b, a)) continue;
       store.docs[k] = join(k, base0[k], a, b);
+      joined = true;
       dirty[k] = fresh[k] = moved[k.split("/")[0]] = 1;
       base0[k] = { d: b.x ? {} : clone(b.d), u: b.u, t: Date.now() };
     }
     var old = Date.now() - 9e5;
     for (var q0 in base0) if (!dirty[q0] && base0[q0].t < old) delete base0[q0];
+    return joined;
   }
   async function pull(sum) {
     var t = await (await api(API + "/" + fileId + "?alt=media")).text(),
@@ -2003,14 +2006,14 @@ window.JF_SEED = {
       }
       if (!r || typeof r.docs !== "object") throw new Error("badfile");
     }
-    meet(r.docs);
+    var joined = meet(r.docs);
     for (var k in store.docs) {
       var a = store.docs[k],
         b = r.docs[k];
       if (!b || a.u > b.u) dirty[k] = 1;
       else delete dirty[k];
     }
-    if (merge(r.docs)) {
+    if (merge(r.docs) || joined) {
       save();
       emit();
     } else save();
@@ -7650,7 +7653,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           ? inv.docType === "DEBIT NOTE"
             ? "Please send us your credit note for this amount, with our number " + (inv.no || "") + " on it."
             : "Please write our number " + (inv.no || "") + " on your bill and on the delivery paper. Send the goods and the bill to: " + b.name + ", " + b.address
-          : declare(inv.docType, b),
+          : W
+            ? String(b.declaration || "").replace(/\binvoice\b/gi, W.nm.toLowerCase())
+            : declare(inv.docType, b),
         own ? CW - 4 : 88,
         { size: 8.5 }
       ),
@@ -8760,7 +8765,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       W = inv.paper || null /* a paper of one of the new tools */,
       noTax = (inv.docType === "BILL OF SUPPLY" || isC || W) && !k.tax,
       nm = W ? W.nm : isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice";
-    var g = xgrid((nm + " " + (inv.no || "")).trim(), two ? [6, 48, 9, 10, 14, 16, 14, 17] : [6, 44, 13, 12, 12, 14, 12, 17]),
+    var g = xgrid((nm + " " + (inv.no || "")).trim(), two ? [6, 46, 13, 13, 14, 16, 14, 17] : [6, 44, 13, 12, 12, 14, 12, 17]),
       r;
     g.logo = true;
     g.put(1, 2, b.name, "co", 7);
@@ -8877,7 +8882,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       cnt++;
       g.put(r, 0, cnt, "c");
       if (two) {
-        var dt = (i.desc || "") + (i.hsn ? "\\nHSN / SAC : " + i.hsn : "") + (mix ? "\\nGST : " + num(i.gst) + "%" : ""),
+        var dt = (i.desc || "") + (i.hsn ? "\nHSN / SAC : " + i.hsn : "") + (mix ? "\nGST : " + num(i.gst) + "%" : ""),
           part = function (rate, x) {
             return { f: "IF(" + x + r + '="","",ROUND(C' + r + "*" + x + r + ",2))", v: num(rate) ? r2(num(i.qty) * num(rate)) : "" };
           };
@@ -20798,6 +20803,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           return null;
         }
       }
+      /* somebody else may have used this number a moment ago: look in Google Drive first, two seconds at the most */
+      if (isNew && window.JF_SYNC.state().drive && !window.JF_SYNC.guest)
+        await Promise.race([
+          window.JF_SYNC.syncNow(),
+          new Promise(function (ok) {
+            setTimeout(ok, 2000);
+          })
+        ]);
       if (sameNo(s.docType, s.no, isNew ? null : inv0.id)) {
         var nx = nextFor(s.docType);
         toast(s.no + " is already used. Changed to " + nx + ", check it and save again.", true);
@@ -36159,6 +36172,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     DOCNAME: DOCNAME,
     MODES: MODES,
     MX: MX,
+    PAPER: PAPER,
     PHONE: PHONE,
     S: S,
     addDays: addDays,
@@ -36282,6 +36296,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     r2: r2,
     readOld: readOld,
     readPaper: readPaper,
+    readText: readText,
     receiptsOf: receiptsOf,
     refresh: refreshCur,
     refundSheet: refundSheet,
@@ -36331,6 +36346,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     xdate: xdate,
     xgrid: xgrid,
     xhigh: xhigh,
+    xlsInvoice: xlsInvoice,
+    xlsx: xlsx,
     pages9: {}
   };
   (window.JF_PARTS || []).forEach(function (p) {
