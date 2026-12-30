@@ -7,9 +7,10 @@
    1  What comes up: every date the desk watches
    2  Today: the quick tasks, made from the records that are due
    3  News and notices
-   4  The boxes of Home
-   5  Home itself, and how it is made to fit
-   6  The page Today
+   4  The boxes of Home on a computer
+   5  Home on a phone: widgets that can be changed, and eight tools
+   6  Home itself, and how it is made to fit
+   7  The page Today
    ========================================================== */
 (window.JF_PARTS = window.JF_PARTS || []).push(function (K) {
   "use strict";
@@ -103,7 +104,7 @@
     open.forEach(function (x) { all = r2(all + x.p.left); if (x.age > 30) late = r2(late + x.p.left); });
     S.invoices.forEach(function (i) { if (K.isBill(i) && (i.date || "").slice(0, 7) === ym) { var y = K.payInfo(i); billed = r2(billed + y.g); left = r2(left + y.left); } });
     for (var i = -5; i <= 0; i++) { var m = K.addM(ym, i), d = K.profitData().month(m); ms.push({ m: K.monS(m).split(" ")[0], sale: Math.max(0, r2(d.sales - d.credit)), got: Math.max(0, F.get(m)) }); }
-    return { ym: ym, sale: pr.sales - pr.credit, months: ms, open: open, all: all, late: late, billed: billed, paid: r2(billed - left), got: F.get(ym), profit: pr.known ? money(pr.profit) : "Not known", balance: W("moves").some(function (r) { return /start/.test(r.kind); }) ? p.bank + p.cash : null };
+    return { ym: ym, sale: pr.sales - pr.credit, months: ms, open: open, all: all, late: late, billed: billed, paid: r2(billed - left), got: F.get(ym), profit: pr.known ? money(pr.profit) : "Not known", profitN: pr.known ? pr.profit : null, balance: W("moves").some(function (r) { return /start/.test(r.kind); }) ? p.bank + p.cash : null };
   }
   function head(title, icon, go, label) { return h("header", null, h("h2", null, title), go ? h("button", { type: "button", "aria-label": label || "Open " + title, title: label || "Open", onclick: go }, ic(icon || "arrow-up-right")) : null); }
   var NS = "http://www.w3.org/2000/svg";
@@ -116,12 +117,12 @@
   }
   function ring(p, month) { var c = 2 * Math.PI * 42; return h("div", { class: "ring9", title: "Paid part of the bills of " + month }, svg("0 0 100 100", '<circle cx="50" cy="50" r="42"/><circle class="on" cx="50" cy="50" r="42" stroke-dasharray="' + (c * p).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>'), h("span", null, h("b", null, Math.round(p * 100) + "%"), "paid")); }
   function bars(ms, k) { var top = Math.max.apply(0, ms.map(function (m) { return m[k]; }).concat([1])); return h("div", { class: "sticks9" }, ms.map(function (m) { return h("div", { title: m.m + ", " + money(m[k]) }, h("i", { style: "height:" + Math.max(3, m[k] / top * 100).toFixed(1) + "%" }), h("small", null, m.m)); })); }
-  /* the red box: the money that still has to come in. The ring shows how much of this month's bills is paid. It keeps its red in dark mode too. */
+  /* the money that still has to come in, on glassy black. The ring shows how much of this month's bills is paid. */
   function redBox(N) {
     var p = N.billed ? N.paid / N.billed : 1, f = function (v, name, go) { return h("button", { type: "button", onclick: function () { K.nav(go); } }, h("small", null, name), h("b", null, v)); }, go = function () { K.nav("collect"); };
     return h("section", { class: "red9", "aria-label": "Money to collect" }, h("header", null, h("h2", null, "To collect"), h("button", { type: "button", "aria-label": "Open Money to collect", title: "Money to collect", onclick: go }, ic("arrow-up-right"))),
       h("div", { class: "r-main" }, h("div", null, h("div", { class: "r-big" }, money(N.all)), h("small", null, N.open.length ? "from " + plural(N.open.length, "bill") : "everything is paid")), N.billed ? ring(p, K.monL(N.ym).split(" ")[0]) : null),
-      h("div", { class: "r-foot" }, h("small", null, N.late ? money(N.late) + " is late" : "Nothing is late")),
+      h("div", { class: "r-foot" }, h("small", { class: N.late ? "late9" : null }, N.late ? money(N.late) + " is late" : "Nothing is late")),
       h("div", { class: "r-three" }, f(money(N.sale), "Sales, " + K.monS(N.ym).split(" ")[0], "overview"), f(money(N.got), "Received", "cash"), f(N.profit, "Profit", "profit")));
   }
   function trendBox(N) {
@@ -168,41 +169,94 @@
     return h("section", { class: "time9", "aria-label": "Work by date" }, h("header", null, h("button", { class: "z-date", type: "button", onclick: function () { K.openDay9(t); } }, ic("calendar"), title), h("button", { class: "z-step", type: "button", "aria-label": "Earlier", onclick: step(-1) }, ic("chevron-left")), h("button", { class: "z-step", type: "button", "aria-label": "Later", onclick: step(1) }, ic("chevron-right")), h("div", { class: "z-by" }, [["week", "Week"], ["month", "Month"], ["year", "Year"]].map(function (v) { return h("button", { type: "button", "aria-pressed": String(TV.by === v[0]), onclick: function () { TV.by = v[0]; TV.at = 0; Y.pref("time9", v[0]); again(); } }, v[1]); }))),
       h("div", { class: "z-body", style: "--n:" + n }, now >= 0 ? h("div", { class: "z-now" }, h("i", { style: "left:" + ((now + 0.5) / n * 100).toFixed(2) + "%" })) : null, rows, h("div", { class: "z-row z-foot" }, h("span"), h("div", null, cols.map(function (c, i) { return h("small", { class: i === now ? "now" : "" }, c.t); })))));
   }
-  /* the two small boxes of the phone. Which two, each person chooses with the three dots */
-  var TW = "MTWTFSS".split("");
+  /* ---------- 5. HOME ON A PHONE: WIDGETS ----------
+     Two halves, a strip with three sums and the calendar, then eight tools with their names. Everybody can change, move and take out the widgets: press one and hold it. */
+  var TW = "MTWTFSS".split(""), clockT = 0, FIRST = ["collect", "todo", "money", "calendar"];
   function two(n) { return ("0" + n).slice(-2); }
   function mon(d) { return (parse(d).getDay() + 6) % 7; }
-  function dates(list, none, all) { if (!list.length) return h("p", { class: "w-none" }, none); return [h("ul", { class: "w-list" }, list.slice(0, 3).map(function (x) { var n = T.until(x.date); return h("li", null, h("button", { type: "button", onclick: x.go }, h("b", { class: n < 0 ? "late" : "" }, K.rel(n)), h("span", null, x.text))); })), list.length > 3 && all ? h("button", { class: "w-all", type: "button", onclick: function () { K.nav(all); } }, "See all " + list.length) : null]; }
-  var KIND = [["calendar", "Calendar", "calendar"], ["clock", "Clock", "alarm-clock"], ["due", "Due dates", "banknote"], ["care", "Service due", "wrench"]], clockT = 0;
+  function late(t) { return h("span", { class: "late9" }, t); }
+  function smallHead(icon, t) { return h("span", { class: "w-t" }, ic(icon), t); }
+  function rows3(icon, title, list, none, go) { return h("section", { class: "w9 gl9" }, h("button", { class: "w-go", type: "button", onclick: function () { K.nav(go); } }, smallHead(icon, title), list.length ? h("span", { class: "w-l" }, list.slice(0, 2).map(function (x) { var n = T.until(x.date); return h("span", null, h("b", { class: n < 0 ? "r" : "" }, K.rel(n)), h("small", null, x.text)); })) : h("small", { class: "w-n" }, none))); }
+  var WID = {
+    collect: ["To collect", "badge-indian-rupee", 1, function (N) {
+      var p = N.billed ? N.paid / N.billed : 1, c = 2 * Math.PI * 42;
+      return h("section", { class: "w9 gl9 collect9" }, h("button", { class: "w-go", type: "button", "aria-label": "To collect, " + money(N.all) + ". Open", onclick: function () { K.nav("collect"); } }, smallHead("alarm-clock", "To collect"),
+        h("span", { class: "ring9", title: "Paid part of the bills of this month" }, svg("0 0 100 100", '<circle cx="50" cy="50" r="42"/><circle class="on" cx="50" cy="50" r="42" stroke-dasharray="' + (c * p).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>'), h("span", null, h("b", null, Math.round(p * 100) + "%"), "paid")),
+        h("strong", null, money(N.all).length > 11 ? K.short(N.all) : money(N.all)), N.late ? late((money(N.late).length > 10 ? K.short(N.late) : money(N.late)) + " is late") : h("small", null, N.open.length ? "Nothing is late" : "Everything is paid")));
+    }],
+    todo: ["To-do list", "list-checks", 1, function () {
+      var l = K.tasks9().filter(function (x) { return !x.on; }).slice(0, 2);
+      return h("section", { class: "w9 todo9", "aria-label": "To-do list" }, l.length ? h("ul", null, l.map(function (x) {
+        var c = h("input", { type: "checkbox", "aria-label": "Done: " + x.text }); c.addEventListener("change", function () { tick(x, c.checked); });
+        return h("li", null, h("label", null, c), h("button", { type: "button", onclick: x.go }, h("b", null, x.text), x.when ? x.late ? late(x.when) : h("small", null, x.when) : null));
+      })) : h("p", null, "Nothing waits today"), h("button", { class: "more9", type: "button", "aria-label": "View more tasks", onclick: function () { K.nav("today"); } }, "View", h("br"), "more", ic("chevron-right")));
+    }],
+    money: ["Received, profit, balance", "banknote", 2, function (N) {
+      var f = function (icon, name, v, go) { return h("button", { type: "button", onclick: function () { K.nav(go); } }, h("small", null, ic(icon), name), h("b", null, typeof v === "string" ? v : money(v).length > 10 ? K.short(v) : money(v))); };
+      return h("section", { class: "w9 gl9 strip9", "aria-label": "Money this month" }, f("banknote", "Received", N.got, "cash"), f("chart-line", "Profit", N.profitN === null ? "Not known" : N.profitN, "profit"), f("landmark", "Balance", N.balance === null ? "Not set" : N.balance, N.balance === null ? "moves" : "books"));
+    }],
+    calendar: ["Calendar", "calendar-days", 3, function () {
+      var t = day(), ym = t.slice(0, 7), first = ym + "-01", n = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), has = {}, all = K.events9(), cells = [], i, d, open = function (x) { return function () { K.openDay9(x); }; };
+      all.forEach(function (e) { has[e.date] = (has[e.date] || 0) + 1; });
+      for (i = -mon(first); i < n || (i + mon(first)) % 7; i++) { d = iso(K.addDays(parse(first), i)); cells.push(h("button", { type: "button", class: (d.slice(0, 7) !== ym ? "o" : d === t ? "now" : has[d] ? "d" : "") + (mon(d) + 7 * Math.floor((i + mon(first)) / 7) >= 0 && Math.floor((i + mon(first)) / 7) === Math.floor((+t.slice(8) - 1 + mon(first)) / 7) ? " wk" : ""), "aria-label": fmtDate(d) + (has[d] ? ", " + plural(has[d], "entry", "entries") : ""), onclick: open(d) }, h("b", null, +d.slice(8)))); }
+      var tasks = K.tasks9().filter(function (x) { return !x.on; }), rem = K.coming().filter(function (x) { return x.date >= t; }), next = all.filter(function (e) { return e.date > t; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0] || null, M = K.monS(ym).split(" ")[0].toUpperCase();
+      return h("section", { class: "w9 gl9 cal9" + (cells.length > 35 ? " six" : ""), "aria-label": "Calendar" }, h("button", { class: "cl9", type: "button", "aria-label": "Open the calendar", onclick: open(t) }, h("strong", null, M + " " + +t.slice(8)), h("span", null, ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(t).getDay()]),
+          h("i", null, ic("calendar-days"), plural(has[t] || 0, "event")), h("i", null, ic("list-todo"), plural(tasks.length, "to-do", "to-dos")), h("b", { class: "rm" }, "Reminders"), rem.length ? rem.slice(0, 2).map(function (x) { return h("span", { class: "q" }, x.text.split(", ")[0].replace(/^.*?: /, "")); }) : h("span", { class: "q" }, "None")),
+        h("div", { class: "cr9" }, h("div", { class: "g9" }, TW.map(function (x) { return h("u", null, x); }), cells), next ? h("button", { class: "nx9", type: "button", onclick: next.go }, h("b", null, K.monS(next.date.slice(0, 7)).split(" ")[0].toUpperCase() + " " + +next.date.slice(8)), h("span", null, next.title || next.what)) : null));
+    }],
+    due: ["Due dates", "calendar-check", 1, function () { return rows3("calendar-check", "Due dates", K.coming().filter(function (x) { return x.kind === "in" || x.kind === "out"; }), "No payment is due.", "collect"); }],
+    care: ["Service due", "wrench", 1, function () { return rows3("wrench", "Service due", K.careList(), "No service is due.", "servicedue"); }],
+    clock: ["Clock", "alarm-clock", 1, clock]
+  };
   function clock() {
-    var t = K.now(), hh = t.getHours(), mm = t.getMinutes(), NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), g = ""; s.setAttribute("viewBox", "0 0 100 100"); s.setAttribute("aria-hidden", "true");
+    var t = K.now(), hh = t.getHours(), mm = t.getMinutes(), g = "";
     for (var i = 0; i < 12; i++) g += '<path d="M50 ' + (i % 3 ? 7 : 6) + "v" + (i % 3 ? 4 : 8) + '" transform="rotate(' + i * 30 + ' 50 50)"/>';
-    s.innerHTML = '<circle cx="50" cy="50" r="48"/>' + g + '<path class="hand" d="M50 53V27" transform="rotate(' + (hh * 30 + mm / 2) + ' 50 50)"/><path class="hand thin" d="M50 55V15" transform="rotate(' + mm * 6 + ' 50 50)"/><circle class="pin" cx="50" cy="50" r="3.4"/>';
-    var box = h("div", { class: "w-clock" }, s, h("div", null, h("b", null, (hh % 12 || 12) + ":" + two(mm), h("small", null, hh < 12 ? "AM" : "PM")), h("span", null, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()] + ", " + fmtDate(iso(t)))));
-    clearTimeout(clockT); clockT = setTimeout(function () { if (box.isConnected && !document.hidden) box.replaceWith(clock()); }, (60 - t.getSeconds()) * 1000 + 50);
+    var box = h("section", { class: "w9 gl9 clock9w", "aria-label": "Clock" }, svg("0 0 100 100", '<circle cx="50" cy="50" r="48"/>' + g + '<path class="hand" d="M50 53V27" transform="rotate(' + (hh * 30 + mm / 2) + ' 50 50)"/><path class="hand thin" d="M50 55V15" transform="rotate(' + mm * 6 + ' 50 50)"/><circle class="pin" cx="50" cy="50" r="3.4"/>'), h("div", null, h("b", null, (hh % 12 || 12) + ":" + two(mm)), h("small", null, hh < 12 ? "AM" : "PM"), h("small", null, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()] + " " + t.getDate())));
+    clearTimeout(clockT); clockT = setTimeout(function () { if (box.isConnected && !document.hidden) { var b = clock(); hold(b, "clock"); box.replaceWith(b); } }, (60 - t.getSeconds()) * 1000 + 50);
     return box;
   }
-  var BODY = {
-    calendar: function () {
-      var t = day(), ym = t.slice(0, 7), first = ym + "-01", n = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), has = {}, cell = function (d) { return h("i", { class: d === t ? "now" : has[d] ? "has" : "" }, +d.slice(8)); }, names = function () { return TW.map(function (x) { return h("u", null, x); }); }, m = [], w = [], i;
-      K.events9().forEach(function (e) { has[e.date] = 1; });
-      for (i = 0; i < mon(first); i++) m.push(h("i")); for (i = 1; i <= n; i++) m.push(cell(ym + "-" + two(i))); for (i = 0; i < 7; i++) w.push(cell(iso(K.addDays(parse(t), i - mon(t)))));
-      return h("div", { class: "w-pair" }, h("button", { class: "w-cal", type: "button", "aria-label": "Open the calendar", onclick: function () { K.nav("calendar"); } }, h("b", null, K.monL(ym)), h("span", { class: "w-days w-month" }, names(), m), h("span", { class: "w-days w-week" }, names(), w)), h("div", { class: "w-next" }, dates(K.coming().filter(function (x) { return x.date >= t; }), "Nothing comes up.")));
-    },
-    clock: clock, due: function () { return dates(K.coming().filter(function (x) { return x.kind === "in" || x.kind === "out"; }), "No payment is due.", "collect"); }, care: function () { return dates(K.careList(), "No service is due. Dates come from AMC, warranties, equipment and vehicles.", "servicedue"); }
+  function mine() { var w = K.myself().home9; try { w = w || JSON.parse(Y.pref("home9") || "null"); } catch (e) {} w = (w || FIRST).filter(function (x) { return WID[x]; }); return w; }
+  function keepW(w) { Y.pref("home9", JSON.stringify(w)); if (!Y.guest) K.saveMe({ home9: w }).catch(function () {}); else K.myself().home9 = w; K.refresh(); }
+  K.homeWidgets = function () {
+    var box = h("div", { class: "stack" });
+    (function draw() {
+      var w = mine(), all = Object.keys(WID), set = function (v) { keepW(v); draw(); };
+      K.fill(box, h("ul", { class: "wset9" }, w.map(function (id, i) { return h("li", null, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Move up " + WID[id][0], disabled: !i, onclick: function () { var v = w.slice(); v.splice(i, 1); v.splice(i - 1, 0, id); set(v); } }, ic("arrow-up")), h("button", { type: "button", "aria-label": "Take out " + WID[id][0], onclick: function () { set(w.filter(function (x) { return x !== id; })); } }, ic("x"))); }), all.filter(function (id) { return w.indexOf(id) < 0; }).map(function (id) { return h("li", { class: "off" }, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Add " + WID[id][0], onclick: function () { set(w.concat(id)); } }, ic("plus"))); })), h("div", null, btn("Back to the first order", "undo-2", function () { set(FIRST.slice()); }, "small")));
+    })();
+    return box;
   };
-  function widgets() {
-    var w = K.myself().widgets || JSON.parse(Y.pref("wid9") || "null") || ["calendar", "care"];
-    return h("div", { class: "wids" }, [0, 1].map(function (n) {
-      var k = KIND.filter(function (x) { return x[0] === w[n]; })[0] || KIND[n];
-      return h("section", { class: "wid" + (/due|care/.test(k[0]) ? " w-three" : "") }, h("header", null, h("h2", null, ic(k[2]), h("span", null, k[1])), h("button", { type: "button", "aria-label": "Change this widget, now " + k[1], onclick: function () {
-        K.openSheet("Choose a widget", h("div", { class: "make" }, KIND.map(function (x) { return h("button", { type: "button", "aria-pressed": String(x[0] === k[0]), onclick: function () { var v = w.slice(); v[n] = x[0]; Y.pref("wid9", JSON.stringify(v)); K.saveMe({ widgets: v }); K.closeSheet(function () { K.refresh(); }); } }, ic(x[2]), x[1]); })), { guard: false });
-      } }, ic("ellipsis"))), BODY[k[0]]());
-    }));
+  /* the small menu of a widget: press and hold, or the right mouse button */
+  function hold(el, id) {
+    var t = 0, stop = function () { clearTimeout(t); }, open = function () {
+      var w = mine(), i = w.indexOf(id), size = WID[id][2], other = Object.keys(WID).filter(function (x) { return WID[x][2] === size && w.indexOf(x) < 0; }), put = function (x) { return function () { var v = w.slice(); v[i] = x; K.closeSheet(function () { keepW(v); }); }; };
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+      K.openSheet(WID[id][0], h("div", { class: "pick9" }, i ? h("button", { type: "button", onclick: function () { var v = w.filter(function (x) { return x !== id; }); v.unshift(id); K.closeSheet(function () { keepW(v); }); } }, ic("pin"), h("span", null, "Move to the top")) : null, other.map(function (x) { return h("button", { type: "button", onclick: put(x) }, ic("replace"), h("span", null, "Change to " + WID[x][0].toLowerCase())); }), h("button", { type: "button", onclick: function () { K.closeSheet(function () { keepW(w.filter(function (x) { return x !== id; })); }); } }, ic("trash-2"), h("span", null, "Take it out")), h("button", { type: "button", onclick: function () { K.closeSheet(function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); }); } }, ic("plus"), h("span", null, "Add or sort widgets"))), { guard: false });
+    };
+    el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(function () { el.addEventListener("click", function (z) { z.stopPropagation(); z.preventDefault(); }, { capture: true, once: true }); open(); }, 520); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { el.addEventListener(n, stop); }); el.addEventListener("pointermove", function (e) { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); });
+    el.addEventListener("contextmenu", function (e) { e.preventDefault(); stop(); if (!document.documentElement.classList.contains("lock")) open(); });
+  }
+  /* the eight tools Thilak chose, five of them always in colour. Those a person uses more stand first, sorted once a day so they do not jump */
+  var EIGHT = [["quotes", "Quotation"], ["bills", "Invoice"], ["counter", "Billing"], ["eway", "E-way challan"], ["receipts", "Payment"], ["mail", "Mail"], ["files", "Files"], ["today", "Reminder"]];
+  K.INK9 = { quotes: "c-red", bills: "c-blue", counter: "c-green", eway: "c-orange", receipts: "c-violet" };
+  K.byUse9 = function (key, ids) {
+    var o = {}; try { o = JSON.parse(Y.pref("ord9") || "{}"); } catch (e) {} if (o.d !== day()) o = { d: day() };
+    if (!o[key]) { var u = K.often9(99); o[key] = ids.slice().sort(function (a, b) { var x = u.indexOf(a), y = u.indexOf(b); x = x < 0 || !K.used9(a) ? 999 : x; y = y < 0 || !K.used9(b) ? 999 : y; return x - y || ids.indexOf(a) - ids.indexOf(b); }); Y.pref("ord9", JSON.stringify(o)); }
+    return o[key].filter(function (x) { return ids.indexOf(x) >= 0; }).concat(ids.filter(function (x) { return o[key].indexOf(x) < 0; }));
+  };
+  function eight() {
+    var name = {}; EIGHT.forEach(function (x) { name[x[0]] = x[1]; });
+    return h("div", { class: "eight9", id: "often9" }, K.byUse9("home", EIGHT.map(function (x) { return x[0]; })).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
+  }
+  function phone(root) {
+    var N = numbers(), out = [], half = null;
+    mine().forEach(function (id) { var el = WID[id][3](N); el.dataset.w = id; hold(el, id); if (WID[id][2] === 1) { if (half) { half.append(el); half = null; } else out.push((half = h("div", { class: "pair9" }, el))); } else out.push(el); });
+    if (!out.length) out.push(h("button", { class: "addw9", type: "button", onclick: function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); } }, ic("plus"), "Add a widget"));
+    K.fill(root, out, eight());
   }
   /* the tools this person uses most: the first four, then the next four */
   function often() {
-    var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", null, ic(t.icon)), h("span", null, t.name)); }))); };
+    var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: K.INK9[id] || null }, ic(t.icon)), h("span", null, K.brief9(id))); }))); };
     return h("div", { class: "uses9", id: "often9" }, mk("Used most", l.slice(0, 4)), mk("Also used often", l.slice(4, 8)));
   }
   function todayBox() {
@@ -210,19 +264,27 @@
     return h("section", { class: "c9 today9", id: "today9" }, h("header", null, h("h2", null, "Quick tasks today", left ? h("em", null, left) : null), h("button", { class: "all9", type: "button", onclick: function () { K.nav("today"); } }, "See all", ic("arrow-up-right"))), l.length ? h("ul", null, l.slice(0, 7).map(row)) : h("p", { class: "note" }, "Nothing waits today."));
   }
 
-  /* ---------- 5. HOME ---------- */
+  /* ---------- 6. HOME ---------- */
   K.homeView9 = function () {
     var root = h("div", { class: "home9" }), wide = matchMedia("(min-width: 1000px)"), t = 0;
     function draw() {
       if (wide.matches) {
         var N = numbers(), time = timeBox(function re() { var n = timeBox(re); time.replaceWith(n); time = n; });
         K.fill(root, todayBox(), time, trendBox(N), redBox(N), lastBox(), often(), darkBox(N));
-      } else { var M = numbers(); K.fill(root, todayBox(), redBox(M), trendBox(M), widgets(), often()); }
+      } else phone(root);
       fit();
     }
     /* as many tasks as there is room for. When even two are too many, the smaller boxes lose a line */
     function fit() {
       if (!root.isConnected) return;
+      if (!wide.matches) {
+        /* a low screen: the calendar shows one week, then the tools stand closer */
+        root.className = "home9 fits ph9"; root.style.setProperty("--top9", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
+        var full = function () { return root.scrollHeight > root.clientHeight + 1 || Array.prototype.some.call(root.querySelectorAll(".cr9, .cl9, .g9"), function (x) { return x.offsetParent && x.scrollHeight > x.clientHeight + 1; }); };
+        ["low1", "low2", "low3"].some(function (c) { if (!full()) return true; root.classList.add(c); });
+        if (root.scrollHeight > root.clientHeight + 1) root.classList.remove("fits");
+        return;
+      }
       var list = root.querySelectorAll(".today9 li"), top = root.getBoundingClientRect().top + scrollY, n, c, wn = innerWidth < 1500 ? 3 : 4;
       root.className = "home9 fits"; root.style.setProperty("--top9", Math.round(top) + "px");
       var over = function () { return root.scrollHeight > root.clientHeight + 1 || Array.prototype.some.call(root.children, function (x) { return x.scrollHeight > x.clientHeight + 2 && getComputedStyle(x).display !== "none"; }); }, show = function (n) { list.forEach(function (x, i) { x.hidden = i >= n; }); };
@@ -235,10 +297,10 @@
     var again = function () { clearTimeout(t); t = setTimeout(function () { if (root.isConnected) fit(); }, 60); };
     addEventListener("resize", again); wide.addEventListener("change", function () { if (root.isConnected) draw(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
-    return { title: function () { return "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: root, refresh: draw };
+    return { title: function () { return "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.small9() ? (Y.guest ? "Sample records, " : "") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(day()).getDay()] + (Y.guest ? " " : ", ") + (Y.guest ? fmtDate(day()) : K.longDate(day()).replace(/ \d{4}$/, "")) : K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: root, refresh: draw };
   };
 
-  /* ---------- 6. THE PAGE TODAY ---------- */
+  /* ---------- 7. THE PAGE TODAY ---------- */
   K.pages9.today = function () {
     var root = h("div", { class: "stack" });
     return { title: function () { return "Today"; }, sub: function () { return K.longDate(day()); }, el: root, refresh: function () {

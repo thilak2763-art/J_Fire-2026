@@ -121,7 +121,7 @@
 
   group("Sales", "trending-up", [
     { id: "leads", name: "Enquiries", one: "Enquiry", icon: "phone-incoming", hint: "Everyone who asked, and who to call back", view: "leads", add: function () { K.leadSheet(null); }, n: function () { return S.leads.filter(K.isOpen).length; } },
-    { id: "quotes", name: "Quotations", one: "Quotation", icon: "file-text", hint: "Offers you sent. One tap makes the invoice", view: "quotes", add: add("QUOTATION") },
+    { id: "quotes", name: "Quotations", one: "Quotation", icon: "file-pen-line", hint: "Offers you sent. One tap makes the invoice", view: "quotes", add: add("QUOTATION") },
     {
       id: "orders", name: "Sales orders", one: "Sales order", short: "Order", icon: "clipboard-check", mark: "SO", doc: "SALES ORDER", hint: "Work that is agreed and has to go out",
       f: [CUSTOMER, DATE, ["due", "Deliver by", "date", { d: 7 }], ["ref", "Customer's order number", "text"], PROJECT, LINES, NOTE], two: true,
@@ -130,17 +130,17 @@
       to: { challans: ["Delivery challan", "Delivered"], invoices: ["Make the invoice", "Invoiced"] },
       facts: function (r) { return [["Deliver by", K.dmy(r.due)], ["Your order", r.ref]]; }
     },
-    { id: "proforma", name: "Proforma invoices", one: "Proforma invoice", icon: "file", hint: "The bill to show before the real one", view: "proforma", add: add("PROFORMA INVOICE") },
-    { id: "bills", name: "Invoices", one: "Invoice", icon: "receipt-text", hint: "GST invoices and bills of supply", view: "bills", add: add("TAX INVOICE") },
-    { id: "counter", name: "Counter sale", one: "Counter sale", icon: "shopping-cart", hint: "Tap the items, take the money, done", page: true },
-    { id: "receipts", name: "Payments received", one: "Payment", icon: "banknote", hint: "Money that came in, and tax the customer cut", view: "receipts", add: function () { K.paySheet(); } },
-    { id: "collect", name: "Money to collect", one: "Reminder", icon: "alarm-clock", hint: "Who has not paid, how late, and the words to send", page: true, n: function () { return K.pendingBills().length; } },
-    { id: "advances", name: "Advances", one: "Advance", icon: "wallet", hint: "Money before the bill. It moves to the invoice you make", page: true },
+    { id: "proforma", name: "Proforma invoices", one: "Proforma invoice", icon: "file-clock", hint: "The bill to show before the real one", view: "proforma", add: add("PROFORMA INVOICE") },
+    { id: "bills", name: "Invoices", one: "Invoice", icon: "receipt-indian-rupee", hint: "GST invoices and bills of supply", view: "bills", add: add("TAX INVOICE") },
+    { id: "counter", name: "Counter sale", one: "Counter sale", icon: "calculator", hint: "Tap the items, take the money, done", page: true },
+    { id: "receipts", name: "Payments received", one: "Payment", icon: "hand-coins", hint: "Money that came in, and tax the customer cut", view: "receipts", add: function () { K.paySheet(); } },
+    { id: "collect", name: "Money to collect", one: "Reminder", icon: "badge-indian-rupee", hint: "Who has not paid, how late, and the words to send", page: true, n: function () { return K.pendingBills().length; } },
+    { id: "advances", name: "Advances", one: "Advance", icon: "piggy-bank", hint: "Money before the bill. It moves to the invoice you make", page: true },
     { id: "credits", name: "Credit notes", one: "Credit note", icon: "undo-2", hint: "Takes back all of an invoice, or a part", view: "credits", add: function () { K.newCredit(); } },
-    { id: "challans", name: "Delivery challans", one: "Delivery challan", icon: "truck", hint: "The paper that travels with the goods", view: "challans", add: function () { K.challanSheet(null); } },
-    { id: "eway", name: "E-way challans", one: "E-way challan", icon: "scroll-text", hint: "Transport details. The number itself comes from the government site", view: "eway", add: function () { K.newEway(); } },
+    { id: "challans", name: "Delivery challans", one: "Delivery challan", icon: "package-check", hint: "The paper that travels with the goods", view: "challans", add: function () { K.challanSheet(null); } },
+    { id: "eway", name: "E-way challans", one: "E-way challan", icon: "truck", hint: "Transport details. The number itself comes from the government site", view: "eway", add: function () { K.newEway(); } },
     {
-      id: "repeats", name: "Repeat invoices", one: "Repeat invoice", icon: "refresh-cw", hint: "Rent, contracts and monthly supply, billed on the day",
+      id: "repeats", name: "Repeat invoices", one: "Repeat invoice", icon: "repeat", hint: "Rent, contracts and monthly supply, billed on the day",
       f: [CUSTOMER, ["every", "Every", "pick", { o: ["1 month", "3 months", "6 months", "12 months"] }], ["next", "Next bill on", "date", { d: 0, need: 1 }], LINES, NOTE], two: true,
       stages: ["Active", "On hold", "Ended"],
       sub: function (r) { return "every " + String(r.every).replace(/^1 /, "") + ", next on " + fmtDate(r.next); },
@@ -163,13 +163,13 @@
       sub: function (r) { return itemName(r) + (r.until ? ", until " + fmtDate(r.until) : ""); }
     },
     {
-      id: "campaigns", name: "Marketing", one: "Campaign", icon: "sparkles", hint: "What you ran, what it cost and what came back",
+      id: "campaigns", name: "Marketing", one: "Campaign", icon: "megaphone", hint: "What you ran, what it cost and what came back",
       f: [["name", "Name", "text", { need: 1 }], ["channel", "Where", "pick", { o: ["WhatsApp", "Mail", "Instagram", "Google ads", "Newspaper", "Exhibition", "Calls"] }], DATE, ["until", "Until", "date"], ["amount", "Budget", "money"], ["spent", "Spent so far", "money"], ["leads", "Enquiries that came", "num"], NOTE],
       stages: ["Planned", "Running", "Done"], title: function (r) { return r.name; },
       sub: function (r) { return r.channel + (num(r.leads) ? ", " + plural(num(r.leads), "enquiry", "enquiries") : ""); }
     },
     {
-      id: "commission", name: "Commission", one: "Commission", icon: "coins", hint: "What a seller or partner earns on a bill",
+      id: "commission", name: "Commission", one: "Commission", icon: "badge-percent", hint: "What a seller or partner earns on a bill",
       f: [["name", "Who earns it", "text", { need: 1 }], ["bill", "On invoice", "bill", { need: 1 }], ["rate", "Percent", "num", { d: 2, need: 1 }], DATE], fixed: true, stages: ["Waiting", "Paid"],
       title: function (r) { return r.name; },
       ready: function (r) { var i = K.byId(S.invoices, r.bill); r.billNo = i ? i.no : r.billNo || ""; r.amount = i ? r2(K.sums(i).taxable * num(r.rate) / 100) : num(r.amount); },
@@ -181,7 +181,7 @@
 
   group("Buying", "shopping-cart", [
     {
-      id: "suppliers", name: "Suppliers", one: "Supplier", icon: "handshake", hint: "Everyone you buy from, with what is still to pay", page: false,
+      id: "suppliers", name: "Suppliers", one: "Supplier", icon: "factory", hint: "Everyone you buy from, with what is still to pay", page: false,
       f: [["name", "Name", "text", { need: 1 }], ["phone", "Phone", "text"], ["email", "Email", "text"], ["address", "Address", "area"], ["gstin", "GST number", "text"], ["small", "Registered small business", "yesno", { h: "Pay them within 45 days" }], NOTE],
       title: function (r) { return r.name; }, sub: function (r) { return [r.phone, r.small === "Yes" ? "small business" : "", T.owed(r.name) ? "to pay" : ""].filter(Boolean).join(", "); },
       amount: function (r) { return T.owed(r.name) || null; },
@@ -190,22 +190,22 @@
       give: function (r) { return { supplier: r.name, gstin: r.gstin, phone: r.phone, address: r.address, email: r.email }; }
     },
     {
-      id: "rfq", name: "Price requests", one: "Price request", short: "Request", icon: "message-circle", mark: "RQ", doc: "REQUEST FOR PRICES", hint: "Ask suppliers, note their answers, order from the best",
+      id: "rfq", name: "Price requests", one: "Price request", short: "Request", icon: "message-circle-question-mark", mark: "RQ", doc: "REQUEST FOR PRICES", hint: "Ask suppliers, note their answers, order from the best",
       f: [SUPPLIER, DATE, ["due", "Answer by", "date", { d: 5 }], ["parts", "What you need", "parts", { need: 1 }], ["offer", "Their price for all of it", "money"], NOTE],
       stages: ["Sent", "Received", "Accepted", "Refused"], amount: function (r) { return num(r.offer) || null; },
       sub: function (r) { return K.whatItems(r.parts); }, to: { po: ["Make the order", "Accepted"] },
       facts: function (r) { return [["Answer by", K.dmy(r.due)]]; }
     },
     {
-      id: "po", name: "Purchase orders", one: "Purchase order", short: "Order", icon: "clipboard-check", mark: "PO", doc: "PURCHASE ORDER", hint: "What you ordered and what has still to come",
+      id: "po", name: "Purchase orders", one: "Purchase order", short: "Order", icon: "clipboard-list", mark: "PO", doc: "PURCHASE ORDER", hint: "What you ordered and what has still to come",
       f: [SUPPLIER, DATE, ["due", "Needed by", "date", { d: 7 }], ["lines", "Items", "lines", { need: 1, buy: 1 }], NOTE], stages: ["Waiting", "Approved", "Received", "Cancelled"],
       sub: function (r) { return "needed by " + fmtDate(r.due); }, to: { purchases: ["Goods came: enter the bill", "Received"] },
       facts: function (r) { return [["Needed by", K.dmy(r.due)]]; }
     },
-    { id: "purchases", name: "Purchase bills", one: "Purchase", icon: "package-plus", hint: "Bills for goods. Stock and GST credit go up by themselves", view: "purchases", add: function () { K.purchaseSheet(null); }, n: function () { return K.toPay().length; } },
-    { id: "paid", name: "Payments made", one: "Payment to a supplier", icon: "banknote", hint: "What went out to suppliers, and what is open", page: true },
+    { id: "purchases", name: "Purchase bills", one: "Purchase", icon: "shopping-bag", hint: "Bills for goods. Stock and GST credit go up by themselves", view: "purchases", add: function () { K.purchaseSheet(null); }, n: function () { return K.toPay().length; } },
+    { id: "paid", name: "Payments made", one: "Payment to a supplier", icon: "banknote-arrow-up", hint: "What went out to suppliers, and what is open", page: true },
     {
-      id: "returns", name: "Returns to suppliers", one: "Return", icon: "undo-2", mark: "DN", doc: "DEBIT NOTE", hint: "Goods you sent back, taken off the bill and out of the stock",
+      id: "returns", name: "Returns to suppliers", one: "Return", icon: "package-x", mark: "DN", doc: "DEBIT NOTE", hint: "Goods you sent back, taken off the bill and out of the stock",
       f: [["purchase", "Which bill", "purchase", { need: 1 }], DATE, ["lines", "What goes back", "lines", { need: 1, buy: 1 }], ["why", "Why", "text"]], noEdit: true,
       sub: function (r) { return "from bill " + (r.billNo || "") + (r.why ? ", " + r.why : ""); },
       facts: function (r) { return [["Against your bill", r.billNo], ["Why", r.why]]; },
@@ -231,16 +231,16 @@
   };
   function mainStock(i) { var x = K.stockOf(i); return x && x.known ? r2(x.qty - W("places").reduce(function (n, p) { return n + T.at(i.id, p.id); }, 0)) : null; }
   group("Stock and making", "boxes", [
-    { id: "items", name: "Items and prices", one: "Item", icon: "package", hint: "Equipment, spares and services with their prices", view: "items", add: function () { K.itemSheet(null); } },
+    { id: "items", name: "Items and prices", one: "Item", icon: "tags", hint: "Equipment, spares and services with their prices", view: "items", add: function () { K.itemSheet(null); } },
     { id: "stock", name: "Stock and counting", one: "Count", icon: "boxes", hint: "What is on the shelf, and counting it", view: "stock", add: function () { K.countSheet(); }, n: function () { return K.stockData().low.length; } },
     {
-      id: "places", name: "Stores and godowns", one: "Place", icon: "house", hint: "Where stock stands besides the main store",
+      id: "places", name: "Stores and godowns", one: "Place", icon: "warehouse", hint: "Where stock stands besides the main store",
       f: [["name", "Name", "text", { need: 1 }], ["kind", "Kind", "pick", { o: ["Godown", "Shop", "Vehicle", "At a customer", "Work site"] }], ["address", "Address", "area"], ["person", "Who looks after it", "person"]],
       title: function (r) { return r.name; },
       sub: function (r) { var l = S.items.map(function (i) { return [T.at(i.id, r.id), i.name]; }).filter(function (x) { return x[0]; }); return r.kind + ", " + (l.length ? l.slice(0, 4).map(function (x) { return x[0] + " x " + x[1]; }).join(", ") : "empty"); }
     },
     {
-      id: "transfers", name: "Stock moved", one: "Stock move", icon: "arrow-right", mark: "TR", doc: "STOCK TRANSFER NOTE", hint: "From one place to another",
+      id: "transfers", name: "Stock moved", one: "Stock move", icon: "arrow-left-right", mark: "TR", doc: "STOCK TRANSFER NOTE", hint: "From one place to another",
       f: [["itemId", "Item", "item", { need: 1, goods: 1 }], ["qty", "How many", "num", { need: 1 }], ["fromPlace", "From", "place"], ["toPlace", "To", "place"], DATE, NOTE], noEdit: true,
       title: function (r) { return num(r.qty) + " x " + itemName(r); }, sub: function (r) { return place(r.fromPlace) + " to " + place(r.toPlace); },
       check: function (r) {
@@ -252,20 +252,20 @@
       table: function (r) { return [["Item", "Quantity"], [[itemName(r), String(num(r.qty))]]]; }
     },
     {
-      id: "batches", name: "Batches and serial numbers", one: "Batch", icon: "layers", hint: "Expiry dates and serial numbers, such as cylinder numbers",
+      id: "batches", name: "Batches and serial numbers", one: "Batch", icon: "barcode", hint: "Expiry dates and serial numbers, such as cylinder numbers",
       f: [["itemId", "Item", "item", { need: 1, goods: 1 }], ["name", "Batch or serial number", "text", { need: 1 }], ["qty", "How many", "num"], ["made", "Made on", "date"], ["until", "Use or test before", "date"], ["where", "Where it is", "text"]],
       title: function (r) { return itemName(r); }, stage: function (r) { var n = until(r.until); return n < 0 ? "Expired" : n <= 60 ? "Due soon" : "In use"; }, filters: ["In use", "Due soon", "Expired"],
       sub: function (r) { return r.name + (num(r.qty) ? ", " + num(r.qty) + " left" : "") + (r.until ? ", until " + fmtDate(r.until) : ""); }
     },
     {
-      id: "boms", name: "Parts lists", one: "Parts list", icon: "layout-grid", hint: "What goes into one product you put together",
+      id: "boms", name: "Parts lists", one: "Parts list", icon: "network", hint: "What goes into one product you put together",
       f: [["itemId", "Product you make", "item", { need: 1, goods: 1 }], ["makes", "This list makes how many", "num", { d: 1, need: 1 }], ["parts", "Parts", "parts", { need: 1 }], ["work", "Making cost (wages, power)", "money"]],
       title: function (r) { return itemName(r); }, sub: function (r) { return K.whatItems(r.parts); },
       amount: function (r) { return r2((r.parts || []).reduce(function (n, l) { var i = K.itemIndex().of(l), x = i && K.stockOf(i); return n + num(l.qty) * (x ? x.cost : 0); }, num(r.work))) || null; },
       to: { production: ["Make some", ""] }, give: function (r) { return { bom: r.id }; }
     },
     {
-      id: "production", name: "Production", one: "Production order", short: "Order", icon: "wrench", mark: "MO", doc: "PRODUCTION ORDER", hint: "Parts go out of the stock, the finished product comes in",
+      id: "production", name: "Production", one: "Production order", short: "Order", icon: "hammer", mark: "MO", doc: "PRODUCTION ORDER", hint: "Parts go out of the stock, the finished product comes in",
       f: [["bom", "Product", "ref", { o: "boms", need: 1 }], ["qty", "How many", "num", { d: 1, need: 1 }], DATE, ["due", "Ready by", "date", { d: 5 }], ["person", "Who makes it", "person"], NOTE],
       stages: ["Planned", "Done"], fixed: true,
       title: function (r) { var b = get("boms", r.bom); return num(r.qty) + " x " + (b ? itemName(b) : "product"); },
@@ -285,7 +285,7 @@
       table: function (r) { var b = get("boms", r.bom) || { parts: [], makes: 1 }; return [["Part for " + T.title(T.by.production, r), "Quantity"], b.parts.map(function (l) { return [l.desc, String(+((num(l.qty) * num(r.qty)) / (num(b.makes) || 1)).toFixed(3)) + (l.unit ? " " + l.unit : "")]; })]; }
     },
     {
-      id: "quality", name: "Quality checks", one: "Quality check", short: "Report", icon: "circle-check", mark: "QC", doc: "INSPECTION REPORT", hint: "Goods that came in, and work before it is handed over",
+      id: "quality", name: "Quality checks", one: "Quality check", short: "Report", icon: "badge-check", mark: "QC", doc: "INSPECTION REPORT", hint: "Goods that came in, and work before it is handed over",
       f: [["what", "What was checked", "text", { need: 1 }], ["points", "Points checked", "area", { h: "One on each line" }], ["bad", "How many failed", "num"], ["person", "Checked by", "person"], DATE, NOTE],
       stages: ["Waiting", "Passed", "Failed"], title: function (r) { return r.what; },
       facts: function (r) { return [["Result", r.stage], ["Failed", num(r.bad) ? String(num(r.bad)) : ""], ["Checked by", person(r.person)]]; },
@@ -294,9 +294,9 @@
   ]);
 
   group("Money", "indian-rupee", [
-    { id: "cash", name: "Cash inflow", one: "Payment", icon: "wallet", hint: "Money received, month by month", view: "cash", add: function () { K.paySheet(); } },
-    { id: "profit", name: "Profit", one: "Profit", icon: "trending-up", hint: "Sales less purchases and expenses", view: "profit" },
-    { id: "expenses", name: "Expenses", one: "Expense", icon: "coins", hint: "Rent, fuel, wages, everything you spend", view: "expenses", add: function () { K.expenseSheet(null); } },
+    { id: "cash", name: "Cash inflow", one: "Payment", icon: "banknote-arrow-down", hint: "Money received, month by month", view: "cash", add: function () { K.paySheet(); } },
+    { id: "profit", name: "Profit", one: "Profit", icon: "chart-line", hint: "Sales less purchases and expenses", view: "profit" },
+    { id: "expenses", name: "Expenses", one: "Expense", icon: "wallet", hint: "Rent, fuel, wages, everything you spend", view: "expenses", add: function () { K.expenseSheet(null); } },
     {
       id: "moves", name: "Cash and bank moves", one: "Money move", icon: "refresh-cw", hint: "Cash to bank, money the owner put in or took out",
       f: [["kind", "What happened", "pick", { o: ["Cash put into the bank", "Cash taken from the bank", "Owner put money in the bank", "Owner put in cash", "Owner took money from the bank", "Owner took cash", "Money in the bank at the start", "Cash at the start"] }], ["amount", "Amount", "money", { need: 1 }], DATE, NOTE],
@@ -304,19 +304,19 @@
     },
     { id: "bank", name: "Bank matching", one: "Bank match", icon: "landmark", hint: "Tick each line that is on your bank statement", page: true },
     {
-      id: "cheques", name: "Cheques", one: "Cheque", icon: "pen", hint: "Cheques you hold and cheques you gave",
+      id: "cheques", name: "Cheques", one: "Cheque", icon: "pen-line", hint: "Cheques you hold and cheques you gave",
       f: [["kind", "Kind", "pick", { o: ["Received", "Given"] }], ["name", "From or to", "text", { need: 1 }], ["number", "Cheque number", "text", { need: 1 }], ["amount", "Amount", "money", { need: 1 }], ["date", "Date on the cheque", "date", { d: 0 }], NOTE],
       stages: ["Waiting", "Deposited", "Cleared", "Bounced"], title: function (r) { return r.name; }, sub: function (r) { return r.kind + ", number " + r.number; }, tip: "This list is a reminder. Write the money down under Payments when the cheque is cleared."
     },
     {
-      id: "assets", name: "Equipment and assets", one: "Asset", icon: "hard-hat", hint: "Machines, computers, vehicles and their value now",
+      id: "assets", name: "Equipment and assets", one: "Asset", icon: "drill", hint: "Machines, computers, vehicles and their value now",
       f: [["name", "What it is", "text", { need: 1 }], ["cost", "What it cost", "money", { need: 1 }], ["rate", "Loses value a year, in percent", "num", { d: 15 }], ["date", "Bought on", "date", { d: 0 }], ["mode", "Paid by", "pick", { o: MODES.concat("We had it before") }], ["where", "Where it stands", "text"], ["person", "Who uses it", "person"], ["service", "Next maintenance on", "date"], ["every", "Maintenance every (months)", "num", { d: 6 }], NOTE],
       title: function (r) { return r.name; }, amount: function (r) { return T.worth(r); }, sub: function (r) { return "cost " + money(r.cost) + (r.where ? ", " + r.where : ""); },
       acts: function (r) { return r.service ? [["care", "Maintenance done", "wrench"]] : []; },
       run: { care: function (r) { var n = iso(K.addMonths(K.today(), num(r.every) || 6)); return T.save(Object.assign({}, r, { service: n }), [], "Next maintenance on " + fmtDate(n)); } }
     },
     {
-      id: "loans", name: "Loans", one: "Loan", icon: "landmark", hint: "What is left and the next instalment",
+      id: "loans", name: "Loans", one: "Loan", icon: "percent", hint: "What is left and the next instalment",
       f: [["name", "Bank or person", "text", { need: 1 }], ["amount", "Loan amount", "money", { need: 1 }], ["rate", "Interest a year, in percent", "num", { d: 12 }], ["months", "Months", "num", { d: 24, need: 1 }], ["date", "Taken on", "date", { d: 0 }]],
       title: function (r) { return r.name; }, amount: function (r) { return T.loan(r).left; },
       sub: function (r) { var x = T.loan(r); return x.left ? money(x.emi) + " on " + fmtDate(x.next) + ", " + x.done + " of " + num(r.months) + " paid" : "all paid"; },
@@ -324,8 +324,8 @@
       acts: function (r) { return T.loan(r).left ? [["emi", "Paid one instalment", "banknote"]] : []; },
       run: { emi: function (r) { var x = T.loan(r); return T.save(Object.assign({}, r, { paid: (r.paid || []).concat({ date: day(), amount: x.pay, interest: x.interest }) }), [], "Instalment " + (x.done + 1) + " written down"); } }
     },
-    { id: "budgets", name: "Budgets", one: "Budget", icon: "layout-dashboard", hint: "What you planned to spend and what you spent", page: true },
-    { id: "cashplan", name: "Cash plan", one: "Cash plan", icon: "calendar-clock", hint: "Money coming in and going out in the next weeks", page: true }
+    { id: "budgets", name: "Budgets", one: "Budget", icon: "chart-pie", hint: "What you planned to spend and what you spent", page: true },
+    { id: "cashplan", name: "Cash plan", one: "Cash plan", icon: "calendar-range", hint: "Money coming in and going out in the next weeks", page: true }
   ]);
   /* the value of an asset today: it loses the same percentage of what is left, month by month */
   T.worth = function (r, on) {
@@ -341,33 +341,33 @@
   };
 
   group("Books and tax", "scroll-text", [
-    { id: "books", name: "Account books", one: "Books", icon: "scroll-text", hint: "Day book, ledgers, trial balance, profit and loss, balance sheet", page: true },
+    { id: "books", name: "Account books", one: "Books", icon: "book-open", hint: "Day book, ledgers, trial balance, profit and loss, balance sheet", page: true },
     {
-      id: "journal", name: "Journal entries", one: "Journal entry", icon: "pencil", mark: "JV", hint: "For your accountant: any entry with two equal sides",
+      id: "journal", name: "Journal entries", one: "Journal entry", icon: "notebook-pen", mark: "JV", hint: "For your accountant: any entry with two equal sides",
       f: [["name", "What it is for", "text", { need: 1 }], ["rows", "Accounts", "rows", { need: 1 }], DATE], title: function (r) { return r.name; },
       sub: function (r) { return (r.rows || []).map(function (x) { return x.acc; }).join(", "); }, amount: function (r) { return (r.rows || []).reduce(function (n, x) { return r2(n + num(x.dr)); }, 0); },
       check: function (r) { var a = 0, b = 0; (r.rows || []).forEach(function (x) { a = r2(a + num(x.dr)); b = r2(b + num(x.cr)); }); if (!a || a !== b) return "Both sides must be the same. Debit " + money(a) + ", credit " + money(b); }
     },
-    { id: "gst", name: "GST", one: "GST", icon: "indian-rupee", hint: "What you charged, what you paid, what to set aside", view: "gst" },
+    { id: "gst", name: "GST", one: "GST", icon: "scale", hint: "What you charged, what you paid, what to set aside", view: "gst" },
     { id: "tds", name: "TDS", one: "TDS", icon: "shield-check", hint: "Tax customers cut from you, and tax you cut", page: true },
-    { id: "check", name: "Accountant's check", one: "Check", icon: "circle-check", hint: "Checks on the books and the numbers, done again each time", page: true }
+    { id: "check", name: "Accountant's check", one: "Check", icon: "search-check", hint: "Checks on the books and the numbers, done again each time", page: true }
   ]);
 
   group("People", "users", [
     {
-      id: "staff", name: "Staff", one: "Person", icon: "user-plus", hint: "Everyone who works here, their pay and papers",
+      id: "staff", name: "Staff", one: "Person", icon: "id-card", hint: "Everyone who works here, their pay and papers",
       f: [["name", "Name", "text", { need: 1 }], ["work", "Work", "text", { need: 1 }], ["team", "Team", "pick", { o: ["Field", "Office", "Sales", "Workshop", "Accounts"] }], ["phone", "Phone", "text"], ["date", "Joined on", "date", { d: 0 }], ["basic", "Basic pay a month", "money"], ["extra", "Allowances a month", "money"], ["pf", "Provident fund", "yesno"], ["esi", "Employees' State Insurance", "yesno", { h: "Only for pay up to ₹21,000 a month" }], ["cut", "Other cuts a month", "money", { h: "Professional tax or income tax. Ask your accountant" }]],
       stages: ["Active", "Left"], title: function (r) { return r.name; }, sub: function (r) { return r.work + ", " + r.team; }, amount: function (r) { return num(r.basic) + num(r.extra) || null; },
       to: { tasks: ["Give a task", ""], leave: ["Leave", ""] }, give: function (r) { return { person: r.id }; }
     },
-    { id: "attendance", name: "Attendance", one: "Attendance", icon: "calendar-clock", hint: "Tap who is here. Days away come off the salary", page: true },
+    { id: "attendance", name: "Attendance", one: "Attendance", icon: "user-check", hint: "Tap who is here. Days away come off the salary", page: true },
     {
-      id: "leave", name: "Leave", one: "Leave request", icon: "calendar", hint: "Requests and who is away",
+      id: "leave", name: "Leave", one: "Leave request", icon: "tree-palm", hint: "Requests and who is away",
       f: [PERSON, ["fromDay", "From", "date", { d: 1, need: 1 }], ["until", "Until", "date", { d: 1, need: 1 }], ["kind", "Kind", "pick", { o: ["Casual", "Sick", "Earned", "Without pay"] }], ["note", "Why", "text"]],
       stages: ["Waiting", "Approved", "Refused"], sub: function (r) { return r.kind + ", " + plural(K.diffDays(parse(r.until), parse(r.fromDay)) + 1, "day") + " from " + fmtDate(r.fromDay); },
       check: function (r) { if (r.until < r.fromDay) return "The last day is before the first one"; }
     },
-    { id: "payroll", name: "Salary", one: "Payslip", icon: "indian-rupee", mark: "PS", doc: "PAYSLIP", hint: "Pay, PF and ESI worked out from attendance, with payslips", noNew: true, f: [], noEdit: true,
+    { id: "payroll", name: "Salary", one: "Payslip", icon: "banknote", mark: "PS", doc: "PAYSLIP", hint: "Pay, PF and ESI worked out from attendance, with payslips", noNew: true, f: [], noEdit: true,
       amount: function (r) { return r.net; }, stage: function (r) { return r.paidOn ? "Paid" : "Waiting"; }, filters: ["Waiting", "Paid"],
       sub: function (r) { return K.monL(r.month) + (num(r.away) ? ", " + r.away + " days away" : ""); },
       heads: [["Work out the salary of a month", "indian-rupee", function () { T.payMonth(); }]],
@@ -398,7 +398,7 @@
       to: { staff: ["Add to staff", "Joined"] }, give: function (r) { return { name: r.name, work: r.work, phone: r.phone, basic: r.asks }; }
     },
     {
-      id: "reviews", name: "Reviews and goals", one: "Review", icon: "sparkles", hint: "Goals for each person and how it went",
+      id: "reviews", name: "Reviews and goals", one: "Review", icon: "star", hint: "Goals for each person and how it went",
       f: [PERSON, ["period", "For", "pick", { o: ["This quarter", "This half year", "This year"] }], ["goals", "Goals", "area", { need: 1, h: "One on each line" }], ["how", "How it went", "area"], ["score", "Score", "pick", { o: ["Not scored yet", "1, needs help", "2, fair", "3, good", "4, very good", "5, excellent"] }], DATE],
       stages: ["Open", "Done"], sub: function (r) { return r.period + ", " + String(r.score).toLowerCase(); }
     }
@@ -406,7 +406,7 @@
 
   group("Work and service", "wrench", [
     {
-      id: "projects", name: "Projects", one: "Project", icon: "folder", mark: "PR", hint: "Jobs that run for weeks, with their own profit",
+      id: "projects", name: "Projects", one: "Project", icon: "folder-kanban", mark: "PR", hint: "Jobs that run for weeks, with their own profit",
       f: [["name", "Name", "text", { need: 1 }], CUSTOMER, DATE, ["due", "Finish by", "date", { d: 60 }], ["amount", "Agreed value", "money"], ["person", "Who leads it", "person"], NOTE],
       stages: ["Planned", "In progress", "On hold", "Done"], title: function (r) { return r.name; }, sub: function (r) { return r.custName + ", finish by " + fmtDate(r.due); },
       to: { tasks: ["Add a task", ""], timesheets: ["Add hours", ""], orders: ["Sales order", ""], invoices: ["Make an invoice", ""] }, give: function (r) { return Object.assign(cust(r), { project: r.id }); },
@@ -419,13 +419,13 @@
       }
     },
     {
-      id: "tasks", name: "Tasks", one: "Task", icon: "check", hint: "Who does what by when",
+      id: "tasks", name: "Tasks", one: "Task", icon: "list-checks", hint: "Who does what by when",
       f: [["name", "Task", "text", { need: 1 }], ["person", "Who", "person"], ["due", "By", "date", { d: 1 }], PROJECT, ["custName", "Customer", "customer"], ["weight", "How pressing", "pick", { o: ["Normal", "Urgent", "Can wait"] }], NOTE],
       stages: ["To do", "In progress", "Done"], title: function (r) { return r.name; }, sub: function (r) { return [person(r.person), r.due && "by " + fmtDate(r.due), r.weight === "Urgent" ? "urgent" : ""].filter(Boolean).join(", "); },
       n: function () { return W("tasks").filter(function (r) { return r.stage !== "Done"; }).length; }
     },
     {
-      id: "timesheets", name: "Hours worked", one: "Hours", icon: "alarm-clock", hint: "Hours on a project, ready to bill",
+      id: "timesheets", name: "Hours worked", one: "Hours", icon: "timer", hint: "Hours on a project, ready to bill",
       f: [PERSON, ["project", "Project", "ref", { o: "projects", need: 1 }], DATE, ["hours", "Hours", "num", { need: 1 }], ["rate", "Bill at, for an hour", "money"], ["what", "What was done", "text"]], stages: ["Open", "Billed"], fixed: true,
       amount: function (r) { return r2(num(r.hours) * num(r.rate)) || null; }, sub: function (r) { var p = get("projects", r.project); return num(r.hours) + " h on " + (p ? p.name : "a project"); },
       acts: function (r) { return r.stage === "Open" && num(r.rate) ? [["bill", "Bill the open hours of this project", "receipt-text"]] : []; },
@@ -434,19 +434,19 @@
         T.start.invoices(t, Object.assign({}, r, cust(p), { lines: l.map(function (x) { return { desc: (x.what || "Work") + ", " + person(x.person) + ", " + fmtDate(x.date), unit: "Hour", qty: num(x.hours), rate: num(x.rate), gst: 18 }; }), heading: p.name || "" }), "Billed", null, function () { K.db.batch(l.map(function (x) { return { path: "work/" + x.id, d: K.bare(K.byId(S.work, x.id), { stage: "Billed" }) }; })); });
       } }
     },
-    { id: "calendar", name: "Work calendar", one: "Calendar", icon: "calendar", hint: "What was done each day, in colours, and what comes up", page: true },
+    { id: "calendar", name: "Work calendar", one: "Calendar", icon: "calendar-days", hint: "What was done each day, in colours, and what comes up", page: true },
     { id: "visits", name: "Visits and jobs", one: "Visit", icon: "hard-hat", hint: "Site visits with a report the customer can sign", view: "visits", add: function () { K.visitSheet(null); } },
-    { id: "amc", name: "Service contracts (AMC)", one: "AMC", icon: "calendar-clock", hint: "Yearly contracts, their visits and renewals", view: "amc", add: function () { K.amcSheet(null); } },
-    { id: "servicedue", name: "Service due", one: "Service due", icon: "bell", hint: "Contracts, warranties, refills and maintenance that come up", page: true },
+    { id: "amc", name: "Service contracts (AMC)", one: "AMC", icon: "wrench", hint: "Yearly contracts, their visits and renewals", view: "amc", add: function () { K.amcSheet(null); } },
+    { id: "servicedue", name: "Service due", one: "Service due", icon: "bell-ring", hint: "Contracts, warranties, refills and maintenance that come up", page: true },
     {
-      id: "helpdesk", name: "Help desk", one: "Request", icon: "circle-alert", mark: "HD", hint: "Complaints and questions until they are solved",
+      id: "helpdesk", name: "Help desk", one: "Request", icon: "headset", mark: "HD", hint: "Complaints and questions until they are solved",
       f: [CUSTOMER, ["name", "Problem", "text", { need: 1 }], ["kind", "Kind", "pick", { o: ["Not working", "False alarm", "Wrong item", "Late delivery", "Bill question", "Other"] }], ["weight", "How pressing", "pick", { o: ["Normal", "Urgent", "Can wait"] }], ["person", "Who answers", "person"], ["due", "Solve by", "date", { d: 2 }], ["answer", "What was done", "area"]],
       stages: ["New", "In progress", "Solved"], title: function (r) { return r.name; }, sub: function (r) { return r.custName + (r.stage === "Solved" ? "" : ", solve by " + fmtDate(r.due)); }, to: { visits: ["Plan a visit", "In progress"] },
       n: function () { return W("helpdesk").filter(function (r) { return r.stage !== "Solved"; }).length; }
     },
     { id: "warranty", name: "Warranty", one: "Warranty certificate", icon: "shield-alert", hint: "Certificates, and until when they run", view: "warranty", add: function () { K.warrantySheet(null); } },
     {
-      id: "bookings", name: "Bookings and rentals", one: "Booking", icon: "calendar", mark: "BK", doc: "BOOKING CONFIRMATION", hint: "Pumps, tools or vehicles you lend, training days",
+      id: "bookings", name: "Bookings and rentals", one: "Booking", icon: "calendar-check", mark: "BK", doc: "BOOKING CONFIRMATION", hint: "Pumps, tools or vehicles you lend, training days",
       f: [CUSTOMER, ["what", "What is booked", "text", { need: 1 }], ["date", "From", "date", { d: 1, need: 1 }], ["until", "Until", "date", { d: 1 }], ["time", "Time", "time"], ["amount", "Price, before GST", "money"], ["deposit", "Deposit held", "money"], NOTE], stages: ["Booked", "Out", "Returned", "Cancelled"],
       title: function (r) { return r.what; }, sub: function (r) { return r.custName + (r.until && r.until !== r.date ? ", until " + fmtDate(r.until) : ""); },
       acts: function (r) { return num(r.amount) && !T.made(r.id).length ? [["bill", "Make the invoice", "receipt-text"]] : []; },
@@ -454,7 +454,7 @@
       facts: function (r) { return [["What", r.what], ["Until", K.dmy(r.until)], ["Time", r.time], ["Price", num(r.amount) ? "Rs. " + K.m2(r.amount) + " + GST" : ""], ["Deposit", num(r.deposit) ? "Rs. " + K.m2(r.deposit) : ""]]; }, words: function (r) { return [r.note || "Please keep this paper with you."]; }
     },
     {
-      id: "vehicles", name: "Vehicles", one: "Vehicle", icon: "truck", hint: "Insurance, permit and service dates",
+      id: "vehicles", name: "Vehicles", one: "Vehicle", icon: "car", hint: "Insurance, permit and service dates",
       f: [["name", "Vehicle", "text", { need: 1 }], ["number", "Number", "text", { need: 1 }], ["person", "Driver", "person"], ["insurance", "Insurance until", "date"], ["fitness", "Permit or fitness until", "date"], ["service", "Next service on", "date"], ["km", "Kilometres now", "num"], NOTE],
       stage: function (r) { var n = Math.min.apply(0, [r.insurance, r.fitness, r.service].filter(Boolean).map(until).concat([999])); return n < 0 ? "Late" : n <= 30 ? "Due soon" : "Ready"; }, filters: ["Ready", "Due soon", "Late"],
       title: function (r) { return r.name; }, sub: function (r) { return r.number + (r.insurance ? ", insurance until " + fmtDate(r.insurance) : ""); }
@@ -469,19 +469,19 @@
     { id: "approvals", name: "Approvals", one: "Request", icon: "stamp", hint: "Everything that waits for a yes",
       f: [["name", "What needs a yes", "text", { need: 1 }], ["person", "Asked by", "person"], ["amount", "Amount", "money"], ["note", "Why", "area"], DATE], stages: ["Waiting", "Approved", "Refused"], title: function (r) { return r.name; }, sub: function (r) { return r.person ? "asked by " + person(r.person) : ""; },
       top: function () { return T.waitBox(); }, n: function () { return T.waiting().length; } },
-    { id: "notices", name: "Notices", one: "Notice", icon: "bell", hint: "News for the whole team, shown on Home", f: [["name", "Heading", "text", { need: 1 }], ["text", "Notice", "area", { need: 1 }], ["until", "Show until", "date", { d: 7 }], ["link", "Web address (optional)", "text"], DATE], title: function (r) { return r.name; }, sub: function (r) { return r.text; }, admin: true },
+    { id: "notices", name: "Notices", one: "Notice", icon: "pin", hint: "News for the whole team, shown on Home", f: [["name", "Heading", "text", { need: 1 }], ["text", "Notice", "area", { need: 1 }], ["until", "Show until", "date", { d: 7 }], ["link", "Web address (optional)", "text"], DATE], title: function (r) { return r.name; }, sub: function (r) { return r.text; }, admin: true },
     { id: "texts", name: "Message texts", one: "Message text", icon: "message-circle", hint: "Ready words for WhatsApp and mail", go: function () { K.textsSheet(); } },
     { id: "billing", name: "All documents", one: "Document", icon: "layers", hint: "Quotations, invoices, credit notes and challans in one list", view: "billing" },
-    { id: "tools", name: "Software and workflow", one: "Step", icon: "wrench", hint: "The programs you use and how a job runs", view: "tools" }
+    { id: "tools", name: "Software and workflow", one: "Step", icon: "workflow", hint: "The programs you use and how a job runs", view: "tools" }
   ]);
 
   group("Company", "building", [
-    { id: "about", name: "About the company", one: "About", icon: "building", hint: "Who you are, and links to all your pages", page: true },
-    { id: "reports", name: "Reports", one: "Report", icon: "layout-dashboard", hint: "Sales by month, customer and item, and who is late", page: true },
-    { id: "team", name: "Team, who is online", one: "Team", icon: "users", hint: "Who has the app open, and who may open it", page: true },
+    { id: "about", name: "About the company", one: "About", icon: "building-2", hint: "Who you are, and links to all your pages", page: true },
+    { id: "reports", name: "Reports", one: "Report", icon: "chart-column", hint: "Sales by month, customer and item, and who is late", page: true },
+    { id: "team", name: "Team, who is online", one: "Team", icon: "users-round", hint: "Who has the app open, and who may open it", page: true },
     { id: "history", name: "History", one: "History", icon: "history", hint: "Every change with the name of who made it", page: true },
     { id: "settings", name: "Settings", one: "Settings", icon: "settings", hint: "Company details, numbers, terms, signature, letterhead, login", view: "settings" },
-    { id: "branches", name: "Branches", one: "Branch", icon: "building", hint: "Each branch with its own address and GST number", f: [["name", "Name", "text", { need: 1 }], ["address", "Address", "area", { need: 1 }], ["gstin", "GST number", "text"], ["phone", "Phone", "text"], ["person", "Who leads it", "person"]], title: function (r) { return r.name; }, sub: function (r) { return r.address; } },
+    { id: "branches", name: "Branches", one: "Branch", icon: "git-branch", hint: "Each branch with its own address and GST number", f: [["name", "Name", "text", { need: 1 }], ["address", "Address", "area", { need: 1 }], ["gstin", "GST number", "text"], ["phone", "Phone", "text"], ["person", "Who leads it", "person"]], title: function (r) { return r.name; }, sub: function (r) { return r.address; } },
     { id: "import", name: "Bring in a list", one: "Import", icon: "upload", hint: "Items, leads and payments from Excel, old papers from PDF or photo", page: true },
     { id: "backup", name: "Backup", one: "Backup", icon: "download", hint: "Keep a copy of everything, or bring one back", go: function () { K.backupSheet(); } },
     { id: "choose", name: "Choose your tools", one: "Choice", icon: "layout-grid", hint: "Show the tools you use, hide the rest", page: true },

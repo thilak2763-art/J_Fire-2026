@@ -32,18 +32,20 @@
     if (now - pushed > 6e5) { pushed = now; setTimeout(keep, 4000); }
   };
   function keep() { if (Y.guest) return; var p = points(); Y.pref("used9", "{}"); K.saveMe({ used: p }).catch(function () {}); }
+  K.used9 = function (id) { return !!points()[id]; };
   K.often9 = function (n) {
     var p = points(), l = Object.keys(p).sort(function (a, b) { return p[b][0] - p[a][0]; });
     return T.shown(l.concat(FIRST.filter(function (x) { return l.indexOf(x) < 0; }))).slice(0, n);
   };
 
   /* ---------- 2. TOP BAR ---------- */
+  K.look9mode = function (m) { setMode(m === "dark"); K.refresh(); };
   K.openTool = function (id) { var t = T.by[id]; shut(); if (t.go) { K.use9(id); return t.go(); } K.nav(t.view || id); };
   /* the tool a page belongs to */
   var here = (K.toolOf = function (v) { return T.by[v] ? v : (T.list.filter(function (t) { return t.view === v; })[0] || { id: v }).id; });
   function dark() { return document.documentElement.getAttribute("data-mode") === "dark"; }
-  function setMode(on) { if (on) document.documentElement.setAttribute("data-mode", "dark"); else document.documentElement.removeAttribute("data-mode"); try { localStorage.setItem("jfmode", on ? "dark" : ""); } catch (e) {} }
-  var MENU = [["home", "Home", "house"], ["today", "Today", "clipboard-check"], ["about", "About", "building"], ["calendar", "Calendar", "calendar"], ["reports", "Reports", "layout-dashboard"], ["team", "Team", "users"], ["history", "History", "history"], ["files", "Files", "folder-open"], ["choose", "Tools", "layout-grid"], ["settings", "Settings", "settings"]];
+  function setMode(on) { K.setLook9(on ? "dark" : ""); }
+  var MENU = [["home", "Home", "house"], ["today", "Today", "clipboard-check"], ["about", "About", "building"], ["calendar", "Calendar", "calendar"], ["reports", "Reports", "layout-dashboard"], ["team", "Team", "users"], ["history", "History", "history"], ["files", "Files", "folder-open"], ["choose", "Tools", "layout-grid"], ["settings", "Settings", "settings"], ["help", "Help", "circle-question-mark"]];
   var menuEl, catcher, clockEl, clockT = 0, who;
   function clock() {
     if (!clockEl) return;
@@ -54,10 +56,11 @@
   K.mountTop = function (ttl, cloud, bell, acct) {
     var knob = h("span"), mode = h("button", { class: "mode", type: "button", role: "switch", "aria-label": "Dark mode", title: "Dark mode", onclick: function () { setMode(!dark()); paint(); } }, knob);
     function paint() { knob.replaceChildren(ic(dark() ? "moon" : "sun")); mode.setAttribute("aria-checked", String(dark())); }
-    paint();
+    paint(); addEventListener("jflook", paint);
     menuEl = h("nav", { id: "menu9", hidden: true, "aria-label": "Pages" });
     clockEl = h("button", { class: "clock9", type: "button", "aria-label": "Calendar", title: "Calendar", onclick: function () { K.nav("calendar"); } }); clock();
     bell.classList.add("bell9"); who = acct;
+    var account = acct.onclick; acct.addEventListener("click", function (e) { if (!K.small9() || acct.dataset.go) return; e.stopImmediatePropagation(); K.me9(function () { acct.dataset.go = "1"; acct.click(); delete acct.dataset.go; }); }, true);
     var mb = h("button", { type: "button", id: "menuBtn", "aria-label": "Menu", title: "Menu", "aria-expanded": "false", onclick: function () { menu(menuEl.hidden); } }, ic("menu"));
     $("#topbar").replaceChildren(ttl, h("button", { type: "button", class: "make9", id: "make9", onclick: K.createMenu }, h("i", null, ic("plus")), "Create"), h("div", { class: "tacts" }, clockEl, h("button", { type: "button", class: "find9", "aria-label": "Search", title: "Search", onclick: K.searchSheet }, h("i", null, ic("search")), h("span", null, "Type to search")), cloud, bell, K.onButton(), mode, acct, h("div", { class: "corner9" }, mb, menuEl)));
     K.paintOn();
@@ -97,22 +100,31 @@ var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.se
   K.paintDock = paintDock;
 
   /* the pages of icons: three or four beside each other on a phone, so many rows that the page is filled */
-  function tile(name, icon, go, n, key) { return h("button", { class: "tile9", type: "button", onclick: go, "data-key": key || null }, h("i", null, ic(icon), n ? h("em", null, n > 99 ? "99+" : n) : null), h("span", null, name), key ? h("kbd", null, key) : null); }
-  function toolTile(id, n) { var t = T.by[id]; return tile(t.name, t.icon, function () { K.openTool(id); }, t.n && t.n(), KEYS[n]); }
+  function tile(name, icon, go, n, key, ink) { return h("button", { class: "tile9", type: "button", onclick: go, "data-key": key || null }, h("i", { class: ink || null }, ic(icon), n ? h("em", null, n > 99 ? "99+" : n) : null), h("span", null, name), key ? h("kbd", null, key) : null); }
+  function toolTile(id, n) { var t = T.by[id]; return tile(K.small9() ? K.brief9(id) : t.name, t.icon, function () { K.openTool(id); }, t.n && t.n(), KEYS[n], K.INK9[id]); }
   function grid(list) { var n = list.length; return h("div", { class: "tiles8" + (n > 12 ? " many" : ""), style: "--n:" + (n > 12 ? 6 : n > 8 ? 5 : 4) }, list); }
   K.grid9 = grid; K.tile9 = tile;
   Object.keys(PART).forEach(function (p) {
-    K.pages9["in-" + p] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return PART[p][0]; }, sub: function () { return plural(T.shown(PART[p][2]).length, "tool"); }, el: root, refresh: function () { K.fill(root, grid(T.shown(PART[p][2]).map(toolTile))); } }; };
+    K.pages9["in-" + p] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return PART[p][0]; }, sub: function () { return plural(T.shown(PART[p][2]).length, "tool"); }, el: root, refresh: function () { K.fill(root, grid(K.byUse9("p-" + p, T.shown(PART[p][2])).map(toolTile))); } }; };
   });
+  /* All tools: the five that are always in colour, then every group with the four tools this person uses most. The group's name opens all of them */
+  var FIVE = [["bills", "Invoice"], ["quotes", "Quotation"], ["counter", "Billing"], ["eway", "E-way"], ["receipts", "Payment"]], BRIEF = { items: "Items, prices", stock: "Stock count", places: "Stores", batches: "Batches", collect: "To collect", moves: "Cash and bank", assets: "Equipment", calendar: "Calendar", visits: "Visits", amc: "AMC service", team: "Team", about: "About us", tools: "Workflow", "import": "Bring in a list", choose: "Choose tools", returns: "Returns", online: "Online orders", mou: "Agreements", bookings: "Bookings", check: "Books check", billing: "All papers" };
+  K.brief9 = function (id) { return BRIEF[id] || T.by[id].name; };
   K.pages9["in-all"] = K.pages9.all = function () {
-    var root = h("div", { class: "icons9" }), out = h("div", { class: "icons9" }), q = h("input", { type: "search", class: "search", id: "all-q", placeholder: "Find a tool", "aria-label": "Find a tool", value: "" });
+    var root = h("div", { class: "icons9 all99" }), out = h("div", { class: "icons9" }), at = 0, q = h("input", { type: "search", class: "search", id: "all-q", placeholder: "Find a tool", "aria-label": "Find a tool", value: "" });
     function draw() {
-      var s = q.value.trim().toLowerCase();
-      if (s) { var l = T.shown(T.list.map(function (t) { return t.id; })).filter(function (id) { var t = T.by[id]; return (t.name + " " + t.one + " " + t.hint).toLowerCase().indexOf(s) >= 0; }); return K.fill(out, l.length ? grid(l.slice(0, 24).map(function (id) { return toolTile(id); })) : h("p", { class: "note" }, "No tool has this name.")); }
-      K.fill(out, h("div", { class: "packs9" }, Object.keys(PART).map(function (p) { var ids = T.shown(PART[p][2]); return ids.length ? h("button", { type: "button", onclick: function () { K.nav("in-" + p); } }, h("i", null, ids.slice(0, 4).map(function (id) { return ic(T.by[id].icon); })), h("span", null, h("b", null, PART[p][0]), h("small", null, plural(ids.length, "tool")))) : null; })));
+      var s = q.value.trim().toLowerCase(), small = K.small9();
+      if (s) { var l = T.shown(T.list.map(function (t) { return t.id; })).filter(function (id) { var t = T.by[id]; return (t.name + " " + t.one + " " + t.hint).toLowerCase().indexOf(s) >= 0; }); return K.fill(out, l.length ? grid(l.slice(0, small ? 16 : 24).map(function (id) { return toolTile(id); })) : h("p", { class: "note" }, "No tool has this name.")); }
+      var all = Object.keys(PART).filter(function (p) { return T.shown(PART[p][2]).length; }), five = T.shown(FIVE.map(function (x) { return x[0]; })), per = small ? 4 : 8, five2 = {};
+      FIVE.forEach(function (x) { five2[x[0]] = x[1]; }); at = Math.min(at, Math.ceil(all.length / per) - 1);
+      K.fill(out, h("div", { class: "five9" }, K.byUse9("five", five).map(function (id) { return h("button", { type: "button", class: K.INK9[id], onclick: function () { K.openTool(id); } }, ic(T.by[id].icon), h("span", null, five2[id])); })),
+        h("div", { class: "packs9" }, all.slice(at * per, at * per + per).map(function (p) {
+          var ids = T.shown(PART[p][2]), top = K.byUse9("g-" + p, ids.filter(function (id) { return five.indexOf(id) < 0; })).slice(0, 4);
+          return h("section", null, h("button", { class: "p-h", type: "button", "aria-label": PART[p][0] + ", all " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, "All " + ids.length)), top.map(function (id) { var n = T.by[id].n && T.by[id].n(); return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", null, ic(T.by[id].icon)), h("span", null, K.brief9(id)), n ? h("em", null, n > 99 ? "99+" : n) : null); }));
+        })), all.length > per ? K.pager(all.length, per, at + 1, function (n) { at = n - 1; draw(); }) : null);
     }
     q.addEventListener("input", draw); root.append(q, out);
-    return { title: function () { return "All tools"; }, sub: function () { return T.list.length + " tools in " + Object.keys(PART).length + " groups"; }, el: root, refresh: draw };
+    return { title: function () { return "All tools"; }, sub: function () { return T.shown(T.list.map(function (t) { return t.id; })).length + " tools, yours first"; }, el: root, refresh: draw };
   };
   document.addEventListener("keydown", function (e) {
     if (!/^in-/.test(K.current()) || document.documentElement.classList.contains("lock") || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !/^[a-z0-9]$/.test(e.key)) return;
@@ -121,10 +133,11 @@ var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.se
 
   /* ---------- 4. HOW A PAGE COMES IN ----------
      Home zooms in. Every other page is pushed in from the side on which its button stands: Sales and Buying from the left, everything else from the right.
-     Going back pushes the other way. The browser takes a picture of the old and the new page and moves those two, for a fifth of a second. Nothing moves where the device asks for less movement. */
+     Going back pushes the other way. The browser takes a picture of the old and the new page and moves those two, for a third of a second. Nothing moves where the device asks for less movement. */
   function sideOf(v) { return /^(sales|buying)$/.test(partOf(here(v))) ? -1 : 1; }
   var moving = null;
   K.move9 = function (to, back, draw) {
+    if (!/^(help|guide|settings)$/.test(K.current())) K.lastPage9 = K.current();
     var from = K.current(), root = document.documentElement, still = !document.startViewTransition || document.hidden || to === from || matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (moving) moving.skipTransition();
     if (still) return draw();
@@ -137,7 +150,7 @@ var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.se
   /* ---------- 5. CREATE ---------- */
   var FIRST9 = ["quotes", "bills", "receipts", "counter", "purchases", "expenses", "proforma", "challans", "eway", "credits", "visits", "items", "customers", "leads", "warranty", "letters", "mail"];
   function canMake(id) { var t = T.by[id]; return t.add || (t.f && !t.noNew) || id === "counter"; }
-  function makeTile(id) { var t = T.by[id]; return tile(t.one, t.icon, function () { K.use9(id); K.newOf(id); }); }
+  function makeTile(id) { var t = T.by[id]; return tile(t.one, t.icon, function () { K.use9(id); K.newOf(id); }, 0, "", K.INK9[id]); }
   K.createMenu = function () { shut(); K.nav("create"); };
   K.pages9.create = function () { var root = h("div", { class: "icons9" }); return { title: function () { return "Create"; }, sub: function () { return "Pick what you want to make"; }, el: root, refresh: function () { K.fill(root, grid(T.shown(FIRST9).map(makeTile).concat(tile("Everything else", "ellipsis", function () { K.nav("create-more"); })))); } }; };
   K.pages9["create-more"] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return "Create, everything else"; }, sub: function () { return "Pick what you want to make"; }, el: root, refresh: function () { K.fill(root, grid(T.shown(T.list.map(function (t) { return t.id; }).filter(function (id) { return FIRST9.indexOf(id) < 0 && canMake(id); })).map(makeTile))); } }; };

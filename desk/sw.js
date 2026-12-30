@@ -23,17 +23,21 @@ var FILES = [
   "desk-view.js",
   "desk-folders.js",
   "desk-home.js",
+  "desk-look.js",
+  "desk-help.js",
+  "desk-phone.js",
   "desk-twoscreens.js",
   "home9.css",
+  "phone9.css",
   "desk-shell.js",
   "config.js",
   "jspdf.umd.min.js",
   "inter.woff2",
   "manifest.webmanifest",
-  "icon-v8-192.png",
-  "icon-v8-512.png",
-  "icon-maskable-v8-512.png",
-  "apple-touch-icon-v8.png"
+  "icon-v9-192.png",
+  "icon-v9-512.png",
+  "icon-maskable-v9-512.png",
+  "apple-touch-icon-v9.png"
 ];
 
 /* These never change, so the kept copy is used at once. The files in pdfjs and ocr read old PDFs and photos. They are kept after they were needed once. */
