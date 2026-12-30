@@ -6447,6 +6447,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 
 <!-- New in version 9, each part in a file of its own -->
 <script src="desk-tools.js"></script>
+<script src="desk-papers.js"></script>
 <script src="desk-pages.js"></script>
 <script src="desk-people.js"></script>
 <script src="desk-read.js"></script>
@@ -7395,16 +7396,18 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     letterhead(c, b, inv.docType || "TAX INVOICE", inv.docType === "QUOTATION" ? "" : inv.copy || "");
     var isQ = inv.docType === "QUOTATION",
       isC = inv.docType === "CREDIT NOTE",
-      noTax = (inv.docType === "BILL OF SUPPLY" || isC) && !k.tax,
-      nm = isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice",
+      W = inv.paper || null /* a paper of one of the new tools */,
+      noTax = (inv.docType === "BILL OF SUPPLY" || isC || W) && !k.tax,
+      nm = W ? W.nm : isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice",
       ag = isC ? creditBill(inv) : null;
     var lw = 100,
       rw = CW - lw,
       rows = [
-        [nm + " No", inv.no],
-        [nm + " Date", dmy(inv.date)]
+        [W ? "Number" : nm + " No", inv.no],
+        [W ? "Date" : nm + " Date", dmy(inv.date)]
       ];
-    if (isQ) {
+    if (W) rows = rows.concat(W.facts);
+    else if (isQ) {
       if (inv.ref && inv.ref !== inv.no) rows.push(["Ref No", inv.ref]);
       if (num(inv.ver) > 1) rows.push(["Version", String(inv.ver)]);
       if (inv.validTill) rows.push(["Valid until", dmy(inv.validTill)]);
@@ -7445,7 +7448,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       yy = c.y + 7.5;
     rh = H / rows.length;
     rect(d, MX, c.y, lw, 6, GREY, LINEC);
-    txt(d, isQ ? "QUOTATION FOR" : isC ? "CREDIT TO (CUSTOMER)" : "BILL TO (CUSTOMER)", MX + 2, c.y + 4.2, {
+    txt(d, W ? W.to : isQ ? "QUOTATION FOR" : isC ? "CREDIT TO (CUSTOMER)" : "BILL TO (CUSTOMER)", MX + 2, c.y + 4.2, {
       size: 8.2,
       bold: true,
       color: MUT
@@ -7515,7 +7518,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       if (two) {
         its.push([
           String(nr),
-          (i.desc || "") + (i.hsn ? "\nHSN / SAC : " + i.hsn : ""),
+          (i.desc || "") + (i.hsn ? "\nHSN / SAC : " + i.hsn : "") + (k.rates.length > 1 ? "\nGST : " + num(i.gst) + "%" : ""),
           String(num(i.qty) || ""),
           i.unit || "",
           blank(i.rate),
@@ -7575,7 +7578,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     rect(d, MX, top, 100, 6, GREY, LINEC);
     txt(
       d,
-      isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)",
+      W ? "AMOUNT (IN WORDS)" : isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)",
       MX + 2,
       top + 4.2,
       { size: 8.2, bold: true, color: MUT }
@@ -7639,7 +7642,17 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       c.y += 3;
     }
     putTerms(c, inv.tc);
-    var dt = wrap(d, declare(inv.docType, b), 88, { size: 8.5 }),
+    var own = W && W.noBank /* a paper for a supplier: our bank account and declaration have no place on it */,
+      dt = wrap(
+        d,
+        own
+          ? inv.docType === "DEBIT NOTE"
+            ? "Please send us your credit note for this amount, with our number " + (inv.no || "") + " on it."
+            : "Please write our number " + (inv.no || "") + " on your bill and on the delivery paper. Send the goods and the bill to: " + b.name + ", " + b.address
+          : declare(inv.docType, b),
+        own ? CW - 4 : 88,
+        { size: 8.5 }
+      ),
       dh = Math.max(26, dt.length * lh(8.5) + 4);
     need(c, dh + 6 + 28);
     var top2 = c.y,
@@ -7653,16 +7666,21 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             ["IFSC Code", b.ifsc],
             ["Branch", b.branch]
           ];
-    rect(d, MX, top2, 92, 6, GREY, LINEC);
-    txt(d, "DECLARATION", MX + 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT });
-    rect(d, MX, top2 + 6, 92, dh, null, LINEC);
+    if (own) {
+      dh = dt.length * lh(8.5) + 4;
+      bl = [];
+    }
+    rect(d, MX, top2, own ? CW : 92, 6, GREY, LINEC);
+    txt(d, own ? "PLEASE NOTE" : "DECLARATION", MX + 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT });
+    rect(d, MX, top2 + 6, own ? CW : 92, dh, null, LINEC);
     var dy = top2 + 7;
     dt.forEach(function (l) {
       txt(d, l, MX + 2, dy + lh(8.5) * 0.78, { size: 8.5 });
       dy += lh(8.5);
     });
-    rect(d, MX + 92, top2, CW - 92, 6, GREY, LINEC);
-    txt(d, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : "COMPANY'S BANK DETAILS", MX + 94, top2 + 4.2, {
+    if (!own) rect(d, MX + 92, top2, CW - 92, 6, GREY, LINEC);
+    if (!own)
+      txt(d, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : "COMPANY'S BANK DETAILS", MX + 94, top2 + 4.2, {
       size: 8.2,
       bold: true,
       color: MUT
@@ -7676,7 +7694,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     c.y = top2 + dh + 10;
     var sy = hasSign(inv) ? 27 : 17;
     need(c, sy + 11);
-    txt(d, "Customer's seal & signature", MX + 2, c.y + sy + 5, { size: 9, bold: true });
+    txt(d, (own ? "Supplier" : "Customer") + "'s seal & signature", MX + 2, c.y + sy + 5, { size: 9, bold: true });
     d.setDrawColor(0, 0, 0);
     d.setLineWidth(0.3);
     d.line(MX, c.y + sy, MX + 70, c.y + sy);
@@ -8204,7 +8222,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     '<b/><sz val="15"/><color rgb="FFFFFFFF"/>',
     '<b/><sz val="12"/><color rgb="FFFFFFFF"/>',
     '<b/><sz val="10"/><color rgb="FFC8102E"/>',
-    '<b/><sz val="9"/><color rgb="FF666666"/>'
+    '<b/><sz val="9"/><color rgb="FF666666"/>',
+    '<b/><u/><sz val="13"/><color rgb="FF141414"/>'
   ];
   var XFILL = ["", "", "FFF2F2F2", "FF222222", "FFC8102E"];
   /* amounts are written the Indian way: 12,34,567.00 */
@@ -8227,6 +8246,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     cot: [0, 0, 0, "", "", "center", 0, 5],
     band: [6, 3, 0, "", "center", "center", 0],
     sec: [8, 0, 0, "", "", "", 0],
+    heading: [10, 0, 0, "", "center", "center", 1],
     head: [2, 3, 1, "", "center", "center", 1],
     red: [2, 4, 1, "", "center", "center", 1],
     lab: [9, 2, 1, "", "", "center", 1],
@@ -8736,9 +8756,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       isC = inv.docType === "CREDIT NOTE",
       ag = isC ? creditBill(inv) : null,
       two = inv.layout === "supply",
-      noTax = (inv.docType === "BILL OF SUPPLY" || isC) && !k.tax,
-      nm = isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice";
-    var g = xgrid((nm + " " + (inv.no || "")).trim(), [6, 44, 13, 12, 12, 14, 12, 17]),
+      W = inv.paper || null /* a paper of one of the new tools */,
+      noTax = (inv.docType === "BILL OF SUPPLY" || isC || W) && !k.tax,
+      nm = W ? W.nm : isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice";
+    var g = xgrid((nm + " " + (inv.no || "")).trim(), two ? [6, 48, 9, 10, 14, 16, 14, 17] : [6, 44, 13, 12, 12, 14, 12, 17]),
       r;
     g.logo = true;
     g.put(1, 2, b.name, "co", 7);
@@ -8752,10 +8773,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     g.put(8, 0, isQ ? "" : inv.copy || "", "smallc", 7);
     /* customer on the left, number and dates on the right */
     var R = [
-      [nm + " No", inv.no || "", "vb"],
-      [nm + " Date", xdate(inv.date), "db"]
+      [W ? "Number" : nm + " No", inv.no || "", "vb"],
+      [W ? "Date" : nm + " Date", xdate(inv.date), "db"]
     ].concat(
-      isQ
+      W
+        ? W.facts.map(function (x) {
+            return [x[0], x[1], "vb"];
+          })
+        : isQ
         ? []
         : quoteRow(inv).map(function (x) {
             return [x[0], x[1], "vb"];
@@ -8773,7 +8798,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       if (inv.validTill) R.push(["Valid until", xdate(inv.validTill), "db"]);
       if (inv.po) R.push(["Your reference", inv.po, "vb"]);
       if (inv.terms) R.push(["Payment Terms", inv.terms, "vb"]);
-    } else
+    } else if (!W)
       R.push(
         ["Customer PO No.", inv.po || "", "vb"],
         ["PO Date", xdate(inv.poDate), "db"],
@@ -8792,7 +8817,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         .filter(Boolean)
         .join("\n"),
       n = R.length;
-    g.put(9, 0, isQ ? "QUOTATION FOR" : isC ? "CREDIT TO (CUSTOMER)" : "BILL TO (CUSTOMER)", "lab", 4);
+    g.put(9, 0, W ? W.to : isQ ? "QUOTATION FOR" : isC ? "CREDIT TO (CUSTOMER)" : "BILL TO (CUSTOMER)", "lab", 4);
     g.put(10, 0, inv.custName || "", "vb", 4);
     g.put(11, 0, left, "t", 4, 8 + n);
     R.forEach(function (x, i) {
@@ -8802,25 +8827,41 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     });
     /* items */
     r = 10 + n;
-    [inv.subject ? "Sub : " + inv.subject : "", inv.heading || ""].forEach(function (t) {
+    [inv.subject ? "Sub : " + inv.subject : "", inv.heading || ""].forEach(function (t, i) {
       if (!t) return;
-      g.put(r, 0, t, "sec", 7);
+      g.put(r, 0, t, i ? "heading" : "sec", 7);
+      if (i) g.high[r] = Math.max(24, xhigh(t, 90));
       r++;
     });
+    var mix = two && k.rates.length > 1;
+    if (two) {
+      /* supply and erection, like on the paper: both rates with their own amount */
+      ["S.No", "Description", "Qty", "Unit"].forEach(function (t, i) {
+        g.put(r, i, t, "red", i, r + 1);
+      });
+      g.put(r, 4, "Supply Rate", "red", 5);
+      g.put(r, 6, "Erection Rate", "red", 7);
+      g.high[r] = 18;
+      r++;
+      ["U. Rate (Rs.)", "Amount (Rs.)", "U. Rate (Rs.)", "Amount (Rs.)"].forEach(function (t, i) {
+        g.put(r, i + 4, t, "red");
+      });
+    } else
     [
       "S.No",
       "Description of Goods / Services",
       "HSN / SAC",
       "Qty",
       "Unit",
-      two ? "Supply rate (Rs.)" : "Rate (Rs.)",
-      two ? "Erection rate (Rs.)" : "GST %",
+      "Rate (Rs.)",
+      "GST %",
       "Amount (Rs.)"
     ].forEach(function (t, i) {
       g.put(r, i, t, "red");
     });
     g.high[r] = 21;
     var a = r + 1,
+      at = {} /* the lines of each GST rate, for the sums at the bottom */,
       cnt = 0;
     (inv.items || []).forEach(function (i, x) {
       if (i.sec) {
@@ -8834,18 +8875,33 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       r++;
       cnt++;
       g.put(r, 0, cnt, "c");
+      if (two) {
+        var dt = (i.desc || "") + (i.hsn ? "\\nHSN / SAC : " + i.hsn : "") + (mix ? "\\nGST : " + num(i.gst) + "%" : ""),
+          part = function (rate, x) {
+            return { f: "IF(" + x + r + '="","",ROUND(C' + r + "*" + x + r + ",2))", v: num(rate) ? r2(num(i.qty) * num(rate)) : "" };
+          };
+        g.put(r, 1, dt, "t");
+        g.put(r, 2, num(i.qty) || "", "q");
+        g.put(r, 3, i.unit || "", "c");
+        g.put(r, 4, num(i.rate) || "", "n");
+        g.put(r, 5, part(i.rate, "E"), "n");
+        g.put(r, 6, num(i.erate) || "", "n");
+        g.put(r, 7, part(i.erate, "G"), "n");
+        g.high[r] = Math.max(16, xhigh(dt, 48));
+        (at[num(i.gst)] = at[num(i.gst)] || []).push("F" + r + ",H" + r);
+        return;
+      }
       g.put(r, 1, i.desc || "", "t");
       g.put(r, 2, i.hsn || "", "c");
       g.put(r, 3, num(i.qty) || "", "q");
       g.put(r, 4, i.unit || "", "c");
       g.put(r, 5, num(i.rate), "n");
-      if (two) g.put(r, 6, num(i.erate), "n");
-      else g.put(r, 6, num(i.gst), "p");
+      g.put(r, 6, num(i.gst), "p");
       g.high[r] = Math.max(16, xhigh(i.desc || "", 44));
       g.put(
         r,
         7,
-        { f: "ROUND(D" + r + "*F" + r + ",2)" + (two ? "+ROUND(D" + r + "*G" + r + ",2)" : ""), v: k.lines[x] },
+        { f: "ROUND(D" + r + "*F" + r + ",2)", v: k.lines[x] },
         "n"
       );
     });
@@ -8858,11 +8914,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       T = [[noTax ? "TOTAL" : "TOTAL (Taxable Value)"]];
     if (!noTax) T = T.concat(k.intra ? [["Add : CGST"], ["Add : SGST"]] : [["Add : IGST"]]);
     T.push(["Round off"], [isC ? "TOTAL CREDIT (Rs.)" : "GRAND TOTAL (Rs.)"]);
+    var both = "SUM(H" + a + ":H" + z + ")";
+    if (two) {
+      var parts = splitSum(inv.items);
+      both = "SUM(F" + a + ":F" + z + ")+" + both;
+      if (parts[1]) {
+        [["Supply", "F"], ["Erection", "H"]].forEach(function (x, i) {
+          g.put(s0 + i, 5, x[0], "tb", 6);
+          g.put(s0 + i, 7, { f: "SUM(" + x[1] + a + ":" + x[1] + z + ")", v: parts[i] }, "nb");
+        });
+        s0 += 2;
+      }
+    }
     var end = s0 + T.length - 1,
       tx = end + 2,
       te = tx + k.rates.length + 1,
       sum = "SUM(H" + s0 + ":H" + (end - 2) + ")";
-    T[0].push({ f: "SUM(H" + a + ":H" + z + ")", v: k.taxable });
+    T[0].push({ f: both, v: k.taxable });
     if (!noTax) {
       if (k.intra) {
         T[1].push({ f: "D" + te, v: k.cgst });
@@ -8904,14 +8972,24 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             return on ? { f: "ROUND(C" + y + "*B" + y + "/" + div + ",2)", v: div === 200 ? x.cgst : x.igst } : 0;
           };
         g.put(y, 1, x.rate, "p");
-        /* supply and erection: the GST rate has no column there. With one rate for everything the sum still follows the amounts. */
+        /* supply and erection: the GST rate has no column there, so the lines of each rate are named one by one */
         g.put(
           y,
           2,
           two
-            ? k.rates.length === 1
-              ? { f: "SUM(H" + a + ":H" + z + ")", v: x.taxable }
-              : x.taxable
+            ? {
+                  f: (at[x.rate] || ["H" + a])
+                    .reduce(function (out, c, n) {
+                      if (n % 80) out[out.length - 1] += "," + c;
+                      else out.push(c);
+                      return out;
+                    }, [])
+                    .map(function (c) {
+                      return "SUM(" + c + ")";
+                    })
+                    .join("+"),
+                  v: x.taxable
+                }
             : { f: "SUMIF(G" + a + ":G" + z + ",B" + y + ",H" + a + ":H" + z + ")", v: x.taxable },
           "n"
         );
@@ -8956,6 +9034,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       });
     }
     r += 2;
+    if (W && W.noBank) {
+      g.put(r, 5, "For " + b.name, "right", 7);
+      g.high[r + 1] = 34;
+      g.put(r + 2, 5, "Authorised Signatory", "right", 7);
+      return [g];
+    }
     g.put(r, 0, "DECLARATION", "lab", 3);
     g.put(r, 4, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : "COMPANY'S BANK DETAILS", "lab", 7);
     var dec = String(declare(inv.docType, b) || "");
@@ -10784,18 +10868,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       tryClose();
     }
   });
-  /* save, hand over the PDF or Excel file, then close. The form stays put while the phone's share window is open. */
-  async function saveThen(save, give, then) {
-    var s = top1(),
-      r = await save();
-    if (!r) return;
-    s.dirty = false;
-    s.panel.querySelectorAll("footer .btn").forEach(function (b) {
-      b.disabled = true;
-    });
-    await give(r);
-    if (top1() === s) closeSheet(then);
-  }
   /* leave an open sheet and go to a page. going: tells going forward from going back */
   var going = "";
   function nav(name) {
@@ -13080,7 +13152,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       date: inp("p-date", "date", dt, { max: now }),
       mode: sel(MODES, d.mode || "UPI", "p-mode"),
       from: inp("p-from", "text", d.from || (cur ? cur.custName : ""), { list: "p-cust", autocomplete: "off" }),
-      note: inp("p-note", "text", d.note, { placeholder: "Optional, for example cheque number" })
+      note: inp("p-note", "text", d.note, { placeholder: "Optional, for example cheque number" }),
+      /* what the customer kept back and paid to the tax office for J Fire. It is no money in the bank, but it closes the bill */
+      tds: inp("p-tds", "number", num(d.tds) || "", { inputmode: "decimal", min: "0", step: "any", placeholder: "0" })
     };
     var choices = pendingBills()
       .map(function (x) {
@@ -13115,7 +13189,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     full.checked = !!(cur && cur.settled);
     function upd() {
       fullRow.hidden = !cur || num(f.amt.value) >= leftOf(cur) - 0.5 || !num(f.amt.value);
+      if (!fullRow.hidden && num(f.tds.value) > 0) full.checked = num(f.amt.value) + num(f.tds.value) >= leftOf(cur) - 1;
     }
+    f.tds.addEventListener("input", upd);
     f.inv.addEventListener("change", function () {
       cur = byId(S.invoices, f.inv.value);
       if (cur) {
@@ -13154,6 +13230,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         },
         id = isNew ? newId("receipts") : rec.id,
         done = !fullRow.hidden && full.checked;
+      if (num(f.tds.value) > 0) o.tds = r2(num(f.tds.value));
+      if (d.from9) o.from9 = d.from9;
       var ops = [{ path: "receipts/" + id, d: o }];
       if (cur && !!cur.settled !== done) {
         var iv = Object.assign({}, cur, { settled: done });
@@ -13174,13 +13252,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         fld("Amount received (₹)", f.amt),
         h("div", { class: "grid2" }, fld("Date received", f.date), fld("How it was paid", f.mode)),
         fld("For invoice", f.inv),
+        fld("Tax cut by the customer, TDS (₹)", f.tds),
         fullRow,
         fld("Received from", f.from),
         fld("Note", f.note),
         d.by ? h("p", { class: "note" }, "Added by " + d.by) : null
       ),
       {
-        foot: [
+        rec: rec && rec.id && !isNew ? "receipts/" + rec.id : null, foot: [
           btn("Save payment", null, save, "primary grow"),
           !isNew
             ? delBtn(async function () {
@@ -13600,24 +13679,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         guard: false,
         foot: [
           btn(
-            "Get Excel",
-            "file-spreadsheet",
+            "Share",
+            "share",
             function () {
               if (bad()) return;
-              return saveXlsx(xlsInflow(a.value, b.value), "Cash inflow " + dmy(a.value) + " to " + dmy(b.value));
-            },
-            "grow"
-          ),
-          btn(
-            "Get PDF",
-            "file-text",
-            function () {
-              if (bad()) return;
-              savePdf(
-                pdfInflow(a.value, b.value),
-                "Cash inflow " + dmy(a.value) + " to " + dmy(b.value),
-                "report/inflow/" + a.value + "/" + b.value
-              );
+              var from = a.value,
+                to = b.value;
+              shareSheet9({
+                title: "the cash inflow",
+                name: "Cash inflow " + dmy(from) + " to " + dmy(to),
+                key: "report/inflow/" + from + "/" + to,
+                pdf: function () {
+                  return pdfInflow(from, to);
+                },
+                xls: function () {
+                  return xlsInflow(from, to);
+                }
+              });
             },
             "primary grow"
           )
@@ -14171,7 +14249,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         });
       if (got > 0)
         rec.pays = [{ date: f.gotDate.value, amount: got, mode: f.gotMode.value, note: "", by: who(), at: stamp() }];
-      ops.push({ path: "purchases/" + (isNew ? newId("purchases") : p0.id), d: rec });
+      var pid = isNew ? newId("purchases") : p0.id;
+      ops.push({ path: "purchases/" + pid, d: rec });
       var ok = await write(
         function () {
           return db.batch(ops);
@@ -14179,6 +14258,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         "Purchase saved" + (made ? ", " + made + (made === 1 ? " new item" : " new items") + " in your list" : "")
       );
       if (ok) {
+        if (o.saved) o.saved(pid);
         VS.spendTab = "buy";
         closeSheet();
       }
@@ -14268,7 +14348,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: [btn("Save purchase", null, save, "primary grow")] }
+      { wide: true, rec: p0 && p0.id && !isNew ? "purchases/" + p0.id : null, foot: [btn("Save purchase", null, save, "primary grow")] }
     );
   }
 
@@ -14453,7 +14533,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         !isNew && d.by ? h("p", { class: "note" }, "Added by " + d.by) : null
       ),
       {
-        foot: [
+        rec: e0 && e0.id && !isNew ? "expenses/" + e0.id : null, foot: [
           btn("Save expense", null, save, "primary grow"),
           isNew
             ? null
@@ -15101,7 +15181,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           : null
       ),
       {
-        foot: [
+        rec: i && i.id && !isNew ? "items/" + i.id : null, foot: [
           btn("Save item", null, save, "primary grow"),
           isNew
             ? null
@@ -15425,7 +15505,74 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 
   /* the lines of a document. Used by quotations, invoices, credit notes, challans, purchases and visits.
    o.items: the lines, o.pre: how the boxes are named, o.priced: with price, GST and HSN, o.hint: small text next to the amount,
-   o.extra: one more box in a line, o.changed: runs after every change, o.empty: text when there is no line */
+   o.extra: one more box in a line, o.changed: runs after every change, o.empty: text when there is no line.
+   o.sections: every line stands under a section heading, which shows its own sum and has a button for the next item. o.price(item): a price only for this customer. o.ask(n): true when the reading of line n was not sure */
+  var TITLES = [
+      "AUTOMATIC FIRE HYDRANT SYSTEM",
+      "FIRE SPRINKLER SYSTEM",
+      "FIRE ALARM AND DETECTION SYSTEM",
+      "FIRE EXTINGUISHERS",
+      "FIRE HYDRANT AND SPRINKLER SYSTEM",
+      "SERVICE AND MAINTENANCE"
+    ],
+    SECTIONS = [
+      "FIRE PUMP ROOM, EXTERNAL & INTERNAL FIRE HYDRANT ACCESSORIES",
+      "FIRE PUMP ROOM",
+      "EXTERNAL FIRE HYDRANT SYSTEM",
+      "INTERNAL FIRE HYDRANT SYSTEM",
+      "SPRINKLER SYSTEM",
+      "FIRE ALARM SYSTEM",
+      "FIRE EXTINGUISHERS",
+      "INSTALLATION, TESTING AND COMMISSIONING"
+    ];
+  /* the headings used last, then the usual ones */
+  function headTips(sec) {
+    var out = [];
+    S.invoices
+      .slice()
+      .sort(byDate)
+      .slice(0, 40)
+      .forEach(function (i) {
+        if (i.layout !== "supply") return;
+        (sec
+          ? (i.items || [])
+              .filter(function (x) {
+                return x.sec;
+              })
+              .map(function (x) {
+                return x.desc;
+              })
+          : [i.heading]
+        ).forEach(function (x) {
+          if (x && out.length < 4 && out.indexOf(x) < 0) out.push(x);
+        });
+      });
+    return out
+      .concat(sec ? SECTIONS : TITLES)
+      .filter(function (x, n, l) {
+        return l.indexOf(x) === n;
+      })
+      .slice(0, 8);
+  }
+  function tipRow(l, go) {
+    return h(
+      "div",
+      { class: "sug9" },
+      l.map(function (x) {
+        return h(
+          "button",
+          {
+            type: "button",
+            onclick: function () {
+              markDirty();
+              go(x);
+            }
+          },
+          x
+        );
+      })
+    );
+  }
   function lineEditor(o) {
     var box = h("div", { class: "stack" }),
       pre = o.pre || "i";
@@ -15466,11 +15613,62 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           placeholder: "Heading",
           "aria-label": "Heading " + (n + 1)
         });
+        var sumT = h("b", { class: "num" }),
+          tips = h("div"),
+          end = n + 1;
+        while (end < items.length && !items[end].sec) end++;
+        it.show9 = function () {
+          var s = 0;
+          for (var x = n + 1; x < end; x++) s = r2(s + (items[x] ? lineAmt(o.two && o.two() ? items[x] : Object.assign({}, items[x], { erate: 0 })) : 0));
+          sumT.textContent = o.priced === false ? "" : "₹ " + m2(s);
+        };
+        var tip = function () {
+          tips.replaceChildren(
+            o.sections && !(it.desc || "").trim()
+              ? tipRow(headTips(true), function (x) {
+                  it.desc = hd.value = x;
+                  tip();
+                  o.changed();
+                })
+              : ""
+          );
+        };
         hd.addEventListener("input", function () {
           it.desc = hd.value;
+          tip();
           o.changed();
         });
-        return h("div", { class: "irow secrow" }, h("div", { class: "secline" }, hd, moves(n, items)));
+        tip();
+        it.show9();
+        return h(
+          "div",
+          { class: "irow secrow" },
+          h("div", { class: "secline" }, hd, moves(n, items)),
+          tips,
+          o.sections
+            ? h(
+                "div",
+                { class: "secsum" },
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    onclick: function () {
+                      items.splice(end, 0, blankItem(o.noGst && o.noGst() ? 0 : 18));
+                      markDirty();
+                      draw();
+                      o.changed();
+                      var e = $("#" + pre + "d-" + end);
+                      if (e) e.focus();
+                    }
+                  },
+                  ic("plus"),
+                  "Item in this section"
+                ),
+                sumT
+              )
+            : null
+        );
       }
       var amt = h("b", { class: "num" }),
         ref = h("small", { class: "sub" }),
@@ -15480,6 +15678,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       function show() {
         amt.textContent = "₹ " + m2(lineAmt(two ? it : Object.assign({}, it, { erate: 0 })));
         ref.textContent = (o.hint ? o.hint(it) : []).filter(Boolean).join(" · ");
+        if (o.sections)
+          items.forEach(function (x) {
+            if (x.sec && x.show9) x.show9();
+          });
         if (o.extra) {
           var x = o.extra(it, show);
           more.hidden = !x;
@@ -15552,7 +15754,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         del = moves(n, items);
       var el = h(
         "div",
-        { class: "irow" },
+        { class: "irow" + (o.ask && o.ask(n) ? " ask9" : "") },
         combo(ds, {
           name: "Choose from the item list",
           type: true,
@@ -15579,6 +15781,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             if (!num(it.qty)) it.qty = 1;
             if (priced && !o.goods) {
               it.rate = i.rate == null ? "" : i.rate;
+              var own = o.price ? o.price(i) : null;
+              if (own != null) it.rate = own;
               if (o.two) it.erate = i.erate || "";
               if (!(o.noGst && o.noGst())) it.gst = num(i.gst);
             }
@@ -15637,12 +15841,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     };
   }
   /* the lines as they are saved: empty ones are left out */
-  function cleanLines(items, priced) {
+  function cleanLines(items, priced, two) {
     return items
       .filter(function (i) {
-        return (i.desc || "").trim() || num(i.rate);
+        return (i.desc || "").trim() || (!i.sec && num(i.rate));
       })
       .map(function (i) {
+        if (i.sec) return { sec: true, desc: i.desc.trim() };
         var r = {
           desc: (i.desc || "").trim(),
           hsn: (i.hsn || "").trim(),
@@ -15651,6 +15856,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           rate: num(i.rate),
           gst: num(i.gst)
         };
+        if (two && num(i.erate)) r.erate = num(i.erate);
         if (priced === false) {
           delete r.rate;
           delete r.gst;
@@ -18528,7 +18734,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           : null
       ),
       {
-        foot: [
+        rec: c && c.id && !isNew ? "customers/" + c.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -18615,64 +18821,41 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         guard: false,
         wide: true,
         foot: [
-          splitBtn(
-            "Get PDF",
+          btn(
+            "Share",
+            "share",
             function () {
-              if (!bad()) return savePdf(pdfStatement(c, part()), file);
-            },
-            [
-              [
-                "file-spreadsheet",
-                "Get Excel",
-                "To check or change in Excel",
-                function () {
-                  if (!bad()) return saveXlsx(xlsStatement(c, part()), file);
-                }
-              ],
-              [
-                PHONE ? "smartphone" : "monitor-down",
-                "Save to " + HERE,
-                function () {
-                  return hereText(true);
+              if (bad()) return;
+              shareSheet9({
+                title: "the statement",
+                name: file,
+                dir: "Statements",
+                pdf: function () {
+                  return pdfStatement(c, part());
                 },
-                async function () {
-                  if (bad()) return;
-                  return keepHere(
-                    [asPdf(), { name: safeName(file) + ".xlsx", blob: await xlsx(xlsStatement(c, part())) }],
-                    "Statements"
-                  );
+                xls: function () {
+                  return xlsStatement(c, part());
+                },
+                mail: function () {
+                  mailSheet({
+                    title: "Statement by mail",
+                    to: mailsIn([c.email, c.phone].join(" "))[0] || "",
+                    cust: name,
+                    subject: "Statement of account from " + tcase(biz().name),
+                    text: say(),
+                    files: [
+                      blobAtt(asPdf().name, async function () {
+                        return asPdf().blob;
+                      })
+                    ]
+                  });
+                },
+                wa: function () {
+                  waSheet({ title: "Statement on WhatsApp", phone: c.phone, text: say(), file: asPdf });
                 }
-              ],
-              [
-                "mail",
-                "Send by mail",
-                "With the PDF attached",
-                function () {
-                  if (!bad())
-                    mailSheet({
-                      title: "Statement by mail",
-                      to: mailsIn([c.email, c.phone].join(" "))[0] || "",
-                      cust: name,
-                      subject: "Statement of account from " + tcase(biz().name),
-                      text: say(),
-                      files: [
-                        blobAtt(asPdf().name, async function () {
-                          return asPdf().blob;
-                        })
-                      ]
-                    });
-                }
-              ],
-              [
-                "whatsapp",
-                "Send on WhatsApp",
-                "With a ready text",
-                function () {
-                  if (!bad()) waSheet({ title: "Statement on WhatsApp", phone: c.phone, text: say(), file: asPdf });
-                }
-              ]
-            ],
-            "More ways to send"
+              });
+            },
+            "primary grow"
           )
         ]
       }
@@ -19047,11 +19230,19 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         h(
           "div",
           { class: "actions" },
-          btn("PDF", "file-text", function () {
-            savePdf(pdfInvoice(r), versionName(v), "versions/" + v.id);
-          }),
-          btn("Excel", "file-spreadsheet", function () {
-            return saveXlsx(xlsInvoice(r), versionName(v));
+          btn("Share", "share", function () {
+            shareSheet9({
+              title: "version " + v.n,
+              name: versionName(v),
+              dir: "Older versions",
+              key: "versions/" + v.id,
+              pdf: function () {
+                return pdfInvoice(r);
+              },
+              xls: function () {
+                return xlsInvoice(r);
+              }
+            });
           }),
           now
             ? btn(
@@ -19181,22 +19372,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           },
           "small"
         ),
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfInvoice(i), pdfName(i), "invoices/" + i.id);
-          },
-          "small"
-        ),
-        btn(
-          "Excel",
-          "file-spreadsheet",
-          function () {
-            return saveXlsx(xlsInvoice(i), pdfName(i));
-          },
-          "small"
-        ),
         sendBtns("invoices", i),
         bill
           ? btn(
@@ -19299,22 +19474,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       h(
         "div",
         { class: "actions" },
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfInvoice(c), creditName(c), "creditnotes/" + c.id);
-          },
-          "small"
-        ),
-        btn(
-          "Excel",
-          "file-spreadsheet",
-          function () {
-            return saveXlsx(xlsInvoice(c), creditName(c));
-          },
-          "small"
-        ),
         sendBtns("creditnotes", c),
         x.i
           ? btn(
@@ -19356,22 +19515,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       h(
         "div",
         { class: "actions" },
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfChallan(c), challanName(c), "challans/" + c.id);
-          },
-          "small"
-        ),
-        btn(
-          "Excel",
-          "file-spreadsheet",
-          function () {
-            return saveXlsx(xlsChallan(c), challanName(c));
-          },
-          "small"
-        ),
         sendBtns("challans", c),
         b
           ? btn(
@@ -19902,13 +20045,32 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       gotDate: inp("i-gotd", "date", iso(today()), { max: iso(today()) }),
       gotMode: sel(MODES, "UPI", "i-gotm")
     };
+    /* new quotations and invoices always have a title, sections, and both rates. Papers from before version 9 and papers read from a file keep their own form */
+    var must = isNew && !d.seen,
+      ask = d.ask || [];
+    if (must && !items.length) items.push({ sec: true, desc: "" }, blankItem(d.docType === "BILL OF SUPPLY" ? 0 : 18));
+    else if (must && items.length && !items[0].sec) items.unshift({ sec: true, desc: "" });
+    if (!isNew && d.layout === "supply" && d.heading && items[0] && items[0].sec) must = true;
     var tick = signTicks(d, isNew && !d.seen, "i"),
-      two = d.layout === "supply",
+      two = must || d.layout === "supply",
       layBox = h("div"),
       verBox = h("div", { class: "stack" }),
       fRef = fld("Reference no.", f.ref),
       fSub = fld("Subject", f.subject),
-      fHead = fld("Heading over the items (optional)", f.heading);
+      headTip = h("div"),
+      fHead = h("div", { class: "stack" }, fld(must ? "Title of the work" : "Title of the work (optional)", f.heading), headTip);
+    function drawHead() {
+      headTip.replaceChildren(
+        f.heading.value.trim()
+          ? ""
+          : tipRow(headTips(false), function (x) {
+              f.heading.value = x;
+              drawHead();
+            })
+      );
+    }
+    f.heading.addEventListener("input", drawHead);
+    drawHead();
     var ed = null,
       moreBox = h("div", { class: "stack" }),
       totals = h("div", { class: "totals" }),
@@ -19947,6 +20109,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     }
     /* the item table: one price, or supply and erection beside each other */
     function drawLay() {
+      if (must) {
+        layBox.replaceChildren(h("p", { class: "note" }, "Each item has a supply rate and an erection rate. Leave a rate empty when it does not apply."));
+        return;
+      }
       layBox.replaceChildren(
         seg(
           [
@@ -20026,6 +20192,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       priced: true,
       two: function () {
         return two;
+      },
+      sections: true,
+      price: function (i) {
+        return K.T9.special(f.name.value, i.id);
+      },
+      ask: function (n) {
+        return ask.indexOf("i" + n) >= 0;
       },
       noGst: supply,
       hint: function (it) {
@@ -20627,6 +20800,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         toast("Add at least one item", true);
         return null;
       }
+      if (must && !s.heading) {
+        toast("Add the title of the work, such as Automatic fire hydrant system", true);
+        f.heading.focus();
+        return null;
+      }
+      if (must) {
+        var hole = items.some(function (i, n) {
+          return (
+            (i.sec && !(i.desc || "").trim() && items[n + 1] && !items[n + 1].sec && ((items[n + 1].desc || "").trim() || num(items[n + 1].rate))) ||
+            (!n && !i.sec)
+          );
+        });
+        if (hole) {
+          toast("Give each section a heading. Tap one of the suggestions, or type your own.", true);
+          return null;
+        }
+      }
       if (sameNo(s.docType, s.no, isNew ? null : inv0.id)) {
         var nx = nextFor(s.docType);
         toast(s.no + " is already used. Changed to " + nx + ", check it and save again.", true);
@@ -20656,6 +20846,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         base = isNew ? { status: "Unpaid", made: stamp() } : Object.assign({}, byId(S.invoices, id) || inv0),
         rec = Object.assign(base, s);
       delete rec.id;
+      delete rec.ask; /* somebody looked at it */
+      delete rec.seen;
       if (isNew && d.fromQuote) {
         rec.fromQuote = d.fromQuote;
         rec.quoteOnPdf = showQ.checked;
@@ -20841,9 +21033,11 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       )
     );
     drawLay();
+    var marks = { custName: f.name, custAddress: f.addr, custGstin: f.gstin, custPhone: f.phone, no: f.no, date: f.date, heading: f.heading };
     var body = h(
       "div",
       { class: "stack" },
+      ask.length ? K.askBox(d, ask) : null,
       o.told ? h("p", { class: "note" }, o.told) : null,
       o.see || null,
       o.to
@@ -20923,7 +21117,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           ed.draw();
           ed.focus();
         }),
-        btn("Heading", "heading", function () {
+        btn("Section heading", "heading", function () {
           items.push({ sec: true, desc: "" });
           markDirty();
           ed.draw();
@@ -20992,8 +21186,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     var made = openSheet(
       isNew ? "New " + DOCNAME[d.docType].toLowerCase() : DOCNAME[d.docType] + " " + (d.no || ""),
       body,
-      { wide: true, swap: o.swap, foot: [saveBtn("invoices", save)] }
+      { wide: true, swap: o.swap, foot: [saveBtn("invoices", save)], rec: isNew ? null : "invoices/" + inv0.id }
     );
+    ask.forEach(function (k) {
+      var l = marks[k] && marks[k].closest(".fld");
+      if (l) l.classList.add("ask9");
+    });
     if (o.to || o.copy || o.start || o.from) markDirty();
     return made;
   }
@@ -21578,14 +21776,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           },
           "small"
         ),
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfEway(e), ewayName(e), "eways/" + e.id);
-          },
-          "small"
-        ),
         sendBtns("eways", e),
         inv
           ? btn(
@@ -21919,7 +22109,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: [saveBtn("eways", save)] }
+      { wide: true, rec: e0 && e0.id && !isNew ? "eways/" + e0.id : null, foot: [saveBtn("eways", save)] }
     );
     if (isNew) markDirty();
     return out;
@@ -22424,7 +22614,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: [saveBtn("creditnotes", save, ask)] }
+      { wide: true, rec: c0 && c0.id && !isNew ? "creditnotes/" + c0.id : null, foot: [saveBtn("creditnotes", save, ask)] }
     );
     if (isNew) markDirty();
     return s;
@@ -22500,7 +22690,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         fld("Note", f.note)
       ),
       {
-        foot: [
+        rec: r0 && r0.id && !isNew ? "receipts/" + r0.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -22562,6 +22752,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             gstMode: "Auto",
             items: []
           };
+    if (o.start) Object.assign(d, o.start);
     if (from) {
       var left = restOf(goodsOf(from.items), challansOf(from));
       Object.assign(d, {
@@ -22825,6 +23016,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       );
       if (!ok) return null;
       window.JF_SYNC.queuePdf("challans/" + id);
+      if (o.saved) o.saved(id);
       return Object.assign({ id: id }, rec);
     }
     var cp = custPicker(function (c) {
@@ -22941,7 +23133,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: [saveBtn("challans", save)] }
+      { wide: true, rec: c0 && c0.id && !isNew ? "challans/" + c0.id : null, foot: [saveBtn("challans", save)] }
     );
     if (isNew && from) markDirty();
     return s;
@@ -23372,6 +23564,24 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       dir: function () {
         return "MOU";
       }
+    },
+    /* the papers of the new tools: orders, payslips, inspection reports and more. desk-tools.js gives them the shape of an invoice */
+    work: {
+      name: function (r) {
+        return (K.T9.by[r.tool].one + " " + (r.no || "") + " " + (K.T9.who(r) || "")).trim();
+      },
+      pdf: function (r) {
+        return K.pdfWork(K.T9.paperOf(r));
+      },
+      xls: function (r) {
+        return K.T9.paperOf(r).items.length ? xlsInvoice(K.T9.paperOf(r)) : [K.T9.sheetOf(r)];
+      },
+      label: function (r) {
+        return K.T9.by[r.tool].one + " " + (r.no || "");
+      },
+      dir: function (r) {
+        return K.T9.by[r.tool].name;
+      }
     }
   };
   /* the PDF of one document as a file, with the folder it belongs in */
@@ -23396,7 +23606,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   }
   /* name, phone and mail address of the customer of a document. What stands on the document comes first, then the saved customer. */
   function custOf(kind, r) {
-    var n = String((kind === "mous" ? (r.fields || {}).p2Name : kind === "letters" ? r.to : r.custName) || "").trim(),
+    var n = String((kind === "mous" ? (r.fields || {}).p2Name : kind === "letters" ? r.to : kind === "work" ? K.T9.who(r) : r.custName) || "").trim(),
       k = custKey(n),
       c =
         (k &&
@@ -23507,6 +23717,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         (r.next ? " The next visit is planned for " + dayText(r.next) + "." : "");
     else if (kind === "mous")
       t = at + "the Memorandum of Understanding. Please go through it and tell us if anything should change.";
+    else if (kind === "work") t = at + PAPER.work.label(r).toLowerCase().replace(/^(\w)/, "our $1") + on(r.date) + ".";
     else if (kind === "letters") t = at + "our letter" + on(r.date) + (r.subject ? " about: " + r.subject : "") + ".";
     return "Dear " + (w.name || "Customer") + ",\n\n" + t + signOff();
   }
@@ -23602,77 +23813,39 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return box;
   }
 
-  /* the Save button of every document. The button itself saves. The arrow opens: PDF, Excel, this phone or computer, mail, WhatsApp.
-   save gives back the saved record, or nothing when something is missing. then runs after the form is closed. */
+  /* the foot of every document: one Save button and one Share button.
+   save gives back the saved record, or nothing when something is missing. then runs after the form is closed. Share saves first, so the paper that goes out is the one that is kept. */
   function saveBtn(kind, save, then) {
-    var P = PAPER[kind],
-      after = null,
-      give = function (fn) {
-        return function () {
-          return saveThen(save, fn, then);
-        };
-      },
-      send = function (fn) {
-        return function () {
-          return saveThen(
-            save,
-            function (r) {
-              after = r;
-            },
-            function () {
+    var share = btn("Share", "share", function () {
+        return run(true);
+      }),
+      keep = btn(
+        "Save",
+        "check",
+        function () {
+          return run(false);
+        },
+        "primary"
+      );
+    async function run(send) {
+      share.disabled = keep.disabled = true;
+      var r = null;
+      try {
+        r = await save();
+      } finally {
+        share.disabled = keep.disabled = false;
+      }
+      if (!r) return;
+      closeSheet(
+        send
+          ? function () {
               if (then) then();
-              fn(kind, byId(S[kind], after.id) || after);
+              shareSheet(kind, byId(S[kind], r.id) || r);
             }
-          );
-        };
-      };
-    return splitBtn(
-      "Save",
-      async function () {
-        if (await save()) closeSheet(then);
-      },
-      [
-        [
-          "check",
-          "Save",
-          "In the app and in Google Drive",
-          async function () {
-            if (await save()) closeSheet(then);
-          }
-        ],
-        [
-          "file-text",
-          "Save + PDF",
-          "To send or print",
-          give(function (r) {
-            return savePdf(P.pdf(r), P.name(r));
-          })
-        ],
-        P.xls
-          ? [
-              "file-spreadsheet",
-              "Save + Excel",
-              "To check or change in Excel",
-              give(function (r) {
-                return saveXlsx(P.xls(r), P.name(r));
-              })
-            ]
-          : null,
-        [
-          PHONE ? "smartphone" : "monitor-down",
-          "Save to " + HERE,
-          function () {
-            return hereText(P.xls);
-          },
-          give(function (r) {
-            return saveHere(kind, r);
-          })
-        ],
-        ["mail", "Save + mail", "With the PDF attached", send(mailDoc)],
-        ["whatsapp", "Save + WhatsApp", PHONE ? "With the PDF" : "Opens the chat with a ready text", send(waDoc)]
-      ],
-      "More ways to save"
-    );
+          : then
+      );
+    }
+    return h("div", { class: "saveshare" }, share, keep);
   }
 
   /* ===== on this phone or computer =====
@@ -23899,50 +24072,134 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   }
 
   /* ===== the same two buttons on every card: mail and WhatsApp ===== */
+  /* one button on every paper: PDF, Excel, a file on this device, mail, WhatsApp */
   function sendBtns(kind, r) {
-    var n = PAPER[kind].label(r).trim();
-    return [
-      iconBtn(
-        "mail",
-        "Send " + n + " by mail",
-        function () {
-          mailDoc(kind, r);
-        },
-        "soft"
-      ),
-      iconBtn(
-        "whatsapp",
-        "Send " + n + " on WhatsApp",
-        function () {
-          waDoc(kind, r);
-        },
-        "soft"
-      )
-    ];
+    var b = btn(
+      "Share",
+      "share",
+      function () {
+        shareSheet(kind, r);
+      },
+      "small"
+    );
+    b.setAttribute("aria-label", "Share " + PAPER[kind].label(r).trim());
+    return b;
   }
-  /* and as lines in a list of choices */
   function sendRows(kind, r, go) {
-    return [
-      choiceRow(
-        "mail",
-        "Send by mail",
-        custOf(kind, r).mail || "With the PDF attached",
-        go(function () {
-          mailDoc(kind, r);
-        })
-      ),
-      choiceRow(
-        "whatsapp",
-        "Send on WhatsApp",
-        phoneText(custOf(kind, r).phone) || "With a ready text",
-        go(function () {
-          waDoc(kind, r);
-        })
-      ),
-      choiceRow(PHONE ? "smartphone" : "monitor-down", "Save to " + HERE, hereText(PAPER[kind].xls), function () {
-        return saveHere(kind, r);
+    return choiceRow(
+      "share",
+      "Share",
+      PAPER[kind].xls ? "PDF, Excel, download, mail or WhatsApp" : "PDF, download, mail or WhatsApp",
+      go(function () {
+        shareSheet(kind, r);
       })
-    ];
+    );
+  }
+  function shareSheet(kind, r) {
+    var P = PAPER[kind],
+      e = byId(S[kind] || [], r.id) || r;
+    return shareSheet9({
+      title: P.label(e).trim(),
+      name: P.name(e),
+      dir: P.dir(e),
+      key: e.id ? kind + "/" + e.id : "",
+      pdf: function () {
+        return P.pdf(e);
+      },
+      xls: P.xls
+        ? function () {
+            return P.xls(e);
+          }
+        : null,
+      mail: function () {
+        mailDoc(kind, e);
+      },
+      wa: function () {
+        waDoc(kind, e);
+      }
+    });
+  }
+  /* o: title, name (of the file), dir (the folder), pdf and xls make the paper, key: also keep a copy in Google Drive, mail, wa */
+  function shareSheet9(o) {
+    var pdf = function () {
+        return { name: safeName(o.name) + ".pdf", blob: o.pdf().d.output("blob") };
+      },
+      xls = async function () {
+        return { name: safeName(o.name) + ".xlsx", blob: await xlsx(o.xls()) };
+      },
+      /* a phone opens its own list of apps. A computer saves the file, ready to attach */
+      hand = async function (f, word) {
+        if (o.key) window.JF_SYNC.queuePdf(o.key);
+        if (PHONE && canShare([f])) {
+          try {
+            await navigator.share({ files: asFiles([f]), title: o.name });
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
+        await dl.save({ filename: f.name, data: f.blob });
+        toast(word + " ready");
+      },
+      run = function (fn) {
+        return async function () {
+          tiles.querySelectorAll("button").forEach(function (b) {
+            b.disabled = true;
+          });
+          try {
+            await fn();
+          } catch (e) {
+            if (!(e && e.code === "declined")) toast("Could not make the file. Try again.", true);
+          }
+          tiles.querySelectorAll("button").forEach(function (b) {
+            b.disabled = false;
+          });
+        };
+      },
+      tile = function (icon, t, sub, fn) {
+        return h("button", { type: "button", onclick: run(fn) }, ic(icon), h("span", null, t), h("small", null, sub));
+      },
+      over = function (fn) {
+        return function () {
+          closeSheet(fn);
+        };
+      },
+      tiles = h(
+        "div",
+        { class: "share9" },
+        o.pdf
+          ? tile("file-text", "PDF", "To send or print", async function () {
+              await hand(pdf(), "PDF");
+            })
+          : null,
+        o.xls
+          ? tile("file-spreadsheet", "Excel", "To check or change", async function () {
+              await hand(await xls(), "Excel file");
+            })
+          : null,
+        tile(PHONE ? "smartphone" : "monitor-down", "Download", "On " + HERE, async function () {
+          var l = o.pdf ? [pdf()] : [];
+          if (o.xls) l.push(await xls());
+          await keepHere(l, o.dir || "Reports");
+        })
+      );
+    return openSheet(
+      "Share " + o.title,
+      h(
+        "div",
+        { class: "stack" },
+        tiles,
+        o.mail || o.wa
+          ? h(
+              "div",
+              { class: "choice" },
+              o.mail ? choiceRow("mail", "Mail", "With the PDF attached", over(o.mail)) : null,
+              o.wa ? choiceRow("whatsapp", "WhatsApp", PHONE ? "With the PDF" : "Opens the chat with a ready text", over(o.wa)) : null
+            )
+          : null
+      ),
+      { guard: false }
+    );
   }
 
   /* ==========================================================
@@ -25867,17 +26124,24 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     box.replaceChildren(
       bar(
         mi,
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfGst(m, byId(S.itc, m) || {}), "GST summary " + m, "report/gst/" + m);
-          },
-          "primary"
-        ),
-        btn("Excel", "file-spreadsheet", function () {
-          return saveXlsx(xlsGst(m, byId(S.itc, m) || {}), "GST summary " + m);
-        })
+          btn(
+            "Share",
+            "share",
+            function () {
+              shareSheet9({
+                title: "the GST summary",
+                name: "GST summary " + m,
+                key: "report/gst/" + m,
+                pdf: function () {
+                  return pdfGst(m, byId(S.itc, m) || {});
+                },
+                xls: function () {
+                  return xlsGst(m, byId(S.itc, m) || {});
+                }
+              });
+            },
+            "primary"
+          )
       ),
       h(
         "section",
@@ -26041,14 +26305,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 h(
                   "div",
                   { class: "actions" },
-                  btn(
-                    "PDF",
-                    "file-text",
-                    function () {
-                      savePdf(pdfWarranty(w), wName(w), "warranties/" + w.id);
-                    },
-                    "small"
-                  ),
                   sendBtns("warranties", w),
                   btn(
                     "Add visit",
@@ -26412,7 +26668,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     drawItems();
     return openSheet(isNew ? "New warranty certificate" : "Warranty certificate " + (d.certNo || ""), body, {
       wide: true,
-      foot: [saveBtn("warranties", save)]
+      rec: w0 && w0.id && !isNew ? "warranties/" + w0.id : null, foot: [saveBtn("warranties", save)]
     });
   }
 
@@ -26479,14 +26735,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 h(
                   "div",
                   { class: "actions" },
-                  btn(
-                    "PDF",
-                    "file-text",
-                    function () {
-                      savePdf(pdfMou(m), mouName(m), "mous/" + m.id);
-                    },
-                    "small"
-                  ),
                   sendBtns("mous", m)
                 )
               );
@@ -26681,7 +26929,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       )
     );
     drawSecs();
-    openSheet(isNew ? "New MOU" : "Edit MOU", body, { wide: true, foot: [saveBtn("mous", save)] });
+    openSheet(isNew ? "New MOU" : "Edit MOU", body, { wide: true, rec: m0 && m0.id && !isNew ? "mous/" + m0.id : null, foot: [saveBtn("mous", save)] });
   }
 
   /* ===== AMC ===== */
@@ -26855,7 +27103,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         fld("Notes", f.notes)
       ),
       {
-        foot: [
+        rec: a && a.id && !isNew ? "amc/" + a.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -27409,7 +27657,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       ),
       {
         wide: true,
-        foot: [
+        rec: l && l.id && !isNew ? "leads/" + l.id : null, foot: [
           btn(
             "Save",
             null,
@@ -27974,14 +28222,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                     { class: "actions" },
                     v.status === "Done"
                       ? [
-                          btn(
-                            "PDF",
-                            "file-text",
-                            function () {
-                              savePdf(pdfVisit(v), visitName(v), "visits/" + v.id);
-                            },
-                            "small"
-                          ),
                           sendBtns("visits", v)
                         ]
                       : btn(
@@ -28057,6 +28297,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             phone: src ? src.phone : "",
             items: []
           };
+    if (o.start) Object.assign(d, o.start);
     if (o.done) {
       d.status = "Done";
       if (d.date > iso(today())) d.date = iso(today());
@@ -28281,6 +28522,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       var ok = await write(function () {
         return db.batch(ops);
       }, "Visit saved" + more);
+      if (ok && o.saved) o.saved(id);
       if (!ok) return null;
       if (state === "Done") window.JF_SYNC.queuePdf("visits/" + id);
       return Object.assign({ id: id }, rec);
@@ -28397,7 +28639,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: fb }
+      { wide: true, rec: v0 && v0.id && !isNew ? "visits/" + v0.id : null, foot: fb }
     );
   }
   function lastTech() {
@@ -30710,7 +30952,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       chips = h("div"),
       note = h("p", { class: "note" }),
       when = h("div", { class: "stack" }, chips, h("div", { class: "grid2" }, fld("From", a), fld("To", z))),
-      pdfB,
       xB;
     function draw() {
       var k = what.value;
@@ -30753,7 +30994,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 (n === 1 ? " row" : " rows") +
                 (k === "all" ? " in all lists. Excel gives one sheet for each list." : ".")) +
             (k !== "all" && LISTS[k].excel ? " This list is for Excel only." : "");
-      pdfB.disabled = !n || (k !== "all" && !!LISTS[k].excel);
       xB.disabled = !n;
     }
     function rowsOf(k) {
@@ -30772,18 +31012,22 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       };
     }
     xB = btn(
-      "Get Excel",
-      "file-spreadsheet",
+      "Share",
+      "share",
       get(function (k, f, t, nm) {
-        return saveXlsx(k === "all" ? allRecords(f, t) : [listSheetX(k, f, t)], nm);
-      }),
-      "grow"
-    );
-    pdfB = btn(
-      "Get PDF",
-      "file-text",
-      get(function (k, f, t, nm) {
-        return savePdf(pdfList(k === "all" ? Object.keys(LISTS) : [k], f, t), nm);
+        shareSheet9({
+          title: k === "all" ? "all records" : LISTS[k].t.toLowerCase(),
+          name: nm,
+          pdf:
+            k !== "all" && LISTS[k].excel
+              ? null
+              : function () {
+                  return pdfList(k === "all" ? Object.keys(LISTS) : [k], f, t);
+                },
+          xls: function () {
+            return k === "all" ? allRecords(f, t) : [listSheetX(k, f, t)];
+          }
+        });
       }),
       "primary grow"
     );
@@ -30795,13 +31039,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     });
     what.addEventListener("change", draw);
     draw();
-    openSheet("Download a list", h("div", { class: "stack" }, fld("What to download", what), when, note), {
+    openSheet("Share a list", h("div", { class: "stack" }, fld("Which list", what), when, note), {
       guard: false,
-      foot: [xB, pdfB]
+      foot: [xB]
     });
   }
   function takeBtn(kind) {
-    return btn("Download", "download", function () {
+    return btn("Share", "share", function () {
       takeOut(kind);
     });
   }
@@ -31342,14 +31586,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       h(
         "div",
         { class: "actions" },
-        btn(
-          "PDF",
-          "file-text",
-          function () {
-            savePdf(pdfLetter(l), letterName(l), "letters/" + l.id);
-          },
-          "small"
-        ),
         sendBtns("letters", l)
       )
     );
@@ -31647,7 +31883,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               })
             )
       ),
-      { wide: true, foot: [saveBtn("letters", save)] }
+      { wide: true, rec: l0 && l0.id && !isNew ? "letters/" + l0.id : null, foot: [saveBtn("letters", save)] }
     );
     if (o.copy || o.start) markDirty();
     return s;
@@ -31919,8 +32155,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         h(
           "div",
           { class: "choice" },
-          go("file-text", "PDF", "To send or print", x.pdf),
-          x.xls ? go("file-spreadsheet", "Excel", "To check or change in Excel", x.xls) : null,
           R
             ? sendRows(K[0], R, function (fn) {
                 return function () {
@@ -32377,8 +32611,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 h(
                   "div",
                   { class: "actions" },
-                  btn("PDF", "file-text", x.pdf, "small"),
-                  x.xls ? btn("Excel", "file-spreadsheet", x.xls, "small") : null,
                   sendBtns(x.key.split("/")[0], byId(S[x.key.split("/")[0]], x.key.split("/")[1]))
                 )
               )
@@ -35917,8 +36149,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   var K = {
     $: $,
     CATS: CATS,
+    CW: CW,
     DOCNAME: DOCNAME,
     MODES: MODES,
+    MX: MX,
     S: S,
     addDays: addDays,
     addM: addM,
@@ -35971,6 +36205,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     grandOf: grandOf,
     h: h,
     hasPrice: hasPrice,
+    hasSign: hasSign,
     ic: ic,
     iconBtn: iconBtn,
     importItems: importItems,
@@ -35983,9 +36218,11 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     iso: iso,
     itemIndex: itemIndex,
     itemSheet: itemSheet,
+    labelCell: labelCell,
     leadSheet: leadSheet,
     letterSheet: letterSheet,
     letterhead: letterhead,
+    lh: lh,
     lineAmt: lineAmt,
     lineBtn: lineBtn,
     lineEditor: lineEditor,
@@ -36000,6 +36237,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     mouSheet: mouSheet,
     msgSheet: msgSheet,
     nav: nav,
+    need: need,
     newCredit: newCredit,
     newEway: newEway,
     newId: newId,
@@ -36011,9 +36249,11 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     once: once,
     openSheet: openSheet,
     paged: paged,
+    para: para,
     parse: parse,
     payInfo: payInfo,
     paySheet: paySheet,
+    pdfInvoice: pdfInvoice,
     pendingBills: pendingBills,
     pickItems: pickItems,
     pill: pill,
@@ -36021,6 +36261,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     prog: prog,
     purInfo: purInfo,
     purchaseSheet: purchaseSheet,
+    putSign: putSign,
     qtyT: qtyT,
     r2: r2,
     receiptsOf: receiptsOf,
@@ -36037,6 +36278,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     seg: seg,
     sel: sel,
     sentSheet: sentSheet,
+    shareSheet: shareSheet,
+    shareSheet9: shareSheet9,
     short: short,
     stamp: stamp,
     stockData: stockData,
@@ -36054,17 +36297,21 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     toast: toast,
     today: today,
     top1: top1,
+    txt: txt,
     typed: typed,
     uploadOld: uploadOld,
     usualTerms: usualTerms,
+    valCell: valCell,
     views: views,
     visitSheet: visitSheet,
     warrantySheet: warrantySheet,
     whatItems: whatItems,
     who: who,
+    wrap: wrap,
     write: write,
     xdate: xdate,
     xgrid: xgrid,
+    xhigh: xhigh,
     pages9: {}
   };
   (window.JF_PARTS || []).forEach(function (p) {

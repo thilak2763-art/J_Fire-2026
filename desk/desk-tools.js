@@ -94,8 +94,8 @@
   }
   var cust = function (r) { return { custName: r.custName || "", custAddress: r.custAddress || "", custGstin: r.custGstin || "", custPhone: r.custPhone || "", custEmail: r.custEmail || "" }; };
   T.start = {
-    invoices: function (t, r, stage, x) {
-      K.invoiceSheet(null, { start: Object.assign(cust(r), { docType: (x && x.type) || "TAX INVOICE", items: K.clone(r.lines || (x && x.lines) || []), heading: r.heading || "", po: r.ref || "" }), saved: function (id) { hand(t, r, stage)("invoices", id); } });
+    invoices: function (t, r, stage, x, then) {
+      K.invoiceSheet(null, { start: Object.assign(cust(r), { docType: (x && x.type) || "TAX INVOICE", items: K.clone(r.lines || (x && x.lines) || []), heading: r.heading || "", po: r.ref || "" }), saved: function (id) { hand(t, r, stage)("invoices", id); if (then) then(id); } });
     },
     quotes: function (t, r, stage) { T.start.invoices(t, r, stage, { type: "QUOTATION" }); },
     proforma: function (t, r, stage) { T.start.invoices(t, r, stage, { type: "PROFORMA INVOICE" }); },
@@ -146,9 +146,7 @@
       sub: function (r) { return "every " + String(r.every).replace(/^1 /, "") + ", next on " + fmtDate(r.next); },
       acts: function (r) { return r.stage === "Active" ? [["bill", "Make this bill now", "receipt-text"]] : []; },
       run: { bill: function (r, t) {
-        T.start.invoices(t, r, "", null);
-        T.afterInvoice = null;
-        K.onSaved9(function () { var n = get("repeats", r.id); if (n) T.save(Object.assign({}, n, { next: iso(K.addMonths(parse(n.next), parseInt(n.every, 10))) }), [], "Next bill on " + fmtDate(iso(K.addMonths(parse(n.next), parseInt(n.every, 10))))); });
+        T.start.invoices(t, r, "", null, function () { var n = get("repeats", r.id); if (n) T.save(Object.assign({}, n, { next: iso(K.addMonths(parse(n.next), parseInt(n.every, 10))) }), [], "Next bill on " + fmtDate(iso(K.addMonths(parse(n.next), parseInt(n.every, 10))))); });
       } }
     },
     {
@@ -433,8 +431,7 @@
       acts: function (r) { return r.stage === "Open" && num(r.rate) ? [["bill", "Bill the open hours of this project", "receipt-text"]] : []; },
       run: { bill: function (r, t) {
         var p = get("projects", r.project) || {}, l = W("timesheets").filter(function (x) { return x.project === r.project && x.stage === "Open" && num(x.rate); });
-        T.start.invoices(t, Object.assign({}, r, cust(p), { lines: l.map(function (x) { return { desc: (x.what || "Work") + ", " + person(x.person) + ", " + fmtDate(x.date), unit: "Hour", qty: num(x.hours), rate: num(x.rate), gst: 18 }; }), heading: p.name || "" }), "Billed");
-        K.onSaved9(function () { K.db.batch(l.map(function (x) { return { path: "work/" + x.id, d: K.bare(K.byId(S.work, x.id), { stage: "Billed" }) }; })); });
+        T.start.invoices(t, Object.assign({}, r, cust(p), { lines: l.map(function (x) { return { desc: (x.what || "Work") + ", " + person(x.person) + ", " + fmtDate(x.date), unit: "Hour", qty: num(x.hours), rate: num(x.rate), gst: 18 }; }), heading: p.name || "" }), "Billed", null, function () { K.db.batch(l.map(function (x) { return { path: "work/" + x.id, d: K.bare(K.byId(S.work, x.id), { stage: "Billed" }) }; })); });
       } }
     },
     { id: "calendar", name: "Work calendar", one: "Calendar", icon: "calendar", hint: "What was done each day, in colours, and what comes up", page: true },
