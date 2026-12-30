@@ -1876,7 +1876,17 @@ window.JF_SEED = {
     for (var k in docs) {
       var a = store.docs[k],
         b = docs[k];
-      if (!a || !b || typeof b.u !== "number" || a.u === b.u || !base0[k]) continue;
+      if (!a || !b || typeof b.u !== "number") continue;
+      if (a.u === b.u) {
+        /* the same record, or two people in the very same thousandth of a second */
+        if ((a.b || "") === (b.b || "") || (!!a.x === !!b.x && same(a.d, b.d))) continue;
+        if (!base0[k]) {
+          store.docs[k] = clone(b);
+          joined = moved[k.split("/")[0]] = 1;
+          continue;
+        }
+      }
+      if (!base0[k]) continue;
       if (b.u === base0[k].u || knows(a, b) || knows(b, a)) continue;
       store.docs[k] = join(k, base0[k], a, b);
       joined = true;
