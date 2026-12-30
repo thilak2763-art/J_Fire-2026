@@ -416,3 +416,6 @@ body[data-at^="in-"] .dbar.sample, body[data-at^="create"] .dbar.sample { displa
 .keep99 { display: grid; gap: 8px; padding: 13px 14px; border-radius: 20px; background: var(--soft2); } .keep99 .boxhd { margin: 0; } .keep99 .flist { background: none; } .keep99 .rowlab b { overflow-wrap: anywhere; } .keep99 .btn { background: var(--card); }
 @media (min-width: 1000px) { .gtabs9 { flex-wrap: wrap; margin: 0; padding: 0 0 4px; overflow: visible; } }
 @media (min-width: 1000px) { .asks9.stack { display: block; } }
+/* the login card is black in every look, so its letters are light, and its white button has black ones */
+#login .sub { color: #b9b9b9; }
+.btn.light, .dark .btn.light, .dark .btn.light:hover { background: #fff; color: #0b0b0c; }

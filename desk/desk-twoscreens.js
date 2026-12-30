@@ -13,8 +13,8 @@
   function units(el, out) {
     Array.prototype.forEach.call(el.children, function (x) {
       if (x === bar || x.matches(".off9") || (!x.dataset.cut && !x.offsetParent && !x.matches(".pc9"))) return;
-      if (K.small9() && x.childElementCount && (x.matches(THIN) || (x.matches("section, .box, .c9, .stack > div, article") && !x.matches(".h9, .m9") && x.offsetHeight > innerHeight * 0.4))) return units(x, out);
-      if ((x.matches(LISTS) || (x.matches("section, .box, .c9") && x.querySelector("ul, .toolrow9, .loop9"))) && !x.closest(".gone9") && x.childElementCount) units(x, out); else out.push(x);
+      if (K.small9() && x.childElementCount && (x.matches(THIN) || (x.matches("section, .box, .c9, .stack > div, article") && !x.matches(".h9, .m9, .c-chart, .c-ring") && x.offsetHeight > innerHeight * 0.4))) return units(x, out);
+      if ((x.matches(LISTS) || (x.matches("section, .box, .c9") && !x.matches(".c-ring") && x.querySelector("ul, .toolrow9, .loop9"))) && !x.closest(".gone9") && x.childElementCount) units(x, out); else out.push(x);
     });
     return out;
   }

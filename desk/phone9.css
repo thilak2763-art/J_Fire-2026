@@ -176,3 +176,11 @@
   .flow9 { padding: 13px 0 11px; } .flow9 .fkeys { gap: 5px; padding-top: 8px; } .flow9 .fkeys button { height: 28px; min-height: 0; padding: 0 9px; font-size: calc(11.2px * min(var(--fs), 1.1)); }
   .flow9 .fmon > button { height: clamp(30px, calc((100dvh - 398px - 26px * (var(--fs) - 1) * 5) / 6), 56px); min-height: 0; aspect-ratio: auto; overflow: hidden; padding: 4px 6px; } .flow9 .fmon i { height: 6px; }
 }
+/* More numbers: the black card stays black, and what Home, To collect and Today show already is left out */
+@media (max-width: 599px) {
+  .pg9 .box.dark:not(.s9):not(.m9) { background: linear-gradient(145deg, #3a3a40, #17171a 46%, #050506); color: #fff; }
+  .pg9 > .c-pend, .pg9 > .c-follow, .pg9 > .c-docs, .pg9 > .c-count { display: none !important; }
+}
+.c-total .tile.mid, .c-total .tile.mid small, .c-total .tile.mid span { color: #0b0b0c; }
+@media (max-width: 599px) { .pg9 > .c-total, .pg9 > .c-ring { order: 5; } }
+@media (max-width: 599px) { .pg9 > .c-ring > p, .pg9 > .c-ring > .sub { display: none; } }
