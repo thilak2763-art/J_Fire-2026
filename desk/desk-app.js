@@ -7743,7 +7743,7 @@
       d = p0
         ? clone(p0)
         : { no: "", date: iso(today()), supplier: "", gstin: "", phone: "", gstMode: "Auto", items: [] };
-    if (o.copy) {
+    if (o.copy && !o.read) {
       d.no = "";
       d.date = iso(today());
     }
@@ -7762,7 +7762,7 @@
       phone: inp("b-phone", "text", d.phone),
       mode: sel(["Auto", "Intra-State", "Inter-State"], d.gstMode || "Auto", "b-mode"),
       notes: area("b-notes", d.notes, 2),
-      kept: K.keepBox(isNew && o.copy ? [] : d.files, markDirty),
+      kept: K.keepBox(isNew && o.copy && !o.read ? [] : d.files, markDirty),
       got: inp("b-got", "number", "", { inputmode: "decimal", min: "0", step: "any", placeholder: "0" }),
       gotDate: inp("b-gotd", "date", iso(today()), { max: iso(today()) }),
       gotMode: sel(MODES, "Bank transfer", "b-gotm")
@@ -9819,6 +9819,11 @@
       rec.no = "JF/" + /\d+$/.exec(rec.no)[0];
       if (ask.indexOf("no") < 0) ask.push("no");
     }
+    if (ocr && !/^\d+$/.test(rec.no)) {
+      /* T109 and TI09 look the same in a photo, and no other place on the paper settles it. A second, larger reading has to agree too */
+      if (/[A-Z][01258]|[01258][A-Z]|[ILOSBZQ]\d|\d[ILOSBZQ]/i.test(rec.no) && ask.indexOf("no") < 0) ask.push("no");
+    }
+    if (ocr && rec.no && rows.no2 && ask.indexOf("no") < 0 && rows.no2.toUpperCase().replace(/[^A-Z0-9]/g, "").indexOf(rec.no.toUpperCase().replace(/[^A-Z0-9]/g, "")) < 0) ask.push("no");
     rec.date = anyDate(sure("date", find(/^((quote|quotation|proforma|invoice|bill)\s*)?date\b\s*:?/i), 75));
     if (isQ) {
       rec.ref = text(/^ref(erence)?\.?\s*(no|number)?\b\.?\s*:?/i);
@@ -9895,6 +9900,8 @@
       if (gs.length === 1) rec.custGstin = gs[0];
     }
     if (ocr && rec.custGstin && !K.gstOk(rec.custGstin)) ask.push("custGstin");
+    /* who made this paper: a bill of a supplier is no sale */
+    K.whose9(L.map(line), h0, rec);
     /* the table: from its heading to the first total */
     var t0 = -1;
     for (i = 0; i < L.length && t0 < 0; i++)

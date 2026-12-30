@@ -98,10 +98,11 @@
   /* the whole record with every button, from below. A button closes this first, then does its work */
   function peek(title, box) {
     var s = K.openSheet(title, box, { guard: false, cls: "" });
+    var gone = false;
     box.addEventListener("click", function (e) {
-      var b = e.target.closest("button, a"); if (!b || b.tagName === "A" || !s.el.isConnected || (b.closest(".menu9f"))) return;
-      e.stopPropagation(); e.preventDefault(); K.closeSheet(function () { b.click(); });
-    }, { capture: true, once: false });
+      var b = e.target.closest("button, a"); if (!b || b.tagName === "A" || gone || (b.closest(".menu9f"))) return;
+      e.stopPropagation(); e.preventDefault(); gone = true; K.closeSheet(function () { b.click(); });
+    }, true);
   }
   var LONG = { items: 1, stock: 1, customers: 1, amc: 1 };
   function tilesOf(root) {

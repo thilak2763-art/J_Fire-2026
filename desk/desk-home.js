@@ -229,10 +229,13 @@
   function hold(el, id) {
     var t = 0, stop = function () { clearTimeout(t); }, open = function () {
       var w = mine(), i = w.indexOf(id), size = WID[id][2], other = Object.keys(WID).filter(function (x) { return WID[x][2] === size && w.indexOf(x) < 0; }), put = function (x) { return function () { var v = w.slice(); v[i] = x; K.closeSheet(function () { keepW(v); }); }; };
+      /* the finger is still down: what it does when it is lifted is not a press */
+      var eat = function (z) { z.stopPropagation(); z.preventDefault(); }, KS = ["click", "mousedown"], end = function () { setTimeout(function () { KS.forEach(function (k) { document.removeEventListener(k, eat, true); }); }, 80); };
+      KS.forEach(function (k) { document.addEventListener(k, eat, true); }); ["pointerup", "pointercancel", "touchend"].forEach(function (k) { document.addEventListener(k, end, { capture: true, once: true }); });
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
       K.openSheet(WID[id][0], h("div", { class: "pick9" }, i ? h("button", { type: "button", onclick: function () { var v = w.filter(function (x) { return x !== id; }); v.unshift(id); K.closeSheet(function () { keepW(v); }); } }, ic("pin"), h("span", null, "Move to the top")) : null, other.map(function (x) { return h("button", { type: "button", onclick: put(x) }, ic("replace"), h("span", null, "Change to " + WID[x][0].toLowerCase())); }), h("button", { type: "button", onclick: function () { K.closeSheet(function () { keepW(w.filter(function (x) { return x !== id; })); }); } }, ic("trash-2"), h("span", null, "Take it out")), h("button", { type: "button", onclick: function () { K.closeSheet(function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); }); } }, ic("plus"), h("span", null, "Add or sort widgets"))), { guard: false });
     };
-    el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(function () { el.addEventListener("click", function (z) { z.stopPropagation(); z.preventDefault(); }, { capture: true, once: true }); open(); }, 520); });
+    el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(open, 520); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { el.addEventListener(n, stop); }); el.addEventListener("pointermove", function (e) { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); });
     el.addEventListener("contextmenu", function (e) { e.preventDefault(); stop(); if (!document.documentElement.classList.contains("lock")) open(); });
   }

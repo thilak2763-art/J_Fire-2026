@@ -169,6 +169,11 @@
       if (mean(Z) > mean(was) - 3) W = W.filter(function (q) { return !inside(q); }).concat(Z);
     }
     var f = 595 / G.w; rowsOf(G, W, p).forEach(function (r) { all.push(r); });
+    /* the number of the paper is read a second time, larger. Two readings that differ get a mark */
+    if (p === 1 && !all.no2) {
+      var NO = /(quot\w*|proforma|invoice|bill)\s*(no|number)\b/i, nr = all.filter(function (r) { return r.p === 1 && r.c.some(function (q) { return NO.test(q.t); }); })[0];
+      if (nr) { var ym = G.h - nr.y / f, zs = await closer(G, Math.max(0, Math.round(ym - G.w * 0.022)), Math.min(G.h, Math.round(ym + G.w * 0.022))), ln = zs.sort(function (a, b) { return a.x - b.x; }).map(function (q) { return q.t; }).join(" "), hit = NO.exec(ln); if (hit) all.no2 = ln.slice(hit.index + hit[0].length); }
+    }
     G.rules.forEach(function (y) { all.rules.push({ p: p, y: (G.h - y) * f }); });
   }
   /* a photo, or the pages of a scanned PDF */
@@ -184,6 +189,19 @@
   };
 
   /* ---------- 4. WHAT WAS NOT SURE ---------- */
+  /* who made the paper: "" when it is our own, "us" when it was made out to us, "else" when we stand nowhere on it */
+  function bare9(t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function apart(a, b) { var p = [], i, j; for (j = 0; j <= b.length; j++) p[j] = j; for (i = 1; i <= a.length; i++) { var q = [i]; for (j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[b.length]; }
+  K.whose9 = function (rows, h0, rec) {
+    var b = K.biz(), GS = /\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]\b/g, us = [{ n: bare9(b.name), s: (function () { var w = String(b.name || "").split(/\s+/), a = ""; while (w.length > 1 && a.length < 5) a += bare9(w.shift()); return a.length > 4 ? a : ""; })() /* J Fire Agency and J Fire Safety System start the same */, g: b.gstin, p: b.phone }].concat(Y.guest ? [{ n: "SAMPLEKITEWORKS", g: "33TSTXK0000A1ZL" }] : []) /* the made-up company of the test papers counts as ours in the guest login */;
+    var isUs = function (name) { var x = bare9(String(name || "").replace(/^\s*(M\s*\/?\s*S\b|TO\b)[.:,\s]*/i, "")); return x.length > 4 && us.some(function (u) { return u.n && ((u.s && x.indexOf(u.s) === 0) || x.indexOf(u.n) === 0 || (x.length > 5 && u.n.indexOf(x) === 0) || apart(x.slice(0, u.n.length), u.n) <= Math.max(1, Math.floor(u.n.length / 7))); }); };
+    var ours = function (g) { return us.some(function (u) { return u.g && bare9(g).slice(2, 12) === bare9(u.g).slice(2, 12); }); };
+    var head = rows.slice(0, h0 < 0 ? 12 : h0), all = rows.join("\n"), title = head.map(function (t) { return t.trim(); }).filter(function (t) { return /[A-Za-z]{3}/.test(t) && !/^\W*(tax invoice|proforma|quotation|invoice|bill of supply|original|duplicate|sample|page|gst|phone|date|e-?mail)/i.test(t); })[0] || "", g = (head.join("\n").match(GS) || []).filter(function (x) { return !ours(x); })[0] || "";
+    rec.maker = { name: title.replace(/\s+(SAMPLE|ORIGINAL.*|DUPLICATE.*|TAX INVOICE|INVOICE|QUOTATION)$/i, "").trim(), gstin: g };
+    if (isUs(rec.custName) || (rec.custGstin && ours(rec.custGstin))) return (rec.whose = "us");
+    var A = bare9(all), on = us.some(function (u) { return (u.n && A.indexOf(u.n.slice(0, 9)) >= 0) || (u.p && bare9(u.p).length > 9 && A.indexOf(bare9(u.p).slice(-10)) >= 0); }) || (all.match(GS) || []).some(ours) || rows.some(function (t) { return isUs(t) || /\bJ\s*\.?\s*F[I1l]RE\b|\bJFA?\//i.test(t); });
+    return (rec.whose = on ? "" : "else");
+  };
   var B36 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   /* the last sign of a GST number is worked out from the others, so a wrong letter shows */
   K.gstOk = function (g) { g = String(g || "").toUpperCase(); if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]$/.test(g)) return false; var s = 0; for (var i = 0; i < 14; i++) { var v = B36.indexOf(g[i]) * (i % 2 ? 2 : 1); s += (v / 36 | 0) + v % 36; } return B36[(36 - s % 36) % 36] === g[14]; };
@@ -197,7 +215,7 @@
   /* the paper as it was uploaded */
   var held = {};
   /* the paper as it came, byte for byte: from this device when it was just added, else from Old files in Google Drive */
-  async function paper(f) {
+  async function came(f) {
     var b = held[f.id || f.name];
     try { if (!b && f.id && !Y.guest) { K.toast("Getting " + f.name); b = held[f.id] = await Y.getFile(f.id); } } catch (e) { K.toast("Could not get it now. It is in Old files in Google Drive.", true); return null; }
     if (!b) K.toast("The paper is only kept until the guest login ends");
@@ -205,7 +223,7 @@
   }
   var EXT = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
   K.seePaper = async function (f) {
-    var b = await paper(f); if (!b) return;
+    var b = await came(f); if (!b) return;
     /* only photos and PDFs open here, by what the name says. Everything else is saved, because a page or a drawing from outside could hold a program */
     var type = EXT[(/\.([a-z0-9]+)$/i.exec(f.name) || ["", ""])[1].toLowerCase()] || (/^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(b.type) ? b.type : "");
     if (!type) return K.getPaper(f);
@@ -214,7 +232,7 @@
     else window.open(u, "_blank", "noopener");
   };
   /* saves it on this device under its own name and in its own format */
-  K.getPaper = async function (f) { var b = await paper(f); if (!b) return; try { await K.dl.save({ filename: f.name, data: b }); K.toast(f.name + " saved, as it came"); } catch (e) { if (!(e && e.code === "declined")) K.toast("Could not save it. Try again.", true); } };
+  K.getPaper = async function (f) { var b = await came(f); if (!b) return; try { await K.dl.save({ filename: f.name, data: b }); K.toast(f.name + " saved, as it came"); } catch (e) { if (!(e && e.code === "declined")) K.toast("Could not save it. Try again.", true); } };
   /* the bill itself, kept with a purchase or an expense: any kind of file, unchanged. changed: tells the form that there is something to save */
   K.keepBox = function (list, changed) {
     var l = (list || []).slice(), box = h("section", { class: "keep99" });
@@ -255,24 +273,29 @@
     var list = h("ul", { class: "flist read9" }), foot = h("p", { class: "note" }, "The reading is done on this " + (K.PHONE ? "phone" : "computer") + ". Keep this window open until all are done."), stop = false;
     var sh = K.openSheet(L.length > 1 ? "Reading " + L.length + " papers" : "Reading the paper", h("div", { class: "stack" }, list, foot), { guard: false, wide: true });
     sh.onclose = function () { stop = true; };
+    function tell() { var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved."; }
     L.forEach(function (x) { x.el = h("li"); x.s = "wait"; list.append(x.el); draw(x); });
     for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : "This file could not be read. It is not saved."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
     say = null; if (L.length > 3) K.ocrStop();
-    (sh.el.querySelector("header h3, header h2, h3") || {}).textContent = K.T9.plural(L.length, "paper") + " read"; var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved.";
+    (sh.el.querySelector("header h3, header h2, h3") || {}).textContent = K.T9.plural(L.length, "paper") + " read"; tell(); L.forEach(function (x) { x.tell = tell; });
   }
   function draw(x) {
-    var r = x.id2 ? K.byId(S.invoices, x.id2) || x.rec : x.rec, T = { wait: ["Waiting", ""], go: ["Reading", "warn"], ok: ["Saved", "ok"], ask: ["Needs you", "warn"], had: ["Already here", ""], bad: ["Not read", "bad"] }[x.s], G = K.T9.plural, acts = [], ask = x.s === "ok" && r && r.ask && r.ask.length ? r.ask : null;
-    if (x.s === "ok") {
+    var r = x.id2 ? K.byId(S.invoices, x.id2) || x.rec : x.rec, T = { wait: ["Waiting", ""], go: ["Reading", "warn"], ok: ["Saved", "ok"], ask: ["Needs you", "warn"], had: ["Already here", ""], bad: ["Not read", "bad"] }[x.s], G = K.T9.plural, acts = [], ask = x.s === "ok" && !x.bought && r && r.ask && r.ask.length ? r.ask : null;
+    if (x.s === "ok" && !x.bought) {
       acts.push(btn(ask ? "Check it" : "Open", ask ? "eye" : "pencil", function () { K.over(K.invoiceSheet(K.byId(S.invoices, x.id2)), function () { draw(x); }); }, ask ? "dark small" : "small"));
       if (K.isBill(r) && K.payInfo(r).left > 0.5) acts.push(btn("It is paid", "check", async function () { if (await K.write(function () { return K.db.doc("invoices/" + x.id2).set(K.bare(K.byId(S.invoices, x.id2), { status: "Paid" })); }, "Marked as paid")) draw(x); }, "small"));
       var more = (r.items || []).filter(function (i) { return !i.sec && !i.itemId && num(i.rate) && !K.sameItem(i.desc); });
       if (more.length) acts.push(btn("Add " + G(more.length, "new item") + " to the list", "package", async function () { var ops = [], its = r.items.map(function (i) { if (more.indexOf(i) < 0) return i; var id = K.newId("items"), ls = i.desc.split("\n"); ops.push(K.itemOp(id, { name: ls[0], spec: ls.slice(1).join("\n"), kind: kindOf(i.desc), hsn: i.hsn, unit: i.unit, rate: num(i.rate), erate: i.erate, gst: num(i.gst) })); return Object.assign({}, i, { itemId: id }); }); ops.push({ path: "invoices/" + x.id2, d: K.bare(r, { items: its }) }); if (await K.write(function () { return K.db.batch(ops); }, G(more.length, "item") + " added")) draw(x); }, "small"));
     }
-    if (x.s === "ask") acts.push(btn(x.had ? "Compare and save" : "Fill in the rest", "pencil", function () { K.over(form(x), function () { draw(x); }); }, "dark small"));
+    if (x.bought) { acts = [btn("Open", "pencil", function () { K.over(K.purchaseSheet(K.byId(S.purchases, x.bought)), function () {}); }, "small")]; }
+    if (x.s === "ask" && x.from) {
+      if (x.buy) acts.push(btn("Save as a purchase", "shopping-bag", function () { K.over(buyForm(x), function () { draw(x); }); }, "dark small"));
+      acts.push(btn(x.buy ? "It is our own sale" : "It is our own", "check", async function () { x.mine = true; x.from = null; x.s = "go"; x.t = ""; draw(x); await store(x); draw(x); }, "small"));
+    } else if (x.s === "ask") acts.push(btn(x.had ? "Compare and save" : "Fill in the rest", "pencil", function () { K.over(form(x), function () { draw(x); }); }, "dark small"));
     if (x.s === "had") acts.push(btn("Open", "pencil", function () { K.over(K.invoiceSheet(x.had), function () {}); }, "small"));
     if (/ok|ask|had|bad/.test(x.s)) acts.push(btn("See the paper", "eye", function () { return K.seePaper(x.file || { name: x.n }); }, "small"));
     var why = ask ? "Please check " + K.askText(r) + "." : x.t || "";
-    K.fill(x.el, h("div", { class: "rowlab" }, ic(/\.(xlsx|csv)$/i.test(x.n) ? "file-spreadsheet" : /\.pdf$/i.test(x.n) ? "file-text" : "image"), h("span", { class: "grow" }, h("b", null, r && r.no ? K.DOCNAME[r.docType] + " " + r.no + ", " + (r.custName || "customer not found") : x.n), h("small", null, r && r.items ? [r.date ? K.fmtDate(r.date) : "", G(r.items.filter(function (i) { return !i.sec; }).length, "item"), money(K.grandOf(r))].filter(Boolean).join(" · ") : x.s === "go" ? "One moment" : "")), K.pill(x.s === "ok" && ask ? "Saved, check it" : T[0], x.s === "ok" && ask ? "warn" : T[1])), x.s === "go" ? (x.bar = h("i", { class: "prog", style: "--w:4%" })) : null, why ? h("p", { class: "note" }, why) : null, x.file && x.file.miss ? h("p", { class: "note warn" }, x.file.miss) : null, acts.length ? h("div", { class: "actions" }, acts) : null);
+    K.fill(x.el, h("div", { class: "rowlab" }, ic(/\.(xlsx|csv)$/i.test(x.n) ? "file-spreadsheet" : /\.pdf$/i.test(x.n) ? "file-text" : "image"), h("span", { class: "grow" }, h("b", null, x.bought || (x.buy && x.from && x.from.name) ? "Bill " + (r.no || "without a number") + ", " + ((x.bought && (K.byId(S.purchases, x.bought) || {}).supplier) || (x.from || {}).name || "") : r && r.no ? K.DOCNAME[r.docType] + " " + r.no + ", " + (r.custName || "customer not found") : x.n), h("small", null, r && r.items ? [r.date ? K.fmtDate(r.date) : "", G(r.items.filter(function (i) { return !i.sec; }).length, "item"), money(K.grandOf(r))].filter(Boolean).join(" · ") : x.s === "go" ? "One moment" : "")), K.pill(x.s === "ok" && ask ? "Saved, check it" : T[0], x.s === "ok" && ask ? "warn" : T[1])), x.s === "go" ? (x.bar = h("i", { class: "prog", style: "--w:4%" })) : null, why ? h("p", { class: "note" }, why) : null, x.file && x.file.miss ? h("p", { class: "note warn" }, x.file.miss) : null, acts.length ? h("div", { class: "actions" }, acts) : null); if (x.tell) x.tell();
   }
   function kindOf(d) { return /refill|service|erection|installation|testing|commission|amc|mainten/i.test(d) ? "Service" : /valve|gauge|spare|hose|nozzle/i.test(d) ? "Spare" : "Equipment"; }
   K.kindOf9 = kindOf;
@@ -282,6 +305,21 @@
     say = null; x.got = got; x.file = await keepFile(x.f, x.n, x.id);
     if (!r || !(r.items || []).length) { x.s = "bad"; x.t = got.kind === "Photo" || got.scan ? "No list of items was found on it. Take the photo from straight above, in good light, with the whole page in it." : "No list of items was found on it."; if (r && (r.no || r.custName)) { x.rec = tidy(r); x.s = "ask"; } return; }
     x.rec = tidy(r); r = x.rec;
+    var W9 = got.rec.whose, M9 = got.rec.maker || {}, sale = r.docType !== "QUOTATION";
+    if (W9 && !x.mine) {
+      x.s = "ask"; x.buy = sale; x.from = M9;
+      x.t = W9 === "us" ? (M9.name || "Somebody else") + " made this " + (sale ? "bill" : "quotation") + " out to you" + (sale ? ". It is something you bought, so it is not saved as a sale." : ", so it is not one of your own quotations.") : "Your company stands nowhere on this paper" + (M9.name ? ". It seems to come from " + M9.name : "") + ". It is not saved yet.";
+      return;
+    }
+    await store(x);
+  }
+  /* a bill of a supplier: the purchase form, filled in, with the paper in it */
+  function buyForm(x) {
+    var r = x.rec, m = x.from || {}, f = clean9(x.file);
+    return K.purchaseSheet({ no: r.no, date: r.date || K.iso(K.today()), supplier: m.name || "", gstin: m.gstin || "", phone: "", gstMode: "Auto", items: r.items.filter(function (i) { return !i.sec; }).map(function (i) { return { desc: i.desc, hsn: i.hsn, unit: i.unit, qty: i.qty, rate: num(i.rate) + num(i.erate), gst: num(i.gst) }; }), files: f.id ? [f] : [] }, { copy: true, read: true, saved: function (id) { x.bought = id; x.s = "ok"; x.t = "Saved with your purchases."; } });
+  }
+  async function store(x) {
+    var got = x.got, r = x.rec;
     x.had = r.no ? S.invoices.filter(function (i) { return (i.docType || "TAX INVOICE") === r.docType && same(i.no, r.no); })[0] : null;
     if (x.had) {
       if (Math.abs(K.grandOf(x.had) - K.grandOf(r)) < 1.5) { x.s = "had"; x.t = "This paper is in the app already, with the same total. Nothing was changed."; if (!x.had.file && x.file.id) await K.db.doc("invoices/" + x.had.id).set(K.bare(x.had, { file: clean9(x.file) })); return; }
