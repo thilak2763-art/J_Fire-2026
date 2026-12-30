@@ -196,18 +196,39 @@
   };
   /* the paper as it was uploaded */
   var held = {};
-  K.seePaper = async function (f) {
+  /* the paper as it came, byte for byte: from this device when it was just added, else from Old files in Google Drive */
+  async function paper(f) {
     var b = held[f.id || f.name];
-    try { if (!b && f.id && !Y.guest) { K.toast("Opening " + f.name); b = await Y.getFile(f.id); } } catch (e) { K.toast("Could not open it now. It is in Old files in Google Drive.", true); return; }
-    if (!b) { K.toast("The paper is only kept until the guest login ends"); return; }
-    var type = b.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "image/jpeg"), u = URL.createObjectURL(b.type ? b : new Blob([b], { type: type }));
-    if (/^image\//.test(type)) K.openSheet(f.name, h("div", { class: "readpic" }, h("img", { src: u, alt: f.name })), { guard: false, wide: true });
+    try { if (!b && f.id && !Y.guest) { K.toast("Getting " + f.name); b = held[f.id] = await Y.getFile(f.id); } } catch (e) { K.toast("Could not get it now. It is in Old files in Google Drive.", true); return null; }
+    if (!b) K.toast("The paper is only kept until the guest login ends");
+    return b || null;
+  }
+  var EXT = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+  K.seePaper = async function (f) {
+    var b = await paper(f); if (!b) return;
+    /* only photos and PDFs open here, by what the name says. Everything else is saved, because a page or a drawing from outside could hold a program */
+    var type = EXT[(/\.([a-z0-9]+)$/i.exec(f.name) || ["", ""])[1].toLowerCase()] || (/^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(b.type) ? b.type : "");
+    if (!type) return K.getPaper(f);
+    var u = URL.createObjectURL(new Blob([b], { type: type }));
+    if (/^image\//.test(type)) K.openSheet(f.name, h("div", { class: "readpic" }, h("img", { src: u, alt: f.name })), { guard: false, wide: true, foot: [btn("Download", "download", function () { return K.getPaper(f); }, "primary grow")] });
     else window.open(u, "_blank", "noopener");
+  };
+  /* saves it on this device under its own name and in its own format */
+  K.getPaper = async function (f) { var b = await paper(f); if (!b) return; try { await K.dl.save({ filename: f.name, data: b }); K.toast(f.name + " saved, as it came"); } catch (e) { if (!(e && e.code === "declined")) K.toast("Could not save it. Try again.", true); } };
+  /* the bill itself, kept with a purchase or an expense: any kind of file, unchanged. changed: tells the form that there is something to save */
+  K.keepBox = function (list, changed) {
+    var l = (list || []).slice(), box = h("section", { class: "keep99" });
+    function draw() {
+      K.fill(box, h("div", { class: "boxhd" }, h("h4", null, "The bill itself"), btn("Keep the bill", "upload", function () { choose("", "Choose the bill", add); }, "small")),
+        l.length ? h("ul", { class: "flist" }, l.map(function (f, i) { return h("li", null, h("div", { class: "rowlab" }, ic("file"), h("span", { class: "grow" }, h("b", null, f.name)), K.iconBtn("eye", "See " + f.name, function () { K.seePaper(f); }), K.iconBtn("download", "Download " + f.name, function () { K.getPaper(f); }), K.iconBtn("x", "Take " + f.name + " off this record", function () { l.splice(i, 1); changed(); draw(); }))); })) : h("p", { class: "note" }, "PDF, photo, Excel, Word or any other file. It is kept in Old files as it is."));
+    }
+    async function add(files) { for (var i = 0; i < files.length; i++) { K.toast("Keeping " + files[i].name); var f = await keepFile(files[i], files[i].name); if (f.miss) K.toast(f.miss, true); else { l.push(f.id ? { id: f.id, name: f.name } : { name: f.name }); changed(); K.toast(f.name + " is kept"); } } draw(); }
+    draw(); return { el: box, list: function () { return l; } };
   };
 
   /* ---------- 5. UPLOAD ---------- */
   function choose(accept, label, then) {
-    var p = h("input", { type: "file", multiple: true, class: "hide", accept: accept, "aria-label": label });
+    var p = h("input", { type: "file", multiple: true, class: "hide", accept: accept || null, "aria-label": label });
     p.addEventListener("change", function () { var l = [].slice.call(p.files); p.remove(); if (l.length) then(l); }); document.body.append(p); p.click();
   }
   var TYPES = ".pdf,.xlsx,image/*,application/pdf";

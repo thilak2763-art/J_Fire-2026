@@ -412,3 +412,5 @@ body[data-at^="in-"] .dbar.sample, body[data-at^="create"] .dbar.sample { displa
 #splash { background: #000; } #splash img { width: min(62vw, 330px); height: auto; margin: 0; padding: 0; border-radius: 0; background: none; animation: beat9 1.6s ease-in-out infinite; } #splash > b, #splash > i { display: none; } #splash p { color: #9a9a9a; } #splash p strong { color: #fff; }
 @keyframes beat9 { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
 .bgart { background: var(--back) !important; }
+
+.keep99 { display: grid; gap: 8px; padding: 13px 14px; border-radius: 20px; background: var(--soft2); } .keep99 .boxhd { margin: 0; } .keep99 .flist { background: none; } .keep99 .rowlab b { overflow-wrap: anywhere; } .keep99 .btn { background: var(--card); }

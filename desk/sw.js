@@ -7,12 +7,19 @@
   It keeps only the app itself. Your records are not in here.
 */
 
-/* A new name for every version. The copies of older versions are removed. */
-var KEEP = "jfdesk-9";
+/* The number that stands behind every file name in index.html (?v=...). Change it there and here together, for every version.
+   All files of one number belong together: they are kept when the helper is set up, and used at once from then on. So the app starts without waiting for the internet,
+   and never mixes files of two versions. The copies of older versions are removed. */
+var V = "900", KEEP = "jfdesk-9-" + V;
 
 /* What is kept */
 var FILES = [
   "index.html",
+  "desk-first.js",
+  "desk-sync.js",
+  "desk-splash.js",
+  "desk-app.js",
+  "desk-base.css",
   "look9.css",
   "desk-tools.js",
   "desk-papers.js",
@@ -41,20 +48,21 @@ var FILES = [
 ];
 
 /* These never change, so the kept copy is used at once. The files in pdfjs and ocr read old PDFs and photos. They are kept after they were needed once. */
-var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs|ocr\/[a-z.-]+)$/;
+var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs|ocr\/[a-z.-]+|guide\/[a-z0-9-]+\.webp)$/;
 
 /* How long to wait for a slow internet before the kept copy opens the app */
-var PATIENCE = 3000;
+var PATIENCE = 1500;
 
 self.addEventListener("install", function (e) {
   e.waitUntil(
     caches.open(KEEP).then(function (box) {
       return Promise.all(
         FILES.map(function (f) {
-          return box.add(new Request(f, { cache: "reload" })).catch(function () {});
+          return fetch(new Request(f, { cache: "reload" })).then(function (a) { if (!a.ok) throw new Error(f); return box.put(f, a); });
         })
       );
     }).then(function () {
+      /* all files are here. If one had failed, the helper would not start, and the version before stays */
       return self.skipWaiting();
     })
   );
@@ -86,7 +94,7 @@ function kept(request) {
 /* From the internet. A good answer also replaces the kept copy. */
 function online(request) {
   return fetch(request).then(function (answer) {
-    if (answer.status === 200) {
+    if (answer.status === 200 && request.mode !== "navigate" && !new URL(request.url).searchParams.has("v")) {
       var copy = answer.clone();
       caches.open(KEEP).then(function (box) { return box.put(plain(request), copy); }).catch(function () {});
     }
@@ -94,7 +102,7 @@ function online(request) {
   });
 }
 
-/* The newest file wins. The kept copy helps when the internet is slow, broken or missing. */
+/* The page itself: the newest wins. The kept copy helps when the internet is slow, broken or missing. */
 function newest(request) {
   var net = online(request).then(function (answer) {
     return answer.status < 500 ? answer : kept(request).then(function (copy) { return copy || answer; });
@@ -116,7 +124,7 @@ self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
   /* Google Drive and everything else outside this website goes straight through */
   if (e.request.method !== "GET" || url.origin !== location.origin || e.request.headers.has("range")) return;
-  if (SAME.test(url.pathname)) {
+  if (SAME.test(url.pathname) || url.searchParams.get("v") === V) {
     e.respondWith(kept(e.request).then(function (copy) { return copy || online(e.request); }));
     return;
   }
