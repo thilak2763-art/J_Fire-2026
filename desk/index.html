@@ -12176,7 +12176,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             h("div", { class: "ringmid" }, h("b", null, all ? all.pct + "%" : "0%"), h("span", null, "overall"))
           )
         ),
-        btn("Download report", "download", reportSheet, "line wide")
+        btn("Share the report", "share", reportSheet, "line wide")
       );
       /* months list */
       var lm = [];
@@ -12965,7 +12965,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             olderSheet();
           }),
           btn("Import a list", "upload", importPayments),
-          btn("Report", "download", reportSheet)
+          btn("Report", "share", reportSheet)
         ),
         op.length
           ? h(
@@ -19857,7 +19857,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             { class: "bar" },
             q,
             look,
-            iconBtn("download", "Download a list", function () {
+            iconBtn("share", "Share a list", function () {
               takeOut(
                 { Quotations: "quotations", "Credit notes": "creditnotes", Challans: "challans" }[V.billFilter] ||
                   "invoices"
@@ -33029,7 +33029,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               q,
               yr,
               look,
-              iconBtn("download", "Download a list", function () {
+              iconBtn("share", "Share a list", function () {
                 takeOut("all");
               })
             ),
@@ -36310,7 +36310,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     rupeeWords: rupeeWords,
     sameItem: sameItem,
     saveBtn: saveBtn,
-    saveXlsx: saveXlsx,
     searchSheet: searchSheet,
     secHead: secHead,
     seg: seg,

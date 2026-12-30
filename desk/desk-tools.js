@@ -660,7 +660,7 @@
       })) : h("div", { class: "empty" }, all.length ? "Nothing matches." : t.noNew ? "Nothing here yet." : "Nothing here yet. Tap New " + t.one.toLowerCase() + " to add the first one."), p.bar);
     }
     function draw() {
-      K.fill(top, K.bar(t.noNew ? null : btn("New " + t.one.toLowerCase(), "plus", function () { T.form(t.id); }, "primary"), (t.heads || []).map(function (x) { return btn(x[0], x[1], x[2], t.noNew ? "primary" : ""); }), W(t.id).length ? K.iconBtn("download", "Download this list", function () { T.download(t); }) : null), t.top ? t.top() : null);
+      K.fill(top, K.bar(t.noNew ? null : btn("New " + t.one.toLowerCase(), "plus", function () { T.form(t.id); }, "primary"), (t.heads || []).map(function (x) { return btn(x[0], x[1], x[2], t.noNew ? "primary" : ""); }), W(t.id).length ? K.iconBtn("share", "Share this list", function () { T.download(t); }) : null), t.top ? t.top() : null);
       rows();
     }
     root.append(top, q, chips, list);
@@ -677,7 +677,18 @@
     g.freeze = 1;
     return g;
   };
-  T.download = function (t) { return K.saveXlsx([T.sheet(t)], t.name); };
+  T.download = function (t) {
+    function pdf() {
+      var c = K.newPdf(), A = W(t.id), am = A.some(function (r) { return T.amount(t, r) != null; });
+      K.letterhead(c, K.biz(), t.name.toUpperCase(), "AS ON " + K.dmy(K.iso(K.today())));
+      K.table(c, [{ w: 24 }, { w: am ? 82 : 116 }, { w: 39.6 }].concat(am ? [{ w: 34, a: "r" }] : []), ["Number", t.one, "Step"].concat(am ? ["Amount (Rs.)"] : []), A.map(function (r) {
+        var a = T.amount(t, r);
+        return [r.no || "", T.title(t, r) + "\n" + (T.sub(t, r) || ""), T.stage(t, r) || ""].concat(am ? [a == null ? "" : K.m2(a)] : []);
+      }), {});
+      K.footers(c, "Made from J Fire Desk on " + K.dmy(K.iso(K.today())) + "."); return c;
+    }
+    K.shareSheet9({ title: t.name, name: t.name + " " + K.dmy(K.iso(K.today())), dir: "Reports", pdf: pdf, xls: function () { return [T.sheet(t)]; } });
+  };
   /* one sheet for each new tool that has records, for the Excel file with everything */
   T.sheets = function () { return T.list.filter(function (t) { return t.f && W(t.id).length; }).map(T.sheet); };
 
