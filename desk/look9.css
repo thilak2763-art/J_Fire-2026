@@ -489,7 +489,11 @@ th { color: var(--muted); }
 .i5.i6 > :last-child { grid-column: auto; }
 .irow.secrow textarea.hd { width: 100%; min-height: 46px; resize: none; background: rgba(255,255,255,.12); border-color: transparent; color: #fff; font-weight: 700; overflow: hidden; }
 .irow.secrow textarea.hd::placeholder { color: #cfcfcf; }
-@media (max-width: 400px) { .tacts { gap: 6px; } }
+@media (max-width: 411px) { .tacts { gap: 4px; } .btn.create { padding: 0 12px 0 9px; } }
+@media (max-width: 379px) { .btn.create { padding: 0 10px; } }
+@media (max-width: 349px) { .topbar .ib, .on9, .acct, .btn.create { width: 34px; min-width: 34px; min-height: 34px; height: 34px; padding: 0; justify-content: center; } .mode { width: 44px; } .mode[aria-checked="true"] span { left: 18px; } .corner9, #menuBtn { width: 38px; height: 38px; } .topbar, .topbar.under { column-gap: 4px; } }
+/* on a phone the lists of Home stand in the order in which they are needed */
+@media (max-width: 759px) { .board9 > div { display: contents; } .board9 .o1 { order: 1; } .board9 .o2 { order: 2; } .board9 .o3 { order: 3; } .board9 .o4 { order: 4; } .board9 .o5 { order: 5; } }
 /* the list of papers that were read */
 .read9 > li { display: grid; gap: 10px; padding-bottom: 14px; }
 .read9 .note { margin: 0; }

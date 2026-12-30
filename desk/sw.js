@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 8, 29 December 2026
+  Version 9, 30 December 2026
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -8,11 +8,19 @@
 */
 
 /* A new name for every version. The copies of older versions are removed. */
-var KEEP = "jfdesk-8";
+var KEEP = "jfdesk-9";
 
 /* What is kept */
 var FILES = [
   "index.html",
+  "look9.css",
+  "desk-tools.js",
+  "desk-papers.js",
+  "desk-pages.js",
+  "desk-people.js",
+  "desk-sample.js",
+  "desk-read.js",
+  "desk-shell.js",
   "config.js",
   "jspdf.umd.min.js",
   "inter.woff2",
@@ -23,8 +31,8 @@ var FILES = [
   "apple-touch-icon-v8.png"
 ];
 
-/* These never change, so the kept copy is used at once. The files in pdfjs read old PDFs. They are kept after they were needed once. */
-var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs)$/;
+/* These never change, so the kept copy is used at once. The files in pdfjs and ocr read old PDFs and photos. They are kept after they were needed once. */
+var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs|ocr\/[a-z.-]+)$/;
 
 /* How long to wait for a slow internet before the kept copy opens the app */
 var PATIENCE = 3000;

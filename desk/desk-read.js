@@ -237,7 +237,7 @@
     L.forEach(function (x) { x.el = h("li"); x.s = "wait"; list.append(x.el); draw(x); });
     for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : "This file could not be read. It is not saved."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
     say = null; if (L.length > 3) K.ocrStop();
-    sh.el.querySelector("h2").textContent = K.T9.plural(L.length, "paper") + " read"; var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved.";
+    (sh.el.querySelector("header h3, header h2, h3") || {}).textContent = K.T9.plural(L.length, "paper") + " read"; var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved.";
   }
   function draw(x) {
     var r = x.id2 ? K.byId(S.invoices, x.id2) || x.rec : x.rec, T = { wait: ["Waiting", ""], go: ["Reading", "warn"], ok: ["Saved", "ok"], ask: ["Needs you", "warn"], had: ["Already here", ""], bad: ["Not read", "bad"] }[x.s], G = K.T9.plural, acts = [], ask = x.s === "ok" && r && r.ask && r.ask.length ? r.ask : null;

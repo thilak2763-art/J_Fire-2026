@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   J FIRE DESK
-  Version 8, 29 December 2026
+  Version 9, 30 December 2026
   Created by Trexark, www.trexark.com
 
   WHERE TO CHANGE THINGS
@@ -83,7 +83,7 @@
 
 <script>
 /* The version that shows on the login page and at the bottom of the Settings page */
-window.JF_VERSION = "version 8, 29 December 2026";
+window.JF_VERSION = "version 9, 30 December 2026";
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. JF_LOGO: the whole logo on black, for the login page and every PDF and Excel file. JF_MARK: the shield alone, for small places. */
@@ -14374,7 +14374,11 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           placeholder: "0"
         }),
         date: inp("sp-date", "date", x ? x.date : iso(today()), { max: iso(today()) }),
-        mode: sel(MODES, x ? x.mode : "Bank transfer", "sp-mode"),
+        mode: sel(
+          MODES.concat("TDS cut", x && MODES.concat("TDS cut").indexOf(x.mode) < 0 ? [x.mode] : []),
+          x ? x.mode : "Bank transfer",
+          "sp-mode"
+        ),
         note: inp("sp-note", "text", x ? x.note : "", { placeholder: "Optional, for example cheque number" })
       };
     var full = h("input", { type: "checkbox", id: "sp-full" }),
@@ -30839,7 +30843,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       keys.map(function (k) {
         return listSheetX(k, from, to);
       })
-    );
+    ).concat(K.T9.sheets());
   }
 
   /* the same lists as a PDF */
@@ -36365,7 +36369,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 <script type="text/plain" id="mailcode">
 /*
   J FIRE DESK, MAILS
-  Version 8, 29 December 2026
+  Version 9, 30 December 2026
   Created by Trexark, www.trexark.com
 
   WHAT IT DOES
