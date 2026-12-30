@@ -20,6 +20,8 @@ var FILES = [
   "desk-people.js",
   "desk-sample.js",
   "desk-read.js",
+  "desk-view.js",
+  "desk-folders.js",
   "desk-shell.js",
   "config.js",
   "jspdf.umd.min.js",

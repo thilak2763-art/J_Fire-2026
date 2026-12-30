@@ -465,7 +465,7 @@
     { id: "mail", name: "Mail", one: "Mail", icon: "mail", hint: "Send mails with your papers attached", view: "mail", add: function () { K.mailSheet(); } },
     { id: "letters", name: "Letters", one: "Letter", icon: "scroll-text", hint: "Any letter on your own letterhead", view: "letters", add: function () { K.letterSheet(null); } },
     { id: "mou", name: "Agreements (MOU)", one: "MOU", icon: "handshake", hint: "Partner papers with their terms", view: "mou", add: function () { K.mouSheet(null); } },
-    { id: "files", name: "Files", one: "File", icon: "folder-open", hint: "Every paper in Google Drive, old files too", view: "files" },
+    { id: "files", name: "Files", one: "File", icon: "folder-open", hint: "Folders with every paper, and your old files", view: "files" },
     { id: "approvals", name: "Approvals", one: "Request", icon: "stamp", hint: "Everything that waits for a yes",
       f: [["name", "What needs a yes", "text", { need: 1 }], ["person", "Asked by", "person"], ["amount", "Amount", "money"], ["note", "Why", "area"], DATE], stages: ["Waiting", "Approved", "Refused"], title: function (r) { return r.name; }, sub: function (r) { return r.person ? "asked by " + person(r.person) : ""; },
       top: function () { return T.waitBox(); }, n: function () { return T.waiting().length; } },
@@ -576,9 +576,10 @@
         get1.push(function (r) { r.rows = rows.filter(function (y) { return y.acc && (num(y.dr) || num(y.cr)); }).map(function (y) { return { acc: y.acc, dr: num(y.dr), cr: num(y.cr) }; }); return r.rows.length < 2 ? ["Fill in at least two lines"] : null; });
       }
     });
-    async function save() {
+    async function save(look) {
       var r = Object.assign({}, d), bad = null;
       delete r.known;
+      if (look) { get1.forEach(function (f) { f(r); }); if (t.ready) t.ready(r); return r; }
       get1.some(function (f) { bad = f(r); return bad; });
       if (bad) { toast(bad[0], true); if (bad[1] && bad[1].focus) bad[1].focus(); return null; }
       if (t.ready) t.ready(r);
@@ -637,7 +638,7 @@
       foot.push(K.delBtn(async function () { var ok = await K.write(function () { return K.db.batch([{ path: "work/" + id, x: true }].concat(t.undo ? t.undo(now()) : [])); }, t.one + " deleted"); if (ok) K.closeSheet(); }, "Delete"));
     }
     function y0() { return r; }
-    s = K.openSheet((t.one + " " + (r.no || "")).trim() + (r.no ? "" : ": " + T.title(t, r)), h("div", { class: "stack" }, r.no ? h("h2", null, T.title(t, r)) : null, box), { guard: false, wide: !!(r.lines || r.parts), foot: foot, rec: r.id ? "work/" + r.id : null });
+    s = K.openSheet((t.one + " " + (r.no || "")).trim() + (r.no ? "" : ": " + T.title(t, r)), h("div", { class: "stack" }, r.no ? h("h2", null, T.title(t, r)) : null, box), { guard: false, wide: !!(r.lines || r.parts), foot: foot, rec: r.id ? "work/" + r.id : null, view: t.doc ? function () { return K.paperOut("work", now()); } : null });
     return s;
   };
 
@@ -655,7 +656,7 @@
       K.fill(list, r.length ? h("div", { class: "cards" }, p.rows.map(function (x) {
         var am = T.amount(t, x), acts = t.acts ? t.acts(x) : [];
         return h("div", { class: "box rec9" }, h("button", { type: "button", onclick: function () { T.open(x); } }, h("b", null, T.title(t, x)), am != null ? h("b", { class: "num" }, money(am)) : h("span"), h("small", null, T.sub(t, x)), T.pill(T.stage(t, x)) || h("span")),
-          acts.length || t.doc ? h("div", { class: "actions" }, acts.slice(0, 1).map(function (a) { return btn(a[1], a[2], function () { return t.run[a[0]](x, t); }, "dark small"); }), t.doc ? btn("Share", "share", function () { K.shareSheet("work", x); }, "small") : null) : null,
+          acts.length || t.doc ? h("div", { class: "actions" }, acts.slice(0, 1).map(function (a) { return btn(a[1], a[2], function () { return t.run[a[0]](x, t); }, "dark small"); }), t.doc ? K.sendBtns("work", x) : null) : null,
           x.id ? K.byLine("work/" + x.id) : null);
       })) : h("div", { class: "empty" }, all.length ? "Nothing matches." : t.noNew ? "Nothing here yet." : "Nothing here yet. Tap New " + t.one.toLowerCase() + " to add the first one."), p.bar);
     }

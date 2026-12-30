@@ -53,4 +53,46 @@
     window.JF_GUEST_ON = [{ e: R, p: "visits", t: Date.now() - 40000, on: true }, { e: M, p: "receipts", t: Date.now() - 65000, on: true }, { e: Kt, p: "quotes", t: Date.now() - 95 * 6e4, on: false }];
     return ops;
   };
+
+  /* sample old files. They are made when somebody opens them, from sample papers with made-up names. */
+  var F9 = null, XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  function old9(type, no, date, who, title, lines) {
+    var r = { docType: type, no: no, date: date, custName: who, custAddress: "Sample Street, Coimbatore", layout: "simple", heading: title, items: lines.map(function (l) { return l.length === 1 ? { sec: true, desc: l[0] } : { desc: l[0], qty: l[1], unit: l[2], rate: l[3], gst: 18 }; }) };
+    return function () { return K.pdfInvoice(r).d.output("blob"); };
+  }
+  function photo9(sky, wall, word) {
+    return function () {
+      var c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 1280; c.height = 960;
+      g.fillStyle = sky; g.fillRect(0, 0, 1280, 960); g.fillStyle = wall; g.fillRect(0, 210, 1280, 560); g.fillStyle = "#8b8f95"; g.fillRect(0, 770, 1280, 190);
+      g.fillStyle = "#c4161c"; [220, 620, 1010].forEach(function (x) { g.beginPath(); g.roundRect(x, 400, 110, 300, 46); g.fill(); g.fillRect(x + 38, 350, 34, 60); });
+      g.fillStyle = "#1c1d20"; [220, 620, 1010].forEach(function (x) { g.fillRect(x + 18, 336, 74, 20); g.fillRect(x + 104, 360, 12, 150); });
+      g.fillStyle = "#fff"; [220, 620, 1010].forEach(function (x) { g.fillRect(x + 14, 520, 82, 84); });
+      g.fillStyle = "#c4161c"; g.fillRect(0, 250, 1280, 26); g.fillStyle = "#fff"; g.font = "700 46px Arial"; g.fillText(word, 40, 920);
+      return new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.85); });
+    };
+  }
+  K.guestFiles9 = function (folder) {
+    if (!F9) {
+      var d = function (n) { return new Date(Date.now() - n * 864e5).toISOString(); }, day = function (n) { return K.iso(new Date(Date.now() - n * 864e5)); }, dir = "application/vnd.google-apps.folder", pdf = "application/pdf";
+      F9 = [
+        { id: "of1", name: "Sample bills 2024-25", mimeType: dir, modifiedTime: d(300) }, { id: "of2", name: "Sample site photos", mimeType: dir, modifiedTime: d(120) },
+        { id: "o1", name: "Sample old quotation.pdf", mimeType: pdf, size: 184320, modifiedTime: d(210), blob: old9("QUOTATION", "SQ/118", day(210), "Sample Textile Mills", "Fire hydrant system", [["Pump room"], ["Fire hydrant pump, 45 m head", 1, "No.", 48500], ["Butterfly valve, 100 mm", 4, "Nos", 2150], ["Ground floor"], ["Hose reel drum, 30 m", 3, "Nos", 4600]]) },
+        { id: "o2", name: "Sample price list.xlsx", mimeType: XL, size: 9200, modifiedTime: d(260), blob: function () { var g = K.xgrid("Prices", [40, 12, 14]); ["Item", "Unit", "Price"].forEach(function (x, i) { g.put(1, i, x, "red"); }); [["ABC extinguisher 6 kg", "Nos", 1450], ["CO2 extinguisher 4.5 kg", "Nos", 4100], ["Hose box, single door", "Nos", 1850], ["Smoke detector", "Nos", 880]].forEach(function (r, n) { r.forEach(function (x, i) { g.put(n + 2, i, x, typeof x === "number" ? "n" : "t"); }); }); return K.xlsx([g]); } },
+        { id: "o3", name: "Sample site photo.jpg", mimeType: "image/jpeg", size: 241172, modifiedTime: d(330), blob: photo9("#cfe0ee", "#ece4d6", "Sample photo") },
+        { id: "o4", name: "Sample visit notes.txt", mimeType: "text/plain", size: 210, modifiedTime: d(95), blob: function () { return new Blob(["Sample visit notes\n\nGround floor: two extinguishers need a refill.\nPump room: pressure is right, 7 kg.\nNext visit: after three months."], { type: "text/plain" }); } },
+        { id: "o5", in: "of1", name: "Sample bill 031.pdf", mimeType: pdf, size: 171200, modifiedTime: d(420), blob: old9("TAX INVOICE", "SB/31", day(420), "Trial Foods", "Refilling", [["Refilling"], ["ABC powder refill, 6 kg", 12, "Nos", 420]]) },
+        { id: "o6", in: "of1", name: "Sample bill 032.pdf", mimeType: pdf, size: 172500, modifiedTime: d(405), blob: old9("TAX INVOICE", "SB/32", day(405), "Demo Mall", "Fire alarm system", [["First floor"], ["Smoke detector with base", 24, "Nos", 900], ["Hooter", 4, "Nos", 1150]]) },
+        { id: "o7", in: "of1", name: "Sample bill 033.pdf", mimeType: pdf, size: 169800, modifiedTime: d(380), blob: old9("TAX INVOICE", "SB/33", day(380), "Example Matric School", "Extinguishers", [["Ground floor"], ["ABC extinguisher, 6 kg", 8, "Nos", 1500]]) },
+        { id: "o8", in: "of2", name: "Sample pump room.jpg", mimeType: "image/jpeg", size: 238000, modifiedTime: d(121), blob: photo9("#dfe5ea", "#cdd5dd", "Pump room, sample") },
+        { id: "o9", in: "of2", name: "Sample corridor.jpg", mimeType: "image/jpeg", size: 236500, modifiedTime: d(120), blob: photo9("#e9ecee", "#f3efe7", "Corridor, sample") }
+      ];
+      F9.forEach(function (f) { f.owners = [{ displayName: "Sample Meena" }]; });
+    }
+    return F9.filter(function (f) { return (f.in || "") === (folder || ""); });
+  };
+  /* the guest can try it with files of their own. They stay in the memory of this page only. */
+  K.guestAdd9 = function (files, folder) {
+    K.guestFiles9();
+    files.forEach(function (f, n) { F9.push({ id: "g" + Date.now() + n, in: folder || "", name: f.name, mimeType: f.type, size: f.size, modifiedTime: new Date(f.lastModified || Date.now()).toISOString(), blob: f, owners: [{ displayName: "Guest" }] }); });
+  };
 });

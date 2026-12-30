@@ -2870,6 +2870,10 @@ window.JF_SEED = {
     getFile: async function (id) {
       return (await api(API + "/" + id + "?alt=media", {}, 6e5)).blob();
     },
+    /* a Google Doc, Sheet or Slides file as a PDF, to look at it */
+    getPdf: async function (id) {
+      return (await api(API + "/" + id + "/export?mimeType=application/pdf", {}, 6e5)).blob();
+    },
     explain: explain,
     mails: function () {
       return Object.assign({}, mailNote);
@@ -6455,6 +6459,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 <script src="desk-people.js"></script>
 <script src="desk-sample.js"></script>
 <script src="desk-read.js"></script>
+<script src="desk-view.js"></script>
+<script src="desk-folders.js"></script>
 <script src="desk-shell.js"></script>
 
 <script>
@@ -10757,11 +10763,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           if (!e.target.closest || !e.target.closest("[data-free]")) s.dirty = true;
         });
       });
+    var seen = K.viewOf ? K.viewOf(s, o, title) : null;
     s.panel.replaceChildren(
       h(
         "header",
         null,
         h("h3", null, title),
+        seen ? K.viewBtn(seen, "small top9") : null,
         h(
           "button",
           {
@@ -10776,7 +10784,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         )
       ),
       s.body,
-      o.foot ? h("footer", null, o.foot) : ""
+      o.foot ? h("footer", null, seen && !s.panel.look9 && !K.hasView(o.foot) ? K.viewBtn(seen) : null, o.foot) : ""
     );
     if (!o.cls) swipeClose(s);
     document.documentElement.classList.add("lock");
@@ -20771,31 +20779,31 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       };
     }
     var armed = "";
-    async function save() {
+    async function save(look) {
       var s = snap();
-      if (!s.no) {
+      if (!look && (!s.no)) {
         toast("Add the document number", true);
         return null;
       }
-      if (!s.custName) {
+      if (!look && (!s.custName)) {
         toast("Add the customer name", true);
         f.name.focus();
         return null;
       }
-      if (
+      if (!look && (
         !s.items.some(function (i) {
           return !i.sec;
         })
-      ) {
+      )) {
         toast("Add at least one item", true);
         return null;
       }
-      if (must && !s.heading) {
+      if (!look && (must && !s.heading)) {
         toast("Add the title of the work, such as Automatic fire hydrant system", true);
         f.heading.focus();
         return null;
       }
-      if (must) {
+      if (!look && (must)) {
         var hole = items.some(function (i, n) {
           return (
             (i.sec && !(i.desc || "").trim() && items[n + 1] && !items[n + 1].sec && ((items[n + 1].desc || "").trim() || num(items[n + 1].rate))) ||
@@ -20808,14 +20816,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         }
       }
       /* somebody else may have used this number a moment ago: look in Google Drive first, two seconds at the most */
-      if (isNew && window.JF_SYNC.state().drive && !window.JF_SYNC.guest)
+      if (!look && (isNew && window.JF_SYNC.state().drive && !window.JF_SYNC.guest))
         await Promise.race([
           window.JF_SYNC.syncNow(),
           new Promise(function (ok) {
             setTimeout(ok, 2000);
           })
         ]);
-      if (sameNo(s.docType, s.no, isNew ? null : inv0.id)) {
+      if (!look && (sameNo(s.docType, s.no, isNew ? null : inv0.id))) {
         var nx = nextFor(s.docType);
         toast(s.no + " is already used. Changed to " + nx + ", check it and save again.", true);
         f.no.value = nx;
@@ -20825,7 +20833,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       var gap = s.items.filter(function (i) {
         return !i.sec && ((!i.rate && !i.erate) || !i.qty);
       }).length;
-      if (gap && armed !== String(gap)) {
+      if (!look && (gap && armed !== String(gap))) {
         armed = String(gap);
         toast(
           gap +
@@ -20836,7 +20844,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         return null;
       }
       var got = isNew && !isQ() ? r2(num(f.got.value)) : 0;
-      if (got > 0 && (!f.gotDate.value || f.gotDate.value > iso(today()))) {
+      if (!look && (got > 0 && (!f.gotDate.value || f.gotDate.value > iso(today())))) {
         toast("Check the date the payment came in", true);
         return null;
       }
@@ -20851,6 +20859,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         rec.quoteOnPdf = showQ.checked;
       }
       if (isNew && d.file) rec.file = d.file;
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       var ops = [{ path: "invoices/" + id, d: rec }],
         was = isNew ? null : byId(S.invoices, id) || inv0,
         oldVer = "";
@@ -22000,19 +22009,19 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             )
       );
     }
-    async function save() {
+    async function save(look) {
       var no = f.no.value.trim(),
         n = digits();
-      if (!no) {
+      if (!look && (!no)) {
         toast("Add the challan number", true);
         return null;
       }
-      if (n && n.length !== 12) {
+      if (!look && (n && n.length !== 12)) {
         toast("The official e-way bill number has 12 digits. This one has " + n.length + ".", true);
         f.ewb.focus();
         return null;
       }
-      if (sameNo("E-WAY CHALLAN", no, isNew ? null : e0.id)) {
+      if (!look && (sameNo("E-WAY CHALLAN", no, isNew ? null : e0.id))) {
         var nx = nextFor("E-WAY CHALLAN");
         toast(no + " is already used. Changed to " + nx + ", check it and save again.", true);
         f.no.value = nx;
@@ -22048,6 +22057,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           esign: tick.get().esign,
           seal: tick.get().seal
         });
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       delete rec.id;
       if (
         !(await write(
@@ -22496,29 +22506,29 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       sum();
     });
     f.date.addEventListener("input", sum);
-    async function save() {
+    async function save(look) {
       var lines = cleanLines(items),
         no = f.no.value.trim(),
         k = calcInv(cur(), b);
-      if (!no) {
+      if (!look && (!no)) {
         toast("Add the credit note number", true);
         return null;
       }
-      if (!lines.length || k.grand <= 0) {
+      if (!look && (!lines.length || k.grand <= 0)) {
         toast("Add what is credited, with quantity and price", true);
         return null;
       }
-      if (sameNo("CREDIT NOTE", no, isNew ? null : c0.id)) {
+      if (!look && (sameNo("CREDIT NOTE", no, isNew ? null : c0.id))) {
         var nx = nextFor("CREDIT NOTE");
         toast(no + " is already used. Changed to " + nx + ", check it and save again.", true);
         f.no.value = nx;
         return null;
       }
-      if (!f.date.value || f.date.value > iso(today()) || (I && I.date && f.date.value < I.date)) {
+      if (!look && (!f.date.value || f.date.value > iso(today()) || (I && I.date && f.date.value < I.date))) {
         toast("The date must be between the invoice date and today", true);
         return null;
       }
-      if (I && k.grand > most + 0.5) {
+      if (!look && (I && k.grand > most + 0.5)) {
         toast("More than the invoice. At most " + money(most) + " can be credited.", true);
         return null;
       }
@@ -22544,6 +22554,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           seal: tick.get().seal,
           items: lines
         });
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       var ok = await write(
         function () {
           return db.collection("creditnotes").doc(id).set(rec);
@@ -22961,7 +22972,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     });
     f.kind.addEventListener("change", lay);
     f.gstin.addEventListener("input", sum);
-    async function save() {
+    async function save(look) {
       var show = priced.checked,
         lines = cleanLines(
           items.filter(function (i) {
@@ -22969,25 +22980,25 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           })
         ),
         no = f.no.value.trim();
-      if (!no) {
+      if (!look && (!no)) {
         toast("Add the challan number", true);
         return null;
       }
-      if (!f.name.value.trim()) {
+      if (!look && (!f.name.value.trim())) {
         toast("Add the customer name", true);
         f.name.focus();
         return null;
       }
-      if (
+      if (!look && (
         !lines.length ||
         lines.some(function (l) {
           return !l.qty;
         })
-      ) {
+      )) {
         toast(lines.length ? "Add the quantity of each item" : "Add what is sent", true);
         return null;
       }
-      if (sameNo("DELIVERY CHALLAN", no, isNew ? null : c0.id)) {
+      if (!look && (sameNo("DELIVERY CHALLAN", no, isNew ? null : c0.id))) {
         var nx = nextFor("DELIVERY CHALLAN");
         toast(no + " is already used. Changed to " + nx + ", check it and save again.", true);
         f.no.value = nx;
@@ -23021,6 +23032,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           quoteId: supply ? d.quoteId || null : null,
           quoteNo: supply ? d.quoteNo || "" : ""
         });
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       rec.backAt = ret ? (c0 && c0.returned === ret && c0.backAt) || stamp() : null;
       var ok = await write(
         function () {
@@ -23859,7 +23871,19 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           : then
       );
     }
-    return h("div", { class: "saveshare" }, share, keep);
+    /* View shows the paper as it stands in the form. Nothing is saved and nothing is checked. */
+    async function look() {
+      var r = await save(true);
+      if (!r) return null;
+      return Object.assign(paperOut(kind, r), {
+        share: function () {
+          run(true);
+        }
+      });
+    }
+    var box = h("div", { class: "saveshare" }, K.viewBtn(look), share, keep);
+    box.look9 = look;
+    return box;
   }
 
   /* ===== on this phone or computer =====
@@ -24088,7 +24112,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   /* ===== the same two buttons on every card: mail and WhatsApp ===== */
   /* one button on every paper: PDF, Excel, a file on this device, mail, WhatsApp */
   function sendBtns(kind, r) {
-    var b = btn(
+    var v = K.viewBtn(function () {
+        return Object.assign(paperOut(kind, byId(S[kind] || [], r.id) || r), {
+          share: function () {
+            shareSheet(kind, r);
+          }
+        });
+      }, "small"),
+      b = btn(
       "Share",
       "share",
       function () {
@@ -24097,7 +24128,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       "small"
     );
     b.setAttribute("aria-label", "Share " + PAPER[kind].label(r).trim());
-    return b;
+    v.setAttribute("aria-label", "View " + PAPER[kind].label(r).trim());
+    return [v, b];
   }
   function sendRows(kind, r, go) {
     return choiceRow(
@@ -24106,6 +24138,34 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       PAPER[kind].xls ? "PDF, Excel, download, mail or WhatsApp" : "PDF, download, mail or WhatsApp",
       go(function () {
         shareSheet(kind, r);
+      })
+    );
+  }
+  /* what a paper needs to be looked at or shared */
+  function paperOut(kind, e) {
+    var P = PAPER[kind];
+    return {
+      title: P.label(e).trim(),
+      name: P.name(e),
+      dir: P.dir(e),
+      pdf: function () {
+        return P.pdf(e);
+      },
+      xls: P.xls
+        ? function () {
+            return P.xls(e);
+          }
+        : null
+    };
+  }
+  /* the paper on the screen, with Change and Share under it */
+  function viewDoc(kind, r, edit) {
+    return K.viewPaper(
+      Object.assign(paperOut(kind, r), {
+        edit: edit,
+        share: function () {
+          shareSheet(kind, r);
+        }
       })
     );
   }
@@ -24181,6 +24241,21 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       tiles = h(
         "div",
         { class: "share9" },
+        o.pdf
+          ? h(
+              "button",
+              {
+                type: "button",
+                class: "see9",
+                onclick: function () {
+                  K.viewPaper(o);
+                }
+              },
+              ic("eye"),
+              h("span", null, "View"),
+              h("small", null, "See it first")
+            )
+          : null,
         o.pdf
           ? tile("file-text", "PDF", "To send or print", async function () {
               await hand(pdf(), "PDF");
@@ -26591,8 +26666,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           })
       };
     }
-    async function save() {
+    async function save(look) {
       var s = snap();
+      if (look) return isNew ? s : Object.assign({ id: w0.id }, s);
       if (!s.certNo || !s.custName) {
         toast("Add the certificate number and customer name", true);
         return null;
@@ -26894,7 +26970,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         updated: iso(today())
       };
     }
-    async function save() {
+    async function save(look) {
+      if (look) return isNew ? snap() : Object.assign({ id: m0.id }, snap());
       var id = isNew ? newId("mous") : m0.id,
         s = snap(),
         ok = await write(function () {
@@ -28425,7 +28502,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       tellMark();
     });
     f.date.addEventListener("input", tellMark);
-    async function save() {
+    async function save(look) {
       var no = f.no.value.trim(),
         lines =
           state === "Done"
@@ -28437,33 +28514,33 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               )
             : [],
         s = visitFor(f.key.value);
-      if (!f.name.value.trim()) {
+      if (!look && (!f.name.value.trim())) {
         toast("Add the customer name", true);
         f.name.focus();
         return null;
       }
-      if (!f.date.value) {
+      if (!look && (!f.date.value)) {
         toast("Pick the date", true);
         return null;
       }
-      if (state === "Done" && f.date.value > iso(today())) {
+      if (!look && (state === "Done" && f.date.value > iso(today()))) {
         toast("A visit that is done cannot be in the future. Choose Planned, or another date.", true);
         return null;
       }
-      if (state === "Done" && !f.work.value.trim()) {
+      if (!look && (state === "Done" && !f.work.value.trim())) {
         toast("Write what was done", true);
         f.work.focus();
         return null;
       }
-      if (
+      if (!look && (
         lines.some(function (l) {
           return !l.qty;
         })
-      ) {
+      )) {
         toast("Add the quantity of each spare", true);
         return null;
       }
-      if (!no || sameNo("SERVICE REPORT", no, isNew ? null : v0.id)) {
+      if (!look && (!no || sameNo("SERVICE REPORT", no, isNew ? null : v0.id))) {
         var nx = nextFor("SERVICE REPORT");
         toast(
           (no ? no + " is already used" : "The number was empty") + ". Changed to " + nx + ", check it and save again.",
@@ -28493,6 +28570,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         }),
         ops = [{ path: "visits/" + id, d: rec }],
         more = "";
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       if (state === "Done" && (isNew || (byId(S.visits, id) || v0).status !== "Done"))
         rec.created = stamp(); /* the spares leave the stock now */
       if (
@@ -31807,24 +31885,24 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     setTimeout(function () {
       autoGrow(f.body);
     }, 0);
-    async function save() {
+    async function save(look) {
       var no = f.no.value.trim();
-      if (!f.to.value.trim()) {
+      if (!look && (!f.to.value.trim())) {
         toast("Write who the letter goes to", true);
         f.to.focus();
         return null;
       }
-      if (!f.body.value.trim()) {
+      if (!look && (!f.body.value.trim())) {
         toast("Write the letter first", true);
         f.body.focus();
         return null;
       }
-      if (
+      if (!look && (
         no &&
         S.letters.some(function (x) {
           return (isNew || x.id !== l0.id) && custKey(x.no) === custKey(no);
         })
-      ) {
+      )) {
         var nx = nextNo(S.letters, "no", "LT/1");
         toast(no + " is already used. Changed to " + nx + ", check it and save again.", true);
         f.no.value = nx;
@@ -31847,6 +31925,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           esign: tick.get().esign,
           seal: tick.get().seal
         });
+      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
       var ok = await write(
         function () {
           return db.collection("letters").doc(id).set(rec);
@@ -32176,6 +32255,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           "div",
           { class: "choice" },
           R
+            ? choiceRow("eye", "View", "See the paper on the screen", function () {
+                closeSheet(function () {
+                  viewDoc(K[0], R, x.open);
+                });
+              })
+            : null,
+          R
             ? sendRows(K[0], R, function (fn) {
                 return function () {
                   closeSheet(fn);
@@ -32338,7 +32424,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       old = h("div", { class: "stack" }),
       chips = h("div"),
       list = h("div", { class: "stack" }),
-      olist = h("div", { class: "stack" }),
       ups = h("div", { class: "stack" }),
       wkey = "",
       more = h("ul", { class: "kept" }),
@@ -32359,22 +32444,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             drawDocs();
           }
         )
-      }),
-      oq = h("input", {
-        class: "search",
-        type: "search",
-        id: "oldSearch",
-        placeholder: "Search file name",
-        "aria-label": "Search old files",
-        oninput: typed(
-          function (v) {
-            VS.oldQ = v;
-          },
-          function () {
-            drawList();
-          }
-        )
       });
+    var type9 = typed(
+      function (v) {
+        VS.oldQ = v;
+      },
+      function () {
+        drawList();
+      }
+    );
+    var fbox = K.folderBox({
+      keep: function (x) {
+        return K.look9(x);
+      },
+      typed: function (v) {
+        type9({ target: { value: v } });
+      }
+    });
     yr.addEventListener("change", function () {
       VS.fileYear = yr.value;
       drawDocs();
@@ -32698,91 +32784,192 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     function enter(f) {
       OLDF.path.push({ id: f.id, name: f.name });
       OLDF.list = null;
-      VS.oldQ = oq.value = "";
-      drawOld();
+      goto("old");
       load(true);
     }
-    function back() {
-      OLDF.path.pop();
+    /* back to a folder of Old files that stands n deep. 0 is Old files itself */
+    function upTo(n) {
+      OLDF.path.length = n;
       OLDF.list = null;
-      VS.oldQ = oq.value = "";
-      drawOld();
+      goto("old");
       load(true);
+    }
+    function goto(x) {
+      VS.fold = x;
+      VS.oldQ = fbox.search.value = "";
+      drawOld();
+    }
+    /* a paper that was made in the app, as a file */
+    function paperItem(x) {
+      var k = x.key.split("/")[0],
+        r = byId(S[k], x.key.split("/")[1]);
+      return {
+        id: x.key,
+        name: safeName(PAPER[k].name(r)) + ".pdf",
+        type: PAPER[k].label(r).replace(r.no || " ", "").replace(/ version \d+$/, "").trim() || "Paper",
+        mark: "pdf",
+        at: x.d,
+        sub: x.sub,
+        who: x.cust,
+        by: K.nameOf((Y.past(x.key) || {}).b),
+        open: function () {
+          viewDoc(k, r, x.open);
+        },
+        small: function (el) {
+          fill(el, K.drawPdf(PAPER[k].pdf(r).d.output("arraybuffer"), true).el);
+        }
+      };
+    }
+    function papers() {
+      return madeHere().concat(
+        S.work
+          .filter(function (w) {
+            return K.T9.by[w.tool] && K.T9.by[w.tool].doc;
+          })
+          .map(function (w) {
+            var t9 = K.T9.by[w.tool],
+              am = K.T9.amount(t9, w);
+            return {
+              key: "work/" + w.id,
+              d: w.date || String(w.created || "").slice(0, 10),
+              no: w.no,
+              cust: K.T9.who(w) || "",
+              kind: t9.name,
+              name: t9.one + " " + (w.no || ""),
+              sub: am == null ? "" : money(am),
+              open: function () {
+                K.T9.form(w.tool, w);
+              }
+            };
+          })
+      );
+    }
+    /* a file in Google Drive */
+    function driveItem(f) {
+      var k = fileKind(f),
+        dir = k[0] === "folder",
+        own = f.owners && f.owners[0],
+        m = { Folder: "folder", PDF: "pdf", Excel: "excel", Photo: "photo", Word: "word" }[k[1]] || "file";
+      return {
+        id: f.id,
+        name: f.name,
+        dir: dir,
+        size: f.size,
+        at: f.modifiedTime,
+        type: k[1],
+        mark: m,
+        by: own ? own.displayName || own.emailAddress : "",
+        photo:
+          m === "photo"
+            ? function () {
+                return K.fileBlob(f);
+              }
+            : null,
+        open: function () {
+          if (dir) enter(f);
+          else
+            K.viewFile(f, function () {
+              oldFile(f);
+            });
+        },
+        small: function (el) {
+          K.showFile(f, el, true);
+        }
+      };
     }
     function drawList() {
       var s = Y.state(),
-        l = s.guest ? guestFiles() : OLDF.list,
+        at = VS.fold || "",
         t = String(VS.oldQ || "")
           .trim()
           .toLowerCase(),
-        r = (l || []).filter(function (f) {
-          return (
-            !t ||
-            String(f.name || "")
-              .toLowerCase()
-              .indexOf(t) >= 0
-          );
+        now = { crumbs: [{ t: "Files", go: function () { goto(""); } }], items: [], tools: [], say: "" },
+        hit = function (x) {
+          return !t || [x.name, x.who, x.sub].join(" ").toLowerCase().indexOf(t) >= 0;
+        };
+      if (at === "old") {
+        var l = s.guest ? guestFiles(here().id) : OLDF.list;
+        [{ name: "Old files" }].concat(OLDF.path).forEach(function (x, i) {
+          now.crumbs.push({
+            t: x.name,
+            go: function () {
+              upTo(i);
+            }
+          });
         });
-      if (OLDF.err) {
-        olist.replaceChildren(
-          h("div", { class: "empty" }, OLDF.err),
-          btn("Try again", "refresh-cw", function () {
-            load(true);
-          })
-        );
-        return;
-      }
-      if (!l) {
-        olist.replaceChildren(
-          h(
-            "div",
-            { class: "empty" },
-            !s.guest && !s.drive ? "Connect Google Drive to see your old files." : "Opening the folder."
-          )
-        );
-        return;
-      }
-      olist.replaceChildren(
-        r.length
-          ? h(
-              "ul",
-              { class: "flist box" },
-              r.slice(0, 400).map(function (f) {
-                var k = fileKind(f),
-                  dir = k[0] === "folder";
-                return h(
-                  "li",
-                  null,
-                  h(
-                    "button",
-                    {
-                      type: "button",
-                      onclick: function () {
-                        if (s.guest) toast("This is a sample. Real files open in Google Drive after the Google login.");
-                        else if (dir) enter(f);
-                        else oldFile(f);
-                      }
-                    },
-                    ic(k[0]),
-                    h(
-                      "span",
-                      { class: "grow" },
-                      h("b", null, f.name),
-                      h("small", null, [k[1], fileSize(f.size), whenText(f.modifiedTime)].filter(Boolean).join(" · "))
-                    ),
-                    ic("chevron-right")
-                  )
-                );
+        now.tools = [
+          btn("Add old files", "upload", function () {
+            if (!s.guest && !Y.state().drive) {
+              toast("Connect Google Drive first", true);
+              return;
+            }
+            pick.click();
+          }, "primary"),
+          pick,
+          s.guest || !Y.oldFolderId()
+            ? null
+            : h(
+                "a",
+                {
+                  class: "btn",
+                  id: "oldLink",
+                  href: Y.driveLink("https://drive.google.com/drive/folders/" + (here().id || Y.oldFolderId())),
+                  target: "_blank",
+                  rel: "noopener"
+                },
+                ic("folder-open"),
+                "Open in Drive"
+              ),
+          s.guest
+            ? null
+            : iconBtn("refresh-cw", "Look again", function () {
+                load(true);
               })
-            )
-          : h(
-              "div",
-              { class: "empty" },
-              l.length
-                ? "No file matches."
-                : "No old files here yet. Add old quotations, bills, Excel files or photos. Files you put in the folder Old files in Google Drive show here too."
-            )
-      );
+        ];
+        if (OLDF.err) {
+          now.say = OLDF.err;
+          now.tools.push(
+            btn("Try again", "refresh-cw", function () {
+              load(true);
+            })
+          );
+        } else if (!l) now.say = !s.drive ? "Connect Google Drive to see your old files." : "Opening the folder.";
+        else now.items = l.map(driveItem).filter(hit);
+        now.empty =
+          "No old files here yet. Add old quotations, bills, Excel files or photos. Files you put in the folder Old files in Google Drive show here too.";
+      } else {
+        var all = papers(),
+          by = {};
+        all.forEach(function (x) {
+          (by[x.kind] = by[x.kind] || []).push(x);
+        });
+        if (at && !by[at]) at = VS.fold = "";
+        if (at) now.crumbs.push({ t: at, go: drawList });
+        if (at || t)
+          now.items = (at ? by[at] : all).map(paperItem).filter(hit);
+        else
+          now.items = [
+            { id: "old", name: "Old files", dir: true, first: true, type: "Folder", mark: "folder", sub: "", open: function () { goto("old"); load(); } }
+          ].concat(
+            Object.keys(by).map(function (k) {
+              return {
+                id: k,
+                name: k,
+                dir: true,
+                type: "Folder",
+                mark: "folder",
+                sub: by[k].length + (by[k].length === 1 ? " file" : " files"),
+                at: by[k].reduce(function (m, x) {
+                  return x.d > m ? x.d : m;
+                }, ""),
+                open: function () {
+                  goto(k);
+                }
+              };
+            })
+          );
+      }
+      fbox.draw(now);
     }
     function drawUps() {
       ups.hidden = !OLDF.up.length;
@@ -32861,6 +33048,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     }
     function addAll(files) {
       if (!files.length) return;
+      if (window.JF_SYNC.guest) {
+        K.guestAdd9(files, here().id);
+        toast(files.length === 1 ? "File added. It stays until this page is closed." : files.length + " files added. They stay until this page is closed.");
+        drawList();
+        return;
+      }
       OLDF.up = OLDF.up
         .filter(function (u) {
           return u.s !== "ok" && u.s !== "had";
@@ -32924,73 +33117,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       load(true);
     }
     function drawOld() {
-      var s = Y.state(),
-        p = here();
-      old.replaceChildren(
-        bar(
-          btn(
-            "Add old files",
-            "upload",
-            function () {
-              if (s.guest) {
-                toast("The guest login cannot add files. After the Google login they go to your Google Drive.");
-                return;
-              }
-              if (!Y.state().drive) {
-                toast("Connect Google Drive first", true);
-                return;
-              }
-              pick.click();
-            },
-            "primary"
-          ),
-          pick,
-          s.guest || !Y.oldFolderId()
-            ? null
-            : h(
-                "a",
-                {
-                  class: "btn",
-                  id: "oldLink",
-                  href: Y.driveLink("https://drive.google.com/drive/folders/" + (p.id || Y.oldFolderId())),
-                  target: "_blank",
-                  rel: "noopener"
-                },
-                ic("folder-open"),
-                "Open in Drive"
-              )
-        ),
-        OLDF.path.length
-          ? h(
-              "div",
-              { class: "crumb" },
-              btn("Back", "arrow-left", back, "small"),
-              h(
-                "b",
-                null,
-                ["Old files"]
-                  .concat(
-                    OLDF.path.map(function (x) {
-                      return x.name;
-                    })
-                  )
-                  .join(" / ")
-              )
-            )
-          : "",
-        ups,
-        h(
-          "div",
-          { class: "bar" },
-          oq,
-          s.guest
-            ? null
-            : iconBtn("refresh-cw", "Look again", function () {
-                load(true);
-              })
-        ),
-        olist
-      );
+      if (!old.childNodes.length) old.append(ups, fbox.el);
       drawUps();
       drawList();
     }
@@ -32998,12 +33125,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     function draw() {
       drawWhere();
       if (q.value !== String(VS.fileQ || "")) q.value = VS.fileQ || "";
-      var tab = VS.fileTab || "docs";
+      var tab = VS.fileTab || "old";
       head.replaceChildren(
         seg(
           [
-            ["docs", "Made in the app"],
-            ["old", "Old files"]
+            ["old", "Folders"],
+            ["docs", "All papers by date"]
           ],
           tab,
           function (v) {
@@ -33014,12 +33141,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         )
       );
       if (tab === "old") {
-        if (root.lastChild !== old) root.replaceChildren(where, head, old);
+        if (head.nextSibling !== old) root.replaceChildren(head, old, where);
         if (!old.childNodes.length || old.dataset.k !== okey()) {
           old.dataset.k = okey();
           drawOld();
         } else drawList();
-        load();
+        if (VS.fold === "old") load();
       } else {
         if (!docs.childNodes.length)
           docs.append(
@@ -33036,7 +33163,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             chips,
             list
           );
-        if (root.lastChild !== docs) root.replaceChildren(where, head, docs);
+        if (head.nextSibling !== docs) root.replaceChildren(head, docs, where);
         drawDocs();
       }
       if (Y.state().drive) Y.bookNow();
@@ -33048,10 +33175,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     Y.onChange(function () {
       if (current !== "files" || !LOGIN) return;
       drawWhere();
-      if ((VS.fileTab || "docs") === "old" && old.dataset.k !== okey()) {
+      if ((VS.fileTab || "old") === "old" && old.dataset.k !== okey()) {
         old.dataset.k = okey();
         drawOld();
-        load();
+        if (VS.fold === "old") load();
       }
     });
     return {
@@ -34465,21 +34592,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   /* ===== guest login: sample records =====
    All names, numbers and amounts here are made up. They are only for checking the app.
    To take the guest login out, make GUEST_LOGIN near the top of this file empty. */
-  function guestFiles() {
-    var d = function (n) {
-      return new Date(Date.now() - n * 864e5).toISOString();
-    };
-    return [
-      { name: "Sample bills 2024-25", mimeType: "application/vnd.google-apps.folder", modifiedTime: d(300) },
-      { name: "Sample old quotation.pdf", mimeType: "application/pdf", size: 184320, modifiedTime: d(210) },
-      {
-        name: "Sample old bill.xlsx",
-        mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        size: 51200,
-        modifiedTime: d(260)
-      },
-      { name: "Sample site photo.jpg", mimeType: "image/jpeg", size: 2411724, modifiedTime: d(330) }
-    ];
+  /* desk-sample.js makes the sample files, so they can be opened too */
+  function guestFiles(folder) {
+    return K.guestFiles9(folder);
   }
   function guestRecords() {
     var t = today(),
@@ -35812,7 +35927,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       purchases: spendView(),
       profit: profitView(),
       visits: visitsView(),
-      files: filesView(),
+      files: null,
       warranty: warrantyView(),
       mou: mouView(),
       leads: leadsView(),
@@ -36281,6 +36396,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     openSheet: openSheet,
     over: over,
     paged: paged,
+    paperOut: paperOut,
     para: para,
     parse: parse,
     payInfo: payInfo,
@@ -36298,6 +36414,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     putSign: putSign,
     qtyT: qtyT,
     r2: r2,
+    readBook: readBook,
     readOld: readOld,
     readPaper: readPaper,
     readText: readText,
@@ -36314,6 +36431,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     secHead: secHead,
     seg: seg,
     sel: sel,
+    sendBtns: sendBtns,
     sentSheet: sentSheet,
     shareSheet: shareSheet,
     shareSheet9: shareSheet9,
@@ -36337,6 +36455,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     top1: top1,
     txt: txt,
     typed: typed,
+    unzip: unzip,
     usualTerms: usualTerms,
     valCell: valCell,
     views: views,
@@ -36357,6 +36476,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     p(K);
   });
   views.home = K.homeView9();
+  views.files = filesView();
   start();
 })();
 </script>

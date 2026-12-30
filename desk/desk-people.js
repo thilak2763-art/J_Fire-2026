@@ -15,6 +15,13 @@
   var mine = (K.myself = function () { return K.byId(S.people, pid(Y.me())) || {}; });
   K.peopleId = pid;
   K.saveMe = function (d) { var m = K.bare(mine()); return K.db.collection("people").doc(pid(Y.me())).set(Object.assign({ email: Y.me() }, m, d)); };
+  /* how this person likes to see files: on this device at once, on their other devices a little later */
+  var lookT = 0;
+  K.look9 = function (x) {
+    if (!x) { try { return JSON.parse(Y.pref("folder9") || "null") || mine().folder || null; } catch (e) { return null; } }
+    Y.pref("folder9", JSON.stringify(x)); clearTimeout(lookT);
+    if (!Y.guest) lookT = setTimeout(function () { K.saveMe({ folder: Object.assign({}, x) }).catch(function () {}); }, 5000);
+  };
   K.nameOf = function (e) {
     if (!e) return "";
     var p = K.byId(S.people, pid(e));
