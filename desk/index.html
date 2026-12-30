@@ -872,6 +872,7 @@ window.JF_SEED = {
         b = from[k];
       if (!b || typeof b.u !== "number") continue;
       if (!a || b.u > a.u) {
+        if (a && a.h && !b.h) b.h = a.h; /* saved by version 8 on another phone */
         store.docs[k] = b;
         fresh[k] = 1;
         moved[k.split("/")[0]] = 1;
@@ -894,6 +895,7 @@ window.JF_SEED = {
       o = store;
     if (j && j.docs) merge(j.docs);
     ls("dirty", JSON.stringify(Object.keys(dirty)));
+    if (typeof base0 !== "undefined" && base0) ls("base0", JSON.stringify(base0));
     if (ls("pk") !== null) {
       o = { docs: {} };
       if (j && j.docs) for (var k in j.docs) o.docs[k] = store.docs[k];
@@ -1184,14 +1186,54 @@ window.JF_SEED = {
         }
     });
   }
+  /* ===== NEW IN VERSION 9: who changed what =====
+     Next to every record stands h, its last changes, newest first: t when, b who (mail address), a what was done
+     (add, change, delete, both), f what changed, in plain words. b on the record itself is who saved it last.
+     Version 8 reads such records too. The words come from the app, see setNotes. */
+  var KEEPH = 14,
+    notes = null;
+  function me() {
+    return GUEST ? "guest" : email || "";
+  }
+  function noLog(p) {
+    return /^(meta|versions|people)\//.test(p) || (GUEST && !ls("made2"));
+  }
+  function trimH(h) {
+    if (h.length <= KEEPH) return h;
+    var first = h[h.length - 1];
+    h = h.slice(0, KEEPH - 1);
+    return first.a === "add" ? h.concat(first) : h;
+  }
+  function history1(p, was, d, x) {
+    var h = (was && was.h) || [];
+    if (noLog(p)) return h;
+    var on = was && !was.x,
+      a = x ? "delete" : on ? "change" : "add",
+      l = null;
+    try {
+      if (notes) l = notes(p, on ? was.d : null, x ? null : d);
+    } catch (e) {
+      if (window.console) console.error(e);
+    }
+    /* saved again without a change: nothing to write down */
+    if (a === "change" && l && !l.length) return h;
+    return trimH([{ t: Date.now(), b: me(), a: a, f: l || [] }].concat(h));
+  }
   /* several records in one go: all are saved on this device, or none */
   function putMany(list) {
     var old = {};
     list.forEach(function (o) {
       var p = o.path,
-        was = store.docs[p];
+        was = store.docs[p],
+        d = o.x ? {} : clone(o.d),
+        h = history1(p, was, d, !!o.x);
       if (!(p in old)) old[p] = was;
-      store.docs[p] = { d: o.x ? {} : clone(o.d), u: Math.max(Date.now(), was ? was.u + 1 : 0), x: !!o.x };
+      /* how the record stood in Drive before it was changed here: needed when two people change it at once */
+      if (!dirty[p] && !GUEST) base0[p] = { d: was && !was.x ? clone(was.d) : {}, u: was ? was.u : 0, t: Date.now() };
+      store.docs[p] = { d: d, u: Math.max(Date.now(), was ? was.u + 1 : 0), x: !!o.x };
+      if (GUEST && o.h) h = o.h;
+      if (h.length) store.docs[p].h = h;
+      if (me()) store.docs[p].b = GUEST && o.h ? h[0].b : me();
       dirty[p] = fresh[p] = moved[p.split("/")[0]] = 1;
     });
     if (!save()) {
@@ -1754,11 +1796,99 @@ window.JF_SEED = {
     seen = "";
   }
   async function md5() {
-    var m = await (await api(API + "/" + fileId + "?fields=md5Checksum,trashed,description")).json();
+    var m = await (await api(API + "/" + fileId + "?fields=md5Checksum,trashed,description,appProperties")).json();
     if (m.trashed) throw new Error("binned");
     readMails(m.description);
+    readOn(m.appProperties);
     return m.md5Checksum || "";
   }
+  /* ===== NEW IN VERSION 9: who is online =====
+     Everybody who has the app open writes a small mark on the data file once a minute: the time, the page and the mail address.
+     The mark is a property of the file, not part of the records, so it never gets in the way of saving. The app looks at it every 25 seconds.
+     Online means: a mark that is less than two and a half minutes old. */
+  var marks = {},
+    myPage = "home",
+    beatAt = 0,
+    LIVE = 15e4;
+  function markKey(e) {
+    var a = 5381;
+    for (var i = 0; i < e.length; i++) a = ((a * 33) ^ e.charCodeAt(i)) >>> 0;
+    return "on_" + a.toString(36);
+  }
+  function readOn(p) {
+    var was = JSON.stringify(peopleOn().map(function (x) { return x.e + x.on + x.p; })),
+      now = Date.now();
+    for (var k in p || {}) {
+      if (k.indexOf("on_") !== 0) continue;
+      var v = String(p[k]).split("|"),
+        t = parseInt(v[0], 36) * 1000 || 0,
+        m = marks[k];
+      /* clocks of phones differ: a mark that has just changed is new, whatever time it says */
+      marks[k] = { e: v[2] || "", p: v[1] || "", t: t, off: v[3] === "0", raw: p[k], at: m ? (m.raw === p[k] ? m.at : now) : t > now - LIVE ? Math.min(t, now) : 0 };
+    }
+    if (JSON.stringify(peopleOn().map(function (x) { return x.e + x.on + x.p; })) !== was) paint();
+  }
+  /* everybody who ever had version 9 open. on: is online now, t: seen last, p: the page */
+  function peopleOn() {
+    if (GUEST) return (window.JF_GUEST_ON || []).slice();
+    var now = Date.now(),
+      mine = markKey(email),
+      out = Object.keys(marks).filter(function (k) {
+        return marks[k].e && k !== mine;
+      }).map(function (k) {
+        var m = marks[k];
+        return { e: m.e, p: m.p, t: m.t, on: !m.off && now - m.at < LIVE };
+      });
+    if (email) out.push({ e: email, p: myPage, t: now, on: true, me: true, here: live() && synced });
+    return out.sort(function (a, b) {
+      return (b.on ? 1 : 0) - (a.on ? 1 : 0) || b.t - a.t;
+    });
+  }
+  async function beat(off) {
+    if (GUEST || !live() || !synced || !fileId || !email) return;
+    if (!off && (document.hidden || Date.now() - beatAt < 55000)) return;
+    beatAt = off ? 0 : Date.now();
+    var o = {},
+      old = Date.now() - 30 * 864e5;
+    o[markKey(email)] = [Math.round(Date.now() / 1000).toString(36), myPage.slice(0, 12), email.slice(0, 84)].join("|") + (off ? "|0" : "");
+    for (var k in marks) if (marks[k].t < old && k !== markKey(email)) o[k] = null;
+    try {
+      await fetch(API + "/" + fileId + "?fields=id", {
+        method: "PATCH",
+        keepalive: true,
+        headers: { Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+        body: JSON.stringify({ appProperties: o })
+      });
+    } catch (e) {}
+  }
+
+  /* ===== NEW IN VERSION 9: a copy of the data file as it was before =====
+     Made once, before version 9 writes for the first time. It stands in the shared folder. Without it nothing is written to the file. */
+  async function firstCopy() {
+    if (ls("copy9") === fileId) return;
+    if (!(await list("trashed=false and appProperties has { key='jfKey' and value='before9' }", "id")).length) {
+      var meta = {
+        name: "Copy from before version 9, " + new Date().toISOString().slice(0, 10) + ".json",
+        appProperties: { jfKey: "before9" }
+      };
+      if (folderOf()) meta.parents = [folderOf()];
+      try {
+        await api(API + "/" + fileId + "/copy?fields=id", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(meta)
+        });
+      } catch (e) {
+        if (!e.status || e.message === "auth") throw e;
+        /* this person may not copy the file: the same text is saved as a new one */
+        var t = await (await api(API + "/" + fileId + "?alt=media")).text(),
+          p = part(Object.assign({ mimeType: "application/json" }, meta), "application/json", t);
+        await api(UP + "?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": p.type }, body: p.body });
+      }
+    }
+    ls("copy9", fileId);
+  }
+
   /* The code that sends the mails writes a short note into the description of the data file: that it is on, and what it sent last. */
   var mailNote = { on: false };
   function readMails(t) {
@@ -1773,6 +1903,95 @@ window.JF_SEED = {
       paint();
     }
   }
+  /* ===== NEW IN VERSION 9: two people changed the same record at the same time =====
+     Both changes stay. Box by box: what only one of them changed is taken from that person. Where both changed the same box,
+     the later one counts, and the other value is written down in the history of the record, so it can be put back. */
+  var base0 = stored("base0") || {};
+  function same(a, b) {
+    return a === b || JSON.stringify(a) === JSON.stringify(b);
+  }
+  /* does record a already contain what was done in b? */
+  function knows(a, b) {
+    var y = b.h && b.h[0];
+    return !!y && (a.h || []).some(function (x) {
+      return x.t === y.t && x.b === y.b;
+    });
+  }
+  function joinH(a, b) {
+    var on = {};
+    return (a.h || [])
+      .concat(b.h || [])
+      .filter(function (x) {
+        var k = x.t + "|" + x.b + "|" + x.a;
+        return on[k] ? false : (on[k] = 1);
+      })
+      .sort(function (x, y) {
+        return y.t - x.t;
+      });
+  }
+  function join(p, b0, a, b) {
+    var late = a.u >= b.u ? a : b,
+      other = late === a ? b : a,
+      h = joinH(a, b),
+      lost = {},
+      out;
+    if (a.x || b.x) {
+      /* one deleted it while the other changed it: the change is kept */
+      var live1 = a.x ? b : a;
+      if (a.x && b.x) return Object.assign({}, late, { h: trimH(h) });
+      out = clone(live1.d);
+      h.unshift({ t: Date.now(), b: (a.x ? a : b).b || "", a: "both", f: ["Deleted here while it was being changed. The change was kept."] });
+    } else {
+      out = {};
+      var o = b0.d || {},
+        L = late.d,
+        O = other.d,
+        keys = {};
+      Object.keys(L).concat(Object.keys(O)).forEach(function (k) {
+        keys[k] = 1;
+      });
+      Object.keys(keys).forEach(function (k) {
+        var v = L[k];
+        if (same(L[k], O[k])) v = L[k];
+        else if (same(L[k], o[k])) v = O[k];
+        else if (same(O[k], o[k])) v = L[k];
+        else {
+          /* lists that only grew, such as payments: both ends are kept */
+          var z = Array.isArray(o[k]) ? o[k] : [],
+            n = z.length,
+            grew = Array.isArray(L[k]) && Array.isArray(O[k]) && same(L[k].slice(0, n), z) && same(O[k].slice(0, n), z) && k !== "items" && k !== "lines";
+          if (grew) v = L[k].concat(O[k].slice(n));
+          else if (!/^(ver|made|created)$/.test(k)) lost[k] = O[k] === undefined ? null : O[k];
+        }
+        if (v !== undefined) out[k] = clone(v);
+      });
+      if (Object.keys(lost).length) {
+        var w = [];
+        try {
+          var x1 = clone(out);
+          Object.keys(lost).forEach(function (k) {
+            x1[k] = lost[k];
+          });
+          if (notes) w = notes(p, out, x1);
+        } catch (e) {}
+        h.unshift({ t: Date.now(), b: other.b || "", a: "both", f: w, o: lost });
+      }
+    }
+    return { d: out, u: Math.max(a.u, b.u) + 1, x: false, h: trimH(h), b: late.b || "" };
+  }
+  function meet(docs) {
+    for (var k in docs) {
+      var a = store.docs[k],
+        b = docs[k];
+      if (!a || !b || typeof b.u !== "number" || a.u === b.u || !base0[k]) continue;
+      if (b.u === base0[k].u || knows(a, b) || knows(b, a)) continue;
+      store.docs[k] = join(k, base0[k], a, b);
+      dirty[k] = fresh[k] = moved[k.split("/")[0]] = 1;
+      base0[k] = { d: b.x ? {} : clone(b.d), u: b.u, t: Date.now() };
+    }
+    var old = Date.now() - 9e5;
+    for (var q0 in base0) if (!dirty[q0] && base0[q0].t < old) delete base0[q0];
+  }
   async function pull(sum) {
     var t = await (await api(API + "/" + fileId + "?alt=media")).text(),
       r = { docs: {} };
@@ -1784,6 +2003,7 @@ window.JF_SEED = {
       }
       if (!r || typeof r.docs !== "object") throw new Error("badfile");
     }
+    meet(r.docs);
     for (var k in store.docs) {
       var a = store.docs[k],
         b = r.docs[k];
@@ -1815,6 +2035,7 @@ window.JF_SEED = {
         if (!seen || sum !== seen) await pull(sum);
         if (!count(dirty)) break;
         /* someone else may have saved in the meantime: look once more just before writing */
+        await firstCopy();
         if ((await md5()) !== seen) continue;
         var sent = {};
         Object.keys(dirty).forEach(function (k) {
@@ -1841,6 +2062,7 @@ window.JF_SEED = {
       noFile = false;
       lost = 0;
       remember();
+      beat();
     } catch (e) {
       var m = String((e && e.message) || e);
       if (m === "auth" || m === "nofile") {
@@ -2542,7 +2764,11 @@ window.JF_SEED = {
     if (live()) syncNow();
     else paint();
   }, 25000);
+  window.addEventListener("pagehide", function () {
+    beat(true);
+  });
   document.addEventListener("visibilitychange", function () {
+    if (document.hidden) beat(true);
     if (!document.hidden && !adopt()) {
       if (live()) syncNow();
       else paint();
@@ -2596,8 +2822,9 @@ window.JF_SEED = {
         guestOut();
         return;
       }
+      beat(true);
       if (!count(dirty) && !q.length)
-        ["data", "base", "pk", "dirty"].forEach(function (k) {
+        ["data", "base", "pk", "dirty", "base0"].forEach(function (k) {
           ls(k, null);
         });
       ["login", "email", "fid", "tok", "rst", "rstm", "mail", "draft"].forEach(function (k) {
@@ -2645,6 +2872,37 @@ window.JF_SEED = {
       return Object.assign({}, mailNote);
     },
     /* all records as they are now, for the full backup. Deleted ones and the addresses of the Drive folders are left out. */
+    /* version 9 */
+    setNotes: function (f) {
+      notes = f;
+    },
+    me: me,
+    guest: GUEST,
+    /* the sample records are in: from here on the guest's own changes are written down */
+    noteFrom: function () {
+      if (GUEST) ls("made2", "1");
+    },
+    online: peopleOn,
+    page: function (p) {
+      myPage = p;
+    },
+    /* who saved a record last and what was changed before */
+    past: function (path) {
+      var e = store.docs[path];
+      return e ? { b: e.b || "", u: e.u, x: e.x, h: (e.h || []).slice() } : null;
+    },
+    /* the last changes of all records, newest first */
+    changes: function (max) {
+      var out = [];
+      Object.keys(store.docs).forEach(function (k) {
+        (store.docs[k].h || []).forEach(function (x) {
+          out.push(Object.assign({ path: k, gone: store.docs[k].x }, x));
+        });
+      });
+      return out.sort(function (a, b) {
+        return b.t - a.t;
+      }).slice(0, max || 400);
+    },
     records: function () {
       var o = {};
       Object.keys(store.docs)
@@ -2776,6 +3034,7 @@ window.JF_SEED = {
   --r2: #626262;
   --r3: #949494;
   --track: #e6e6e6;
+  --soft2: #ebebeb;
   --ok: #17683f;
   --okbg: #e0f0e6;
   --warn: #7a4a00;
@@ -2797,7 +3056,7 @@ window.JF_SEED = {
   display: none !important;
 }
 html {
-  background: #ececec;
+  background: var(--soft2);
   scrollbar-gutter: stable;
 }
 html.lock {
@@ -3012,7 +3271,7 @@ main > * {
 .tlogo {
   border: 0;
   padding: 5px 7px;
-  background: #fff;
+  background: var(--card);
   border-radius: 14px;
   line-height: 0;
 }
@@ -3044,7 +3303,7 @@ main > * {
   height: 42px;
   border-radius: 15px;
   border: 0;
-  background: #fff;
+  background: var(--card);
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -3060,7 +3319,7 @@ main > * {
   height: 9px;
   border-radius: 50%;
   background: var(--bad);
-  border: 2px solid #fff;
+  border: 2px solid var(--card);
 }
 .cloud {
   display: inline-flex;
@@ -3071,7 +3330,7 @@ main > * {
   justify-content: center;
   border: 0;
   border-radius: 15px;
-  background: #fff;
+  background: var(--card);
   padding: 0 11px;
   font-size: 13px;
   font-weight: 600;
@@ -3096,7 +3355,7 @@ main > * {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card);
   border-radius: 22px;
   padding: 12px 14px;
   font-size: 14px;
@@ -3212,7 +3471,7 @@ main > * {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff;
+  background: var(--card);
   border-radius: 20px;
   padding: 12px 14px;
   font-size: 14.5px;
@@ -3294,7 +3553,7 @@ main > * {
   width: 42px;
   height: 42px;
   border-radius: 15px;
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
   display: grid;
   place-items: center;
@@ -3430,7 +3689,7 @@ main > * {
 }
 .ct {
   border: 0;
-  background: #fff;
+  background: var(--card);
   border-radius: 22px;
   padding: 14px;
   display: grid;
@@ -3473,7 +3732,7 @@ main > * {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  background: #fff;
+  background: var(--card);
   border-radius: 28px;
   padding: 8px;
   box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.28);
@@ -3538,7 +3797,7 @@ main > * {
   padding: 8px 20px;
   border: 0;
   border-radius: 16px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   font: 600 12px/1.35 var(--f);
   letter-spacing: 0.12em;
@@ -3702,8 +3961,8 @@ main > * {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  background: #ececec;
-  color: #4a4a4a;
+  background: var(--soft2);
+  color: var(--muted);
 }
 .pill.ok {
   background: var(--okbg);
@@ -3736,7 +3995,7 @@ main > * {
   gap: 4px;
   width: fit-content;
   max-width: 100%;
-  background: #fff;
+  background: var(--card);
   border-radius: 21px;
   padding: 6px;
   overflow-x: auto;
@@ -3818,12 +4077,12 @@ main > * {
   max-height: min(560px, calc(100dvh - 190px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #fff;
+  background: var(--card);
   border-radius: 28px;
   padding: 10px;
   gap: 7px;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 0 0 1px var(--soft),
     0 24px 60px -12px rgba(0, 0, 0, 0.5);
 }
 .choice.menu button {
@@ -3863,7 +4122,7 @@ main > * {
   background: var(--soft);
 }
 .setup .steps li {
-  background: #fff;
+  background: var(--card);
   align-items: flex-start;
 }
 .setup .btn:not(.dark),
@@ -3902,7 +4161,7 @@ main > * {
   gap: 6px;
   width: fit-content;
   max-width: 100%;
-  background: #fff;
+  background: var(--card);
   border-radius: 22px;
   padding: 7px;
   justify-self: center;
@@ -3944,7 +4203,7 @@ main > * {
 .views {
   display: flex;
   gap: 4px;
-  background: #fff;
+  background: var(--card);
   border-radius: 18px;
   padding: 5px;
   flex: none;
@@ -4304,7 +4563,7 @@ select#fileYear {
 }
 .tile {
   border: 0;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   border-radius: 18px;
   padding: 11px 10px;
@@ -4329,7 +4588,7 @@ select#fileYear {
 }
 .tile span {
   font-size: 12px;
-  color: #4c4c4c;
+  color: var(--muted);
 }
 .legend {
   display: flex;
@@ -4367,15 +4626,15 @@ select#fileYear {
   overflow: visible;
 }
 .plot .grid {
-  stroke: #c9c9c9;
+  stroke: var(--line);
   stroke-width: 1;
 }
 .plot .axis {
-  stroke: #9d9d9d;
+  stroke: var(--muted);
   stroke-width: 1;
 }
 .plot .cross {
-  stroke: #8b8b8b;
+  stroke: var(--muted);
   stroke-width: 1;
 }
 .plot text {
@@ -4383,12 +4642,12 @@ select#fileYear {
 }
 .plot .yt {
   font-size: 11px;
-  fill: #515151;
+  fill: var(--muted);
   text-anchor: end;
 }
 .plot .xt {
   font-size: 11.5px;
-  fill: #4a4a4a;
+  fill: var(--muted);
   text-anchor: middle;
 }
 .plot .xt.on {
@@ -4425,12 +4684,12 @@ select#fileYear {
 }
 .plot .ln1-dot {
   fill: var(--s1);
-  stroke: #f2f2f2;
+  stroke: var(--card);
   stroke-width: 2;
 }
 .plot .ln2-dot {
   fill: var(--s2);
-  stroke: #f2f2f2;
+  stroke: var(--card);
   stroke-width: 2;
 }
 .readout {
@@ -4667,7 +4926,7 @@ select#fileYear {
   stroke-width: 3.4;
 }
 .mini .rt {
-  stroke: #4a4a4a;
+  stroke: #5a5a5a;
 }
 .mini .rv {
   stroke: #fff;
@@ -4731,7 +4990,7 @@ th {
   padding: 9px 12px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #474747;
+  color: var(--muted);
   white-space: nowrap;
 }
 td {
@@ -4785,7 +5044,7 @@ td .link {
 .fld > span:first-child {
   font-size: 13px;
   font-weight: 600;
-  color: #4b4b4b;
+  color: var(--muted);
 }
 input:where(:not([type="checkbox"]):not([type="file"])),
 select,
@@ -4794,7 +5053,7 @@ textarea {
   min-width: 0;
   border: 1px solid var(--edge);
   border-radius: 15px;
-  background: #fff;
+  background: var(--card);
   padding: 10px 14px;
   min-height: 48px;
   font-size: 16px;
@@ -4802,7 +5061,7 @@ textarea {
   appearance: none;
 }
 select {
-  background: #fff
+  background: var(--card)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     right 7px center/15px no-repeat;
   padding-left: 11px;
@@ -4816,7 +5075,7 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #757575;
+  color: var(--muted);
 }
 input:focus,
 select:focus,
@@ -4923,7 +5182,7 @@ input.search {
 }
 .amt .ib,
 .secline .ib {
-  background: #fff;
+  background: var(--card);
 }
 .amt .ib.red,
 .secline .ib.red {
@@ -4970,7 +5229,7 @@ input.search {
 }
 .flist li.plain small {
   display: block;
-  color: #5c5c5c;
+  color: var(--muted);
 }
 .moves {
   display: flex;
@@ -5013,7 +5272,7 @@ input.search {
   border: 0;
   border-radius: 12px;
   background: none;
-  color: #444;
+  color: var(--muted);
 }
 .combo.open > .drop {
   background: var(--red);
@@ -5033,7 +5292,7 @@ input.search {
   max-height: 276px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--edge);
   border-radius: 14px;
   box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.35);
@@ -5056,7 +5315,7 @@ input.search {
   display: block;
 }
 .droplist small {
-  color: #5c5c5c;
+  color: var(--muted);
   font-size: 12.5px;
 }
 .droplist button:hover,
@@ -5128,7 +5387,7 @@ input.price-in {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--card);
   border-radius: 24px;
   padding: 10px 12px 10px 20px;
   box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.28);
@@ -5181,7 +5440,7 @@ input.price-in {
   justify-content: center;
 }
 .panel {
-  background: #fff;
+  background: var(--card);
   width: 100%;
   max-width: 560px;
   max-height: calc(100vh - 20px - env(safe-area-inset-top, 0px));
@@ -5532,7 +5791,7 @@ html.lock .toast {
     top: 20px;
     height: calc(100vh - 40px);
     height: calc(100dvh - 40px);
-    background: #fff;
+    background: var(--card);
     border-radius: 28px;
     padding: 18px 12px;
     overflow-y: auto;
@@ -5708,7 +5967,7 @@ html.lock .toast {
     grid-template-rows: auto 1fr auto;
   }
   .acct {
-    background: #fff;
+    background: var(--card);
     padding: 0 15px 0 4px;
   }
   .acct .ava {
@@ -5849,7 +6108,7 @@ input[type="checkbox"]:checked {
 @media (hover: hover) {
   .ib:hover,
   .btn:hover {
-    background: #f4f4f4;
+    background: var(--soft2);
   }
   .box .btn:hover,
   .panel .btn:hover,
@@ -5860,7 +6119,7 @@ input[type="checkbox"]:checked {
   .note-bar .btn:hover,
   .dbar .btn:hover,
   .savebar .btn:hover {
-    background: #e6e6e6;
+    background: var(--soft2);
   }
   .btn.primary:hover,
   .btn.dark:hover,
@@ -5883,10 +6142,10 @@ input[type="checkbox"]:checked {
   .seg button[aria-pressed="false"]:hover,
   .chip[aria-pressed="false"]:hover,
   .views button[aria-pressed="false"]:hover {
-    background: rgba(0, 0, 0, 0.05);
+    background: var(--soft);
   }
   .pager button:not(:disabled):not([aria-current]):hover {
-    background: #e4e4e4;
+    background: var(--soft2);
   }
   .flist > li > button:hover b {
     text-decoration: underline;
@@ -5898,7 +6157,7 @@ input[type="checkbox"]:checked {
   }
   .ct:hover,
   .acct:hover {
-    background: #f1f1f1;
+    background: var(--soft2);
   }
   .make button:hover .ic {
     background: var(--gloss);
@@ -5907,7 +6166,7 @@ input[type="checkbox"]:checked {
   }
   .choice button:hover,
   .choice a:hover {
-    background: #ebebeb;
+    background: var(--soft2);
   }
   .nav:not([aria-current="page"]):hover {
     background: var(--soft);
@@ -6147,6 +6406,11 @@ input[type="checkbox"]:checked {
   box-shadow: none;
 }
 </style>
+<link rel="stylesheet" href="look9.css">
+<script>
+/* dark mode, before anything is drawn */
+try { if (localStorage.getItem("jfmode") === "dark") document.documentElement.setAttribute("data-mode", "dark"); } catch (e) {}
+</script>
 </head>
 
 <body class="locked">
@@ -6180,6 +6444,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 
 <!-- Makes the PDFs -->
 <script src="jspdf.umd.min.js"></script>
+
+<!-- New in version 9, each part in a file of its own -->
+<script src="desk-tools.js"></script>
+<script src="desk-pages.js"></script>
+<script src="desk-people.js"></script>
+<script src="desk-read.js"></script>
+<script src="desk-shell.js"></script>
 
 <script>
 (function () {
@@ -9624,11 +9895,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     "letters",
     "sent",
     "versions",
-    "eways"
+    "eways",
+    /* version 9. work: the records of all new tools, people: the names of the team */
+    "work",
+    "people"
   ];
   /* settings: company details, mails: the automatic mails, texts: ready texts for mails, head: the letterhead,
      docs: numbers and terms, sign: signature and seal */
-  var S = { settings: {}, mails: {}, texts: {}, head: {}, docs: {}, sign: {} };
+  var S = { settings: {}, mails: {}, texts: {}, head: {}, docs: {}, sign: {}, desk: {}, desk9: {} };
   COLS.forEach(function (n) {
     S[n] = [];
   });
@@ -9849,6 +10123,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
    ========================================================== */
   /* ===== UI helpers ===== */
   var ICON = {
+    "building": "<rect x='5' y='3' width='14' height='18' rx='2'/><path d='M9 7h2'/><path d='M13 7h2'/><path d='M9 11h2'/><path d='M13 11h2'/><path d='M10 21v-5h4v5'/>",
+    "list": "<path d='M8 6h13'/><path d='M8 12h13'/><path d='M8 18h13'/><path d='M3 6h.01'/><path d='M3 12h.01'/><path d='M3 18h.01'/>",
+    "moon": "<path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/>",
+    "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
+    "minus": "<path d='M5 12h14'/>",
+    "camera": "<path d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z'/><circle cx='12' cy='13' r='3'/>",
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
     "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     house:
@@ -10380,7 +10660,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     s.arm = false;
     s.panel.className = "panel" + (o.wide ? " wide" : "") + (o.cls ? " " + o.cls : "");
     s.panel.setAttribute("aria-label", title);
-    s.body = h("div", { class: "body" }, content);
+    s.body = h("div", { class: "body" }, content, o.rec ? K.byLine(o.rec, true) : null);
     if (o.guard !== false)
       ["input", "change"].forEach(function (n) {
         s.body.addEventListener(n, function (e) {
@@ -11144,6 +11424,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             h("small", null, s.guest ? "Sample records for checking the app" : s.owner ? "Owner" : "Team member")
           )
         ),
+        K.nameBox(),
         h(
           "div",
           { class: "choice" },
@@ -19194,6 +19475,20 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               )
             : f === "E-way challans"
               ? bar(btn("New e-way challan", "plus", newEway, "primary"))
+            : only === "Proforma invoices"
+            ? bar(
+                btn(
+                  "New proforma",
+                  "plus",
+                  function () {
+                    invoiceSheet(null, { type: "PROFORMA INVOICE" });
+                  },
+                  "primary"
+                ),
+                btn("Upload an old one", "upload", function () {
+                  uploadOld();
+                })
+              )
               : bar(
                   only === "Invoices"
                     ? null
@@ -19221,7 +19516,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 )
       );
       chips.replaceChildren(
-        only
+        only && only !== "Quotations" && only !== "Invoices"
+          ? ""
+          : only
           ? chipRow(only === "Quotations" ? ["All", "Open", "Invoiced"] : ["All", "Unpaid", "Paid"], V.part, function (v) {
               V.part = v;
               rows();
@@ -19243,6 +19540,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 if (f === "Unpaid" && !(isBill(i) && payInfo(i).left > 0.5)) return false;
                 if (f === "Paid" && !(isBill(i) && payInfo(i).s === "Paid" && grandOf(i) > 0)) return false;
                 if (f === "Quotations" && i.docType !== "QUOTATION") return false;
+                if (f === "Proforma invoices" && i.docType !== "PROFORMA INVOICE") return false;
                 if (f === "Invoices" && !isBill(i) && !(only && i.docType === "PROFORMA INVOICE")) return false;
                 if (only && V.part === "Open" && !quoteOpen(i)) return false;
                 if (only && V.part === "Invoiced" && !madeFrom(i).length) return false;
@@ -19446,7 +19744,15 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         return V.billTab === "items" ? "Items" : "Billing";
       },
       sub: function () {
-        if (only) return only === "Quotations" ? "New, sent and saved quotations" : "Tax invoices, bills and proforma invoices";
+        if (only) return (
+            {
+              Quotations: "New, sent and saved quotations",
+              "Proforma invoices": "The bill to show before the real one",
+              "Credit notes": "Takes back all of an invoice, or a part",
+              Challans: "The paper that travels with the goods",
+              "E-way challans": "Transport details of an invoice. The number comes from the government site"
+            }[only] || "Tax invoices, bills and proforma invoices"
+          );
         return V.billTab === "items"
           ? "Equipment and services you quote, with prices"
           : V.billTab === "gst"
@@ -35223,8 +35529,28 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     q.focus();
   }
 
+  /* the numbers of version 8's home page, one tap away from the new one */
+  function titled(v, t, s) {
+    return Object.assign({}, v, {
+      title: function () {
+        return t;
+      },
+      sub: function () {
+        return s;
+      }
+    });
+  }
+  /* the same page with one part of it chosen: payments, expenses, GST */
+  function chosen(v, t, s, set) {
+    return Object.assign(titled(v, t, s), {
+      refresh: function () {
+        set();
+        v.refresh();
+      }
+    });
+  }
   var views = {
-      home: homeView(),
+      overview: titled(homeView(), "More numbers", "Cash inflow, month by month, and what is open"),
       billing: billingView(),
       quotes: billingView("Quotations"),
       bills: billingView("Invoices"),
@@ -35259,6 +35585,40 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       refresh: p.refresh
     };
   })();
+  Object.assign(views, {
+    receipts: chosen(cashView(), "Payments received", "Money that came in, newest first", function () {
+      VS.cashTab = "pays";
+    }),
+    expenses: chosen(spendView(), "Expenses", "Rent, fuel, wages, everything you spend", function () {
+      VS.spendTab = "spend";
+    }),
+    proforma: billingView("Proforma invoices"),
+    credits: billingView("Credit notes"),
+    challans: billingView("Challans"),
+    eway: billingView("E-way challans"),
+    gst: (function () {
+      var el = h("div", { class: "stack" });
+      return {
+        title: function () {
+          return "GST";
+        },
+        sub: function () {
+          return "What you charged, what you paid, what to set aside";
+        },
+        el: el,
+        refresh: function () {
+          gstDraw(el);
+        }
+      };
+    })()
+  });
+  /* a page is made when it is opened for the first time */
+  function viewOf9(name) {
+    if (views[name]) return views[name];
+    if (K.pages9[name]) return (views[name] = K.pages9[name]());
+    var t = K.T9.by[name];
+    return t && t.f ? (views[name] = K.T9.view(t)) : null;
+  }
   var h1 = h("h1"),
     hs = h("p"),
     h1m = h("h1"),
@@ -35285,6 +35645,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     );
   acct.id = "acct";
   /* on the phone: a back arrow on every page that is not in the bar below, and the page name once you scroll */
+  var backB = iconBtn("arrow-left", "Back", function () {
+    if (trail.length) history.back();
+    else nav("home");
+  });
   var tlogo = h(
       "button",
       {
@@ -35321,33 +35685,19 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     { passive: true }
   );
   function mount() {
-    $("#topbar").replaceChildren(
-      h(
-        "button",
-        { class: "menub", type: "button", id: "menuBtn", "aria-label": "Menu", title: "Menu", onclick: mainMenu },
-        ic("menu"),
-        h("span", null, "Menu")
-      ),
-      tlogo,
-      tback,
-      h("div", { class: "ttl" }, h1, hs),
-      tnow,
+    K.mountTop(
       h(
         "div",
-        { class: "tacts" },
-        btn("Create", "plus", createMenu, "primary create"),
-        cloud,
-        iconBtn("search", "Search", searchSheet),
-        bell,
-        iconBtn("settings", "Settings", function () {
-          nav("settings");
-        }),
-        acct
-      )
+        { class: "ttl" },
+        backB,
+        h("img", { src: window.JF_MARK, alt: "", width: "33", height: "38", class: "mark9" }),
+        h("div", null, h1, hs)
+      ),
+      cloud,
+      bell,
+      acct
     );
-    $("#tabs").replaceChildren(
-      h("button", { class: "tab plus", type: "button", "aria-label": "Create", onclick: createMenu }, ic("plus"))
-    );
+    K.mountDock();
   }
   function heads() {
     var v = views[current],
@@ -35355,7 +35705,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       s = v.sub();
     h1.textContent = h1m.textContent = t;
     hs.textContent = hsm.textContent = s;
-    tnow.textContent = current === "home" ? "J Fire Desk" : t;
     document.title = current === "home" ? "J Fire Desk" : t + " - J Fire Desk";
     var n =
       followUps().length +
@@ -35371,16 +35720,18 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   var trail = [],
     SC = {};
   function show(name, back) {
-    if (!views[name]) name = "home";
+    if (!viewOf9(name)) name = "home";
+    K.shut9();
     if (mounted && $("#main").childElementCount && name !== current) {
       SC[current] = window.scrollY;
       if (back) trail.pop();
       else trail.push(current);
     }
-    tlogo.hidden = name !== "home";
-    tback.hidden = name === "home";
-    $("#tabs").hidden = name === "settings";
+    backB.hidden = name === "home";
     current = name;
+    window.JF_SYNC.page(name);
+    K.use9(K.toolOf(name));
+    K.paintDock();
     $("#main").replaceChildren(h("div", { class: "mttl" }, h1m, hsm), ubar, dbar, views[name].el);
     refreshCur();
     window.scrollTo(0, (back && SC[name]) || 0);
@@ -35389,6 +35740,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     if (!LOGIN) return;
     heads();
     views[current].refresh();
+    K.paintDock();
   }
   var rq = 0;
   function refreshSoon() {
@@ -35417,7 +35769,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     );
     cloud.setAttribute("aria-label", s.text);
     cloud.title = s.text;
-    ava.textContent = initial();
+    ava.textContent = (K.nameOf(s.guest ? "guest" : s.email) || initial()).charAt(0).toUpperCase();
+    acct.lastChild.textContent = K.nameOf(s.guest ? "guest" : s.email) || "Account";
     ava.classList.toggle("ok", s.kind === "ok");
     cloud.onclick = function () {
       if (s.kind === "away" && !s.offline) connectNow();
@@ -35528,7 +35881,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       ["texts", "texts"],
       ["letterhead", "head"],
       ["docs", "docs"],
-      ["sign", "sign"]
+      ["sign", "sign"],
+      ["desk", "desk"],
+      ["desk9", "desk9"]
     ].forEach(function (x) {
       db.doc("settings/" + x[0]).onSnapshot(function (snap) {
         S[x[1]] = snap.exists ? snap.data() : {};
@@ -35541,11 +35896,15 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       resetMoney();
       refreshSoon();
     });
-    if (Y.firstTime()) db.batch(guestRecords());
+    if (Y.firstTime()) {
+      db.batch(guestRecords());
+      Y.noteFrom();
+    }
     Y.onChange(function () {
       checkLogin();
       if (!LOGIN) return;
       paintDrive();
+      K.paintOn();
       var s = Y.state();
       if (s.kind === "ok" && s.owner && s.folder && ready.reminders) Y.backfill(pdfKeys());
     });
@@ -35553,6 +35912,165 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     checkLogin();
     endSplash();
   }
+  /* ===== NEW IN VERSION 9: the parts in files of their own =====
+     desk-tools.js, desk-pages.js, desk-people.js, desk-shell.js, desk-read.js. Each gets K: what they use of this file. */
+  var K = {
+    $: $,
+    CATS: CATS,
+    DOCNAME: DOCNAME,
+    MODES: MODES,
+    S: S,
+    addDays: addDays,
+    addM: addM,
+    addMonths: addMonths,
+    amcSheet: amcSheet,
+    area: area,
+    backupSheet: backupSheet,
+    bar: bar,
+    bare: bare,
+    biz: biz,
+    blankItem: blankItem,
+    btn: btn,
+    byDate: byDate,
+    byId: byId,
+    byName: byName,
+    calcInv: calcInv,
+    challanSheet: challanSheet,
+    chipRow: chipRow,
+    cleanLines: cleanLines,
+    clone: clone,
+    closeSheet: closeSheet,
+    combo: combo,
+    countSheet: countSheet,
+    creditSheet: creditSheet,
+    current: function () {
+      return current;
+    },
+    custKey: custKey,
+    custList: custList,
+    customerSheet: customerSheet,
+    db: db,
+    delBtn: delBtn,
+    diffDays: diffDays,
+    dmy: dmy,
+    docMore: docMore,
+    everyCustomer: everyCustomer,
+    ewaySheet: ewaySheet,
+    expenseSheet: expenseSheet,
+    fill: fill,
+    filterItems: filterItems,
+    findItem: findItem,
+    flatLines: flatLines,
+    fld: fld,
+    flow: flow,
+    fmtDate: fmtDate,
+    followUps: followUps,
+    footers: footers,
+    forStock: forStock,
+    fyOf: fyOf,
+    grandOf: grandOf,
+    h: h,
+    hasPrice: hasPrice,
+    ic: ic,
+    iconBtn: iconBtn,
+    importItems: importItems,
+    importLeads: importLeads,
+    importPayments: importPayments,
+    inp: inp,
+    invoiceSheet: invoiceSheet,
+    isBill: isBill,
+    isOpen: isOpen,
+    iso: iso,
+    itemIndex: itemIndex,
+    itemSheet: itemSheet,
+    leadSheet: leadSheet,
+    letterSheet: letterSheet,
+    letterhead: letterhead,
+    lineAmt: lineAmt,
+    lineBtn: lineBtn,
+    lineEditor: lineEditor,
+    longDate: longDate,
+    m2: m2,
+    madeFrom: madeFrom,
+    mailSheet: mailSheet,
+    markDirty: markDirty,
+    monL: monL,
+    monS: monS,
+    money: money,
+    mouSheet: mouSheet,
+    msgSheet: msgSheet,
+    nav: nav,
+    newCredit: newCredit,
+    newEway: newEway,
+    newId: newId,
+    newPdf: newPdf,
+    nextFor: nextFor,
+    nextNo: nextNo,
+    now: now,
+    num: num,
+    once: once,
+    openSheet: openSheet,
+    paged: paged,
+    parse: parse,
+    payInfo: payInfo,
+    paySheet: paySheet,
+    pendingBills: pendingBills,
+    pickItems: pickItems,
+    pill: pill,
+    profitData: profitData,
+    prog: prog,
+    purInfo: purInfo,
+    purchaseSheet: purchaseSheet,
+    qtyT: qtyT,
+    r2: r2,
+    receiptsOf: receiptsOf,
+    refresh: refreshCur,
+    refundSheet: refundSheet,
+    rel: rel,
+    remindSheet: remindSheet,
+    reportSheet: reportSheet,
+    rupeeWords: rupeeWords,
+    saveBtn: saveBtn,
+    saveXlsx: saveXlsx,
+    searchSheet: searchSheet,
+    secHead: secHead,
+    seg: seg,
+    sel: sel,
+    sentSheet: sentSheet,
+    short: short,
+    stamp: stamp,
+    stockData: stockData,
+    stockOf: stockOf,
+    stockSheet: stockSheet,
+    strip: strip,
+    sums: sums,
+    supplierPay: supplierPay,
+    table: table,
+    takeBtn: takeBtn,
+    tcase: tcase,
+    textsSheet: textsSheet,
+    thisMonth: thisMonth,
+    toPay: toPay,
+    toast: toast,
+    today: today,
+    top1: top1,
+    typed: typed,
+    uploadOld: uploadOld,
+    usualTerms: usualTerms,
+    views: views,
+    visitSheet: visitSheet,
+    warrantySheet: warrantySheet,
+    whatItems: whatItems,
+    who: who,
+    write: write,
+    xdate: xdate,
+    xgrid: xgrid,
+    pages9: {}
+  };
+  (window.JF_PARTS || []).forEach(function (p) {
+    p(K);
+  });
+  views.home = K.homeView9();
   start();
 })();
 </script>
