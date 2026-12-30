@@ -13,6 +13,7 @@
   /* ---------- 1. NAMES ---------- */
   function pid(e) { var a = 5381, s = String(e || "").toLowerCase(); for (var i = 0; i < s.length; i++) a = ((a * 33) ^ s.charCodeAt(i)) >>> 0; return "p" + a.toString(36); }
   var mine = (K.myself = function () { return K.byId(S.people, pid(Y.me())) || {}; });
+  K.peopleId = pid;
   K.saveMe = function (d) { var m = K.bare(mine()); return K.db.collection("people").doc(pid(Y.me())).set(Object.assign({ email: Y.me() }, m, d)); };
   K.nameOf = function (e) {
     if (!e) return "";

@@ -6450,6 +6450,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
 <script src="desk-papers.js"></script>
 <script src="desk-pages.js"></script>
 <script src="desk-people.js"></script>
+<script src="desk-sample.js"></script>
 <script src="desk-read.js"></script>
 <script src="desk-shell.js"></script>
 
@@ -12823,7 +12824,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   function receiptSub(r) {
     return r.kind === "month"
       ? "Added for the whole month"
-      : [fmtDate(r.date), r.mode, r.invoiceNo ? "for " + r.invoiceNo : "", r.note].filter(Boolean).join(" · ");
+      : [fmtDate(r.date), r.mode, r.invoiceNo ? "for " + r.invoiceNo : "", r.note, K.byWho("receipts/" + r.id)].filter(Boolean).join(" · ");
   }
   function openReceipt(r) {
     if (r.kind === "month") olderSheet(fyOf(r.date.slice(0, 7)));
@@ -13785,6 +13786,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 return h(
                   "article",
                   { class: "box dcard" },
+                  K.byLine("purchases/" + p.id),
                   h(
                     "button",
                     {
@@ -13870,7 +13872,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           return lineBtn(
             "coins",
             e.to || e.cat || "Expense",
-            [e.to ? e.cat : "", fmtDate(e.date), e.mode, e.note].filter(Boolean).join(" · "),
+            [e.to ? e.cat : "", fmtDate(e.date), e.mode, e.note, K.byWho("expenses/" + e.id)].filter(Boolean).join(" · "),
             h("b", { class: "num" }, money(e.amount)),
             function () {
               expenseSheet(e);
@@ -14975,7 +14977,10 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 draw();
               }),
           btn("Prices from old files", "tag", pricesFromOld),
-          btn("Import a list", "upload", importItems),
+          btn("Upload a list", "upload", function () {
+            K.uploadItems();
+          }),
+          btn("Paste a list", "clipboard-check", importItems),
           VS.priceEdit ? null : takeBtn("items")
         )
       );
@@ -15057,7 +15062,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                         }
                       },
                       ic(kindIcon(i)),
-                      h("span", { class: "grow" }, h("b", null, i.name), h("small", null, itemSub(i))),
+                      h("span", { class: "grow" }, h("b", null, i.name), h("small", null, [itemSub(i), K.byWho("items/" + i.id)].filter(Boolean).join(" · "))),
                       hasPrice(i)
                         ? h("b", { class: "num" }, "₹" + m2(i.rate).replace(/\.00$/, ""))
                         : h("span", { class: "sub" }, "No price")
@@ -15605,13 +15610,13 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     function row(it, n, items) {
       /* a heading between the lines */
       if (it.sec) {
-        var hd = h("input", {
-          type: "text",
+        var hd = h("textarea", {
+          rows: 1,
           class: "hd",
           id: pre + "d-" + n,
           value: it.desc || "",
-          placeholder: "Heading",
-          "aria-label": "Heading " + (n + 1)
+          placeholder: "Section heading",
+          "aria-label": "Section heading " + (n + 1)
         });
         var sumT = h("b", { class: "num" }),
           tips = h("div"),
@@ -15634,10 +15639,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           );
         };
         hd.addEventListener("input", function () {
-          it.desc = hd.value;
+          it.desc = hd.value.replace(/\n/g, " ");
+          autoGrow(hd);
           tip();
           o.changed();
         });
+        setTimeout(function () {
+          autoGrow(hd);
+        }, 0);
         tip();
         it.show9();
         return h(
@@ -16018,7 +16027,15 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         return q ? String(q.t).trim() : "";
       },
       rec = { items: [] },
-      doubt = [];
+      doubt = [],
+      /* version 9: a photo or a scan was read letter by letter. ask: what was not sure, for the marks in the form */
+      ocr = !!rows.ocr,
+      ask = [],
+      sure = function (k, q, least) {
+        if (ocr && q && q.k !== undefined && q.k < (least || 62)) ask.push(k);
+        return q;
+      },
+      UNIT = /^(nos?|no\.|sets?|mtrs?|mts?|rmt|m|kgs?|jobs?|lots?|ltrs?|pcs|each|pairs?|ls|rolls?|box|sq\.?\s?m|sqft|points?|units?|lumpsum)\.?$/i;
     var head = L.slice(0, 30).map(line).join("\n");
     rec.docType = /proforma/i.test(head)
       ? "PROFORMA INVOICE"
@@ -16032,8 +16049,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               ? "TAX INVOICE"
               : "";
     var isQ = rec.docType === "QUOTATION";
-    rec.no = text(/^(quote|quotation|proforma invoice|proforma|tax invoice|invoice|bill)\s*(no|number)\b\.?\s*:?/i);
-    rec.date = anyDate(find(/^((quote|quotation|proforma|invoice|bill)\s*)?date\b\s*:?/i));
+    var noAt = find(/^(quote|quotation|proforma invoice|proforma|tax invoice|invoice|bill|challan|credit note)\s*(no|number)\b\.?\s*:?/i) || find(/^(quote|quotation|invoice)\s*:\s*/i);
+    rec.no = noAt ? String(noAt.t).trim() : "";
+    sure("no", noAt, 80);
+    if (ocr && isQ) {
+      /* the number stands on the paper twice: also inside the reference */
+      var rf = /JFA\/(\d{1,4})\/(20\d\d)/i.exec(all) || /JFA[^\dA-Z]?[I1l|]?(\d{1,4})[\/1lI|](20\d\d)/i.exec(all);
+      if (rf && rf[1] !== rec.no) {
+        rec.no = rf[1];
+        if (ask.indexOf("no") < 0) ask.push("no");
+      }
+    }
+    if (ocr && /^JF[^\d\/]?\s?\d+$/i.test(rec.no) && !isQ) {
+      /* the stroke of JF/42 looks like the letter I in a photo */
+      rec.no = "JF/" + /\d+$/.exec(rec.no)[0];
+      if (ask.indexOf("no") < 0) ask.push("no");
+    }
+    rec.date = anyDate(sure("date", find(/^((quote|quotation|proforma|invoice|bill)\s*)?date\b\s*:?/i), 75));
     if (isQ) {
       rec.ref = text(/^ref(erence)?\.?\s*(no|number)?\b\.?\s*:?/i);
       var days = num(text(/^valid(ity)?\s*\(?days\)?\s*:?/i)),
@@ -16041,6 +16073,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       if (until) rec.validTill = until;
       else if (rec.date) rec.validTill = iso(addDays(parse(rec.date), days || 30));
       rec.subject = text(/^sub(ject)?\s*:/i, true);
+      if (ocr && rec.ref) rec.ref = rec.ref.replace(/^JFA[^\d]{0,2}(?=\d)/i, "JFA/");
+      if (ocr && /^\d+$/.test(rec.no) && rec.ref && rec.ref.indexOf(rec.no) >= 0 && /\d{4}$/.test(rec.ref)) rec.ref = rec.ref.slice(0, rec.ref.indexOf(rec.no)).replace(/[^a-z]+$/i, "") + "/" + rec.no + "/" + rec.ref.slice(-4);
     } else {
       rec.po = text(/^(customer\s*)?p\.?o\.?\s*(no|number)\b\.?\s*:?/i);
       rec.poDate = anyDate(find(/^po date\s*:?/i)) || null;
@@ -16089,10 +16123,14 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           rec.custPhone = ph[3];
           continue;
         }
-        if (!name) name = left;
-        else adr.push(left);
+        if (!name) {
+          name = left;
+          L[i].c.forEach(function (q) {
+            if (q.x < mid && ask.indexOf("custName") < 0) sure("custName", q, 55);
+          });
+        } else adr.push(left);
       }
-      rec.custName = name.replace(/[\s,.;]+$/, "");
+      rec.custName = name.replace(/[\s,.;]+$/, "").replace(ocr ? /^M[\/Il1|]?[Ss5]\b\.?\s*/ : /$^/, "M/S. ");
       rec.custAddress = adr.join("\n");
     }
     if (!rec.custGstin) {
@@ -16102,10 +16140,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         });
       if (gs.length === 1) rec.custGstin = gs[0];
     }
+    if (ocr && rec.custGstin && !K.gstOk(rec.custGstin)) ask.push("custGstin");
     /* the table: from its heading to the first total */
     var t0 = -1;
     for (i = 0; i < L.length && t0 < 0; i++)
       if (/\bdescription\b|\bparticulars\b/i.test(line(L[i])) && /\bq(ty|uantity)\b/i.test(line(L[i]))) t0 = i;
+    if (t0 < 0 && ocr) for (i = 0; i < L.length && t0 < 0; i++) if (/descri|particul/i.test(line(L[i])) && (L[i].c.length > 3 || /q[tfl]?y|quant|rate|amount/i.test(line(L[i])))) t0 = i;
     var rate = num((/gst rate[^\d\n]*([\d.]+)\s*%/i.exec(all) || [])[1]) || 0,
       cg = /cgst\s*@?\s*([\d.]+)\s*%/i.exec(all),
       ig = /igst\s*@?\s*([\d.]+)\s*%/i.exec(all);
@@ -16127,28 +16167,76 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           : 1e9,
         body = [],
         stop =
-          /^(gst type|gst rate|total(\s*(amount|\(|:|[\d,.])|$)|sub\s*total|grand total|amount in words|amount chargeable|quoted amount|taxable value|terms\s*&|declaration|supply\s+[\d,.]+$|sample for checking|page \d)/i;
+          /^(gst type|gst rate|gsttype|total(\s*(amount|\(|:|[\d,.])|$)|sub\s*total|grand total|amount in words|amount chargeable|quoted amount|taxable value|terms\s*&|declaration|supply\s+[\d,.]+$|sample for checking|page \d)/i;
       for (i = t0 + 1; i < L.length; i++) {
         var tx = line(L[i]);
-        if (/^(u\.\s*rate|supply rate|rate \(rs|amount \(rs|\(rs)/i.test(tx) || (/description/i.test(tx) && /qty/i.test(tx))) continue;
+        if (ocr && L[i].p === L[t0].p && L[t0].y - L[i].y < 7) continue; /* bits of the heading itself */
+        if (/^(u\.?\s*rate|supply rate|rate \(rs|amount \(rs|\(rs|rate$)/i.test(tx) || (/description/i.test(tx) && /qty/i.test(tx))) continue;
         if (stop.test(tx) || (/(^|\s)(total amount|total \(taxable|grand total|gst type)/i.test(tx))) {
           if (/^(sample for checking|page \d)/i.test(tx)) continue;
           break;
         }
         body.push(L[i]);
       }
+      /* the lines of the table, when the paper was a picture */
+      var RU = (rows.rules || []).map(function (q) {
+        return q.y + (10 - q.p) * 100000;
+      }).sort(function (a, z) {
+        return z - a;
+      });
+      var qx = 1e9;
+      L[t0].c.forEach(function (q) {
+        if (/^q[tfl]?y|quant/i.test(q.t)) qx = Math.min(qx, q.x);
+      });
       /* rows with a quantity and amounts are items. Rows with text only belong to the item above or below, whichever is closer together. */
       var its = [],
         loose = [];
       body.forEach(function (r) {
         var c = r.c.slice(),
-          o = { r: r, y: r.y + (10 - r.p) * 100000, d: "" },
+          o = { r: r, y: r.y + (10 - r.p) * 100000, d: "", low: 100 },
           nums = [];
+        if (ocr) {
+          c = c.map(function (q) {
+            if (q.x < qx - 9) return q;
+            var t = q.t.replace(/[|\[\]{}_~]/g, "").trim();
+            /* one stroke in the column of the quantity is a one */
+            if (/^[pilIjtT!'7]$/.test(t) && q.x < qx + 45 && q.k < 85) {
+              o.guess = t !== "7";
+              return Object.assign({}, q, { t: t === "7" ? "7" : "1" });
+            }
+            if (!isNum(t) && /\d/.test(t) && !UNIT.test(t)) {
+              var z = t.replace(/[oOQD]/g, "0").replace(/[lI|!]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/^[^\d(-]+/, "").replace(/(\d)[.](\d{3}[.,]\d\d)$/, "$1,$2").replace(/^(\d{1,3})[.,\s]+(\d{3})[.,\s]+(\d\d)$/, "$1,$2.$3").replace(/^(\d+)\s(\d\d)$/, "$1.$2").replace(/(\d)[,](\d\d)$/, "$1.$2");
+              if (isNum(z)) return Object.assign({}, q, { t: z });
+            }
+            if (/^\d{1,3}[.]\d{3}$/.test(t)) return Object.assign({}, q, { t: t.replace(".", ",") }); /* 2.100 is two thousand one hundred */
+            if (/^[-—–=_.:;]+$/.test(t)) return Object.assign({}, q, { t: "-" });
+            return Object.assign({}, q, { t: t });
+          }).filter(function (q) {
+            return q.t;
+          });
+          c.forEach(function (q) {
+            if (q.x < qx - 9 && q.k !== undefined && /[a-z]{3}/i.test(q.t)) o.low = Math.min(o.low, q.k);
+          });
+        }
         while (c.length > 1 && (isNum(c[c.length - 1].t) || /^\d+(\.\d+)?\s*%$/.test(c[c.length - 1].t) || c[c.length - 1].t === "-"))
           nums.unshift(c.pop());
         /* the unit stands between quantity and price */
         var unit = null,
-          q = null;
+          q = null,
+          bare0 = false;
+        /* a list of work without prices: quantity and unit, and nothing behind them */
+        if (c.length > 1 && !nums.some(function (n) { return isNum(n.t); }) && UNIT.test(c[c.length - 1].t) && isNum(c[c.length - 2].t) && c[c.length - 1].x > 180) {
+          unit = c.pop();
+          q = c.pop();
+          nums = [{ t: "0", x: 1e9 }];
+          bare0 = true;
+        } else if (!nums.length && c.length > 1 && /^\d+(\.\d+)?\s*(nos?|sets?|mtrs?|kgs?|jobs?|lots?)\.?$/i.test(c[c.length - 1].t) && c[c.length - 1].x > 180) {
+          var sp0 = /^([\d.]+)\s*(.*)$/.exec(c.pop().t);
+          q = { t: sp0[1] };
+          unit = { t: sp0[2] };
+          nums = [{ t: "0", x: 1e9 }];
+          bare0 = true;
+        } else
         if (nums.length && c.length > 1 && /^[a-z.\/ ]{1,9}$/i.test(c[c.length - 1].t) && c[c.length - 1].x > 180) {
           unit = c.pop();
           if (c.length > 1 && isNum(c[c.length - 1].t)) q = c.pop();
@@ -16158,7 +16246,16 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           unit = { t: sp[1] };
         } else if (nums.length > 2) q = nums.shift();
         if (!q || !nums.length) {
-          loose.push({ y: o.y, x: r.c[0].x, t: line(r), sec: r.c.length === 1 && !/^\d/.test(r.c[0].t) });
+          /* a serial number at the start of the text: here the next item begins */
+          var first = r.c.length > 1 && /^\d{1,3}\s?[.):]{0,2}$/.test(r.c[0].t),
+            cs = first ? r.c.slice(1) : r.c,
+            tl = cs
+              .map(function (n) {
+                return n.t;
+              })
+              .join(" ");
+          if (ocr && !/[a-z0-9]{2}/i.test(tl)) return;
+          loose.push({ y: o.y, x: cs[0].x, t: tl, first: first, low: o.low, sec: !first && r.c.length === 1 && !/^\d/.test(r.c[0].t), cap: tl.length > 5 && tl === tl.toUpperCase() });
           return;
         }
         var pct = nums.filter(function (n) {
@@ -16193,7 +16290,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           o.i.rate = val(m[0].t);
           o.amt = m[1] ? val(m[1].t) : null;
           if (m.length === 1 && o.i.qty) o.amt = null;
+          if (ocr && o.amt && Math.abs(o.amt - lineAmt(o.i)) > 1) {
+            /* price, quantity and amount belong together. One wrong digit shows, and the other two say what it was */
+            var A = o.amt,
+              R = o.i.rate,
+              Qn = o.i.qty,
+              near = function (a, z) {
+                return Math.abs(a - z) <= 1;
+              },
+              qq = R ? A / R : 0;
+            o.fix = true;
+            if (near(Qn * R / 100, A)) o.i.rate = r2(R / 100);
+            else if (near(Qn * R, A / 100)) o.amt = r2(A / 100);
+            else if (qq >= 1 && qq < 10000 && Math.abs(qq - Math.round(qq)) < 0.002) o.i.qty = Math.round(qq);
+            else if (Qn) o.i.rate = r2(A / Qn);
+          }
         }
+        if (bare0) o.amt = null;
         its.push(o);
       });
       /* a heading stands further left than the descriptions */
@@ -16218,7 +16331,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
             )
         ),
         txt = its.reduce(function (a, o, k) {
-          if (o.d) a.push({ y: o.y, t: o.d, k: k });
+          if (o.d) a.push({ y: o.y, t: o.d, k: k, low: o.low });
           return a;
         }, []);
       if (dx > 1e8)
@@ -16229,9 +16342,15 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           .sort(function (a, b) {
             return b - a;
           })[0];
+      /* is there text of an item right above and right below, closer than a normal row? then it is no heading */
+      function between(y) {
+        return loose.some(function (z) {
+          return !z.cap && Math.abs(z.y - y) < 13;
+        });
+      }
       loose.forEach(function (l) {
-        if (l.sec && l.x < dx - 8) txt.push({ y: l.y, t: l.t, sec: true });
-        else txt.push({ y: l.y, t: l.t });
+        if (l.sec && (l.x < dx - 8 || (ocr && l.cap && l.x < dx + 60 && l.t.length > 7 && !between(l.y)))) txt.push({ y: l.y, t: l.t, sec: true });
+        else txt.push({ y: l.y, t: l.t, first: l.first, low: l.low });
       });
       txt.sort(function (a, b) {
         return b.y - a.y;
@@ -16255,7 +16374,18 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
           b0 = dn && dn.d ? dn.y : null,
           gap = [],
           at = seg.length;
+        var cut = up && dn ? RU.filter(function (y) { return y < up.y - 2 && y > dn.y + 2; }) : [],
+          st = seg
+            .map(function (t) {
+              return !!t.first;
+            })
+            .indexOf(true);
         if (!up) at = 0;
+        else if (cut.length)
+          at = seg.filter(function (t) {
+            return t.y > cut[0];
+          }).length;
+        else if (dn && st >= 0) at = st;
         else if (dn) {
           for (var g1 = 1; g1 < seg.length; g1++) gap.push(ys[g1 - 1] - ys[g1]);
           var big = Math.max.apply(null, gap.concat([0])),
@@ -16270,7 +16400,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         });
       }
       its.forEach(function (o) {
-        if (o.d) o.l.push({ y: o.y, t: o.d });
+        if (o.d) o.l.push({ y: o.y, t: o.d, low: o.low });
         o.l.sort(function (a, b) {
           return b.y - a.y;
         });
@@ -16286,9 +16416,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         o.i.desc = ls.join("\n");
         o.top = o.l.length ? o.l[0].y : o.y;
         if (o.i.gst < 0) o.i.gst = /bill of supply/i.test(rec.docType) ? 0 : rate || 18;
-        if (o.amt !== null && Math.abs(o.amt - lineAmt(o.i)) > 1)
-          doubt.push("Check the quantity and price of " + (ls[0] || "one item") + ".");
-        out.push({ y: o.top, i: o.i });
+        var bad = o.amt !== null && Math.abs(o.amt - lineAmt(o.i)) > 1;
+        if (bad) doubt.push("Check the quantity and price of " + (ls[0] || "one item") + ".");
+        var low = o.l.reduce(function (n, t) {
+          return Math.min(n, t.low === undefined ? 100 : t.low);
+        }, 100);
+        out.push({ y: o.top, i: o.i, ask: bad || (ocr && (low < 40 || o.fix || (o.guess && !o.amt) || !ls.length)) });
       });
       txt.forEach(function (t) {
         if (t.sec) out.push({ y: t.y, i: { sec: true, desc: t.t } });
@@ -16300,9 +16433,25 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         return o.i;
       });
       if (two) rec.layout = "supply";
-      /* one line in the middle, right above the table */
-      var up1 = L[t0 - 1] && /supply rate/i.test(line(L[t0 - 1])) ? L[t0 - 2] : L[t0 - 1];
-      if (up1 && up1.c.length === 1 && up1.c[0].x > 120 && !/:/.test(up1.c[0].t) && !/^gstin/i.test(up1.c[0].t)) rec.heading = up1.c[0].t;
+      var above = 0;
+      /* right above the table: the title of the work in the middle, and the first section under it */
+      var hx = t0 - 1,
+        tops = [];
+      if (L[hx] && /supply\s*rate/i.test(line(L[hx]))) hx--;
+      while (hx >= 0 && tops.length < 2 && L[hx].c.length === 1 && /[a-z]{3}/i.test(L[hx].c[0].t) && !/:/.test(L[hx].c[0].t) && !/^(gstin|page|quotation$|tax invoice|proforma)/i.test(L[hx].c[0].t)) tops.unshift(L[hx--].c[0]);
+      if (tops.length === 2 && !(tops[1].x < tops[0].x - 5 || two)) tops.shift();
+      if (tops.length === 2) {
+        rec.heading = tops[0].t;
+        rec.items.unshift({ sec: true, desc: tops[1].t });
+        above = 1;
+      } else if (tops.length && tops[0].x > 120) rec.heading = tops[0].t;
+      else if (tops.length && two) {
+        rec.items.unshift({ sec: true, desc: tops[0].t });
+        above = 1;
+      }
+      out.forEach(function (o, n) {
+        if (o.ask) ask.push("i" + (n + above));
+      });
     }
     rec.items.forEach(function (i) {
       var li = i.sec ? null : findItem(i.desc) || sameItem(i.desc);
@@ -16322,8 +16471,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       }
       rec.tc = tc.join("\n");
     } else rec.tc = "";
-    var gt = /grand total[^\d\n]*([\d,]+(?:\.\d+)?)/i.exec(all),
-      total = gt ? val(gt[1]) : 0;
+    var gt = /grand total.*/i.exec(all),
+      gn = gt ? gt[0].replace(/\([^)]{0,4}\)/g, " ").match(/[\d,]+(?:\.\d+)?/g) || [] : [],
+      total = gn.length ? val(gn[gn.length - 1]) : 0;
     if (!rec.docType) doubt.push("It does not say whether it is a quotation or an invoice.");
     if (!rec.no) doubt.push("The number was not found.");
     if (!rec.date) doubt.push("The date was not found.");
@@ -16332,9 +16482,20 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     if (total && rec.items.length) {
       var mine = calcInv(rec, biz()).grand;
       if (Math.abs(mine - total) > 1)
-        doubt.push("The file says " + m2(total) + " in total, the form comes to " + m2(mine) + ". Compare the items.");
+        ask.push("total"),
+          doubt.push("The file says " + m2(total) + " in total, the form comes to " + m2(mine) + ". Compare the items.");
     }
-    return { rec: rec, total: total, doubt: doubt };
+    ["no", "date", "custName"].forEach(function (k) {
+      if (!rec[k] && ask.indexOf(k) < 0) ask.push(k);
+    });
+    return {
+      rec: rec,
+      total: total,
+      doubt: doubt,
+      ask: ask.filter(function (k, n) {
+        return ask.indexOf(k) === n;
+      })
+    };
   }
   /* the same goods under a slightly different name: "ABC 6KG FIRE EXTINGUISHER (REFILL)" and "ABC 6 KG Fire Extinguisher Refill" */
   function goodsKey(t) {
@@ -16363,206 +16524,23 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   async function readOld(file, name) {
     var k = fileKind({ name: name || file.name, mimeType: file.type })[1],
       rows = [];
-    if (k === "PDF") rows = await pdfRows(file);
-    else if (k === "Excel" && /\.xlsx$/i.test(name || file.name)) rows = await sheetRowsOf(file);
-    else return { kind: k, rec: null, doubt: [] };
+    if (k === "PDF") {
+      rows = await pdfRows(file);
+      /* a scan has pictures and hardly any text */
+      if (rows.length < 8) rows = await K.picRows(file, "PDF");
+    } else if (k === "Excel" && /\.xlsx$/i.test(name || file.name)) rows = await sheetRowsOf(file);
+    else if (k === "Photo") rows = await K.picRows(file, "Photo");
+    else return { kind: k, rec: null, doubt: [], ask: [] };
     if (!rows.length) return { kind: k, rec: null, doubt: [], scan: k === "PDF" };
     return Object.assign({ kind: k }, readPaper(rows));
   }
 
-  /* ===== an old quotation or invoice: read, asked, edited, and only then saved =====
-     o.files: files from this device. o.drive: a file that is in Google Drive already ({ name, blob }) */
+  /* ===== an old quotation, invoice or price list: read, saved, and kept. The work is in desk-read.js ===== */
   function uploadOld(o) {
-    o = o || {};
-    if (o.files) {
-      nextOld(o.files.slice(), {});
-      return;
-    }
-    if (o.drive) {
-      nextOld([o.drive.blob], { name: o.drive.name, kept: true });
-      return;
-    }
-    var p = h("input", {
-      type: "file",
-      multiple: true,
-      class: "hide",
-      accept: ".pdf,.xlsx,image/*,application/pdf",
-      "aria-label": "Choose old quotations or invoices"
-    });
-    p.addEventListener("change", function () {
-      var l = Array.prototype.slice.call(p.files);
-      p.remove();
-      if (l.length) nextOld(l, {});
-    });
-    document.body.append(p);
-    p.click();
+    return K.uploadOld(o);
   }
-  async function nextOld(queue, o) {
-    var file = queue.shift();
-    if (!file) return;
-    var name = o.name || file.name,
-      next = function () {
-        if (queue.length) setTimeout(function () { nextOld(queue, o); }, 80);
-      },
-      got = null;
-    toast("Reading " + name);
-    try {
-      got = await readOld(file, name);
-    } catch (e) {
-      got = { rec: null, doubt: [], bad: true };
-    }
-    var r = got.rec || { items: [] },
-      type = r.docType || "QUOTATION",
-      had = r.no
-        ? S.invoices.filter(function (i) {
-            return (
-              (i.docType || "TAX INVOICE") === type &&
-              String(i.no || "").trim().toLowerCase() === String(r.no).trim().toLowerCase()
-            );
-          })[0]
-        : null,
-      /* the file itself goes to Old files, once the paper is saved or when it is only to be kept */
-      keep = async function () {
-        var Y = window.JF_SYNC,
-          s = Y.state();
-        if (o.kept || s.guest) return true;
-        if (!s.drive) {
-          toast("Google Drive is not connected, so the file itself was not kept. Add it on the Files page later.", true);
-          return false;
-        }
-        try {
-          var f = await Y.openFolder("");
-          if (
-            !f.files.some(function (x) {
-              return x.name === name && num(x.size) === file.size;
-            })
-          )
-            await Y.addFile(f.id, file);
-          OLDF.list = null;
-          return true;
-        } catch (e) {
-          toast("The file itself could not be kept in Google Drive. " + Y.explain(e), true);
-          return false;
-        }
-      },
-      url = URL.createObjectURL(file),
-      seeIt = /^image\//.test(file.type)
-        ? h(
-            "details",
-            { class: "more-box", open: !got.rec },
-            h("summary", null, "The uploaded picture"),
-            h("div", { class: "stack" }, h("img", { src: url, alt: name, class: "oldpic" }))
-          )
-        : h(
-            "div",
-            { class: "actions" },
-            h("a", { class: "btn small", href: url, target: "_blank", rel: "noopener" }, ic("eye"), "See the file")
-          );
-    function edit(from) {
-      closeSheet(function () {
-        var rec = Object.assign({}, r, { docType: type, seen: true });
-        Object.keys(rec).forEach(function (k) {
-          if (rec[k] === "" || rec[k] === null) delete rec[k];
-        });
-        var told = got.rec
-            ? "Filled in from " + name + ". Check everything, change what you want, then tap Save. Nothing is saved before that." +
-              (type === "QUOTATION" ? "" : " If it is already paid, fill in Payment already received.")
-            : "Type in what stands on " + name + ". Nothing is saved before you tap Save.",
-          opt = {
-            told: told,
-            see: h(
-              "div",
-              { class: "stack" },
-              got.doubt.map(function (t) {
-                return h("p", { class: "note warn" }, t);
-              }),
-              seeIt
-            ),
-            saved: function () {
-              keep().then(next);
-            }
-          };
-        if (from) invoiceSheet(had, Object.assign(opt, { from: { n: "", rec: Object.assign({}, bare(had), rec) }, file: name }));
-        else {
-          if (!got.rec) delete rec.seen;
-          invoiceSheet(null, Object.assign(opt, { type: type, start: rec }));
-        }
-      });
-    }
-    var sum = got.rec ? calcInv(r, biz()).grand : 0;
-    openSheet(
-      "Edit before saving?",
-      h(
-        "div",
-        { class: "stack" },
-        h("p", null, h("b", null, name)),
-        got.rec && (r.no || r.items.length)
-          ? h(
-              "div",
-              { class: "totals" },
-              [
-                ["Read as", DOCNAME[type] + " " + (r.no || "without number")],
-                ["Date", r.date ? longDate(r.date) : "Not found"],
-                ["Customer", r.custName || "Not found"],
-                [
-                  "Items",
-                  String(
-                    r.items.filter(function (i) {
-                      return !i.sec;
-                    }).length
-                  )
-                ],
-                ["Total", money(sum)]
-              ].map(function (x) {
-                return h("div", null, h("span", null, x[0]), h("b", null, x[1]));
-              })
-            )
-          : h(
-              "p",
-              { class: "note" },
-              got.bad
-                ? "This file could not be read. You can still type it in."
-                : got.scan || got.kind === "Photo"
-                  ? "This is a picture, so its text cannot be read. The form opens empty with the file beside it."
-                  : "This kind of file cannot be read. The form opens empty."
-            ),
-        got.doubt.map(function (t) {
-          return h("p", { class: "note warn" }, t);
-        }),
-        h(
-          "div",
-          { class: "choice" },
-          had
-            ? choiceRow(
-                "pencil",
-                "Edit it as a new version",
-                DOCNAME[type] + " " + had.no + " is already in the app. The one there is kept as an older version.",
-                function () {
-                  edit(true);
-                }
-              )
-            : choiceRow("pencil", "Edit and save in the app", "The form opens filled in. You save it when it is right.", function () {
-                edit(false);
-              }),
-          o.kept
-            ? null
-            : choiceRow("folder", "Only keep the file", "It goes to Old files in Google Drive as it is", async function () {
-                if (window.JF_SYNC.state().guest) {
-                  toast("The guest login has no Google Drive");
-                  return;
-                }
-                if (await keep()) {
-                  toast("Kept in Old files");
-                  closeSheet(next);
-                }
-              }),
-          choiceRow("x", queue.length ? "Leave this one out" : "Leave it", "Nothing is saved", function () {
-            closeSheet(next);
-          })
-        )
-      ),
-      { guard: false }
-    );
+  function oldFilesNew() {
+    OLDF.list = null;
   }
 
   /* ===== prices from old quotations and invoices =====
@@ -16575,7 +16553,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
         type: "file",
         multiple: true,
         class: "hide",
-        accept: ".pdf,.xlsx,application/pdf",
+        accept: ".pdf,.xlsx,image/*,application/pdf",
         "aria-label": "Choose old quotations or invoices"
       }),
       rows = [],
@@ -18533,7 +18511,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                       h(
                         "small",
                         null,
-                        [c.gstin ? "GSTIN " + c.gstin : "No GSTIN", c.phone, c.typed ? "not in your saved list" : ""]
+                        [c.gstin ? "GSTIN " + c.gstin : "No GSTIN", c.phone, c.typed ? "not in your saved list" : "", c.id ? K.byWho("customers/" + c.id) : ""]
                           .filter(Boolean)
                           .join(" · ")
                       )
@@ -19314,6 +19292,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("invoices/" + i.id),
       h(
         "button",
         {
@@ -19448,6 +19427,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("creditnotes/" + c.id),
       h(
         "button",
         {
@@ -19495,6 +19475,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("challans/" + c.id),
       h(
         "button",
         {
@@ -21037,7 +21018,22 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     var body = h(
       "div",
       { class: "stack" },
-      ask.length ? K.askBox(d, ask) : null,
+      ask.length
+        ? K.askBox(d, ask)
+        : d.file && !isNew
+          ? h(
+              "div",
+              null,
+              btn(
+                "See the old paper",
+                "eye",
+                function () {
+                  return K.seePaper(typeof d.file === "string" ? { name: d.file } : d.file);
+                },
+                "small"
+              )
+            )
+          : null,
       o.told ? h("p", { class: "note" }, o.told) : null,
       o.see || null,
       o.to
@@ -21747,6 +21743,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("eways/" + e.id),
       h(
         "button",
         {
@@ -26265,6 +26262,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               return h(
                 "article",
                 { class: "box dcard" },
+                K.byLine("warranties/" + w.id),
                 h(
                   "button",
                   {
@@ -26706,6 +26704,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               return h(
                 "article",
                 { class: "box dcard" },
+                K.byLine("mous/" + m.id),
                 h(
                   "button",
                   {
@@ -26968,6 +26967,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
               return h(
                 "article",
                 { class: "box dcard" },
+                K.byLine("amc/" + a.id),
                 h(
                   "button",
                   {
@@ -27265,6 +27265,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("leads/" + l.id),
       h(
         "button",
         {
@@ -28198,6 +28199,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                 return h(
                   "article",
                   { class: "box dcard" },
+                  K.byLine("visits/" + v.id),
                   h(
                     "button",
                     {
@@ -31570,6 +31572,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     return h(
       "article",
       { class: "box dcard" },
+      K.byLine("letters/" + l.id),
       h(
         "button",
         {
@@ -32288,7 +32291,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
                       var x = await Y.getFile(f.id);
                       if (f.mimeType && !x.type) x = new Blob([x], { type: f.mimeType });
                       closeSheet(function () {
-                        uploadOld({ drive: { name: f.name, blob: x } });
+                        uploadOld({ drive: { name: f.name, blob: x, id: f.id } });
                       });
                     } catch (z) {
                       toast("Could not get the file. Try again.", true);
@@ -36129,7 +36132,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
       refreshSoon();
     });
     if (Y.firstTime()) {
-      db.batch(guestRecords());
+      var first = guestRecords();
+      db.batch(first);
+      db.batch(K.sample9(first));
       Y.noteFrom();
     }
     Y.onChange(function () {
@@ -36149,10 +36154,12 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
   var K = {
     $: $,
     CATS: CATS,
+    COPIES: COPIES,
     CW: CW,
     DOCNAME: DOCNAME,
     MODES: MODES,
     MX: MX,
+    PHONE: PHONE,
     S: S,
     addDays: addDays,
     addM: addM,
@@ -36183,7 +36190,9 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     custKey: custKey,
     custList: custList,
     customerSheet: customerSheet,
-    db: db,
+    get db() {
+      return db;
+    },
     delBtn: delBtn,
     diffDays: diffDays,
     dmy: dmy,
@@ -36191,6 +36200,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     everyCustomer: everyCustomer,
     ewaySheet: ewaySheet,
     expenseSheet: expenseSheet,
+    fileKind: fileKind,
     fill: fill,
     filterItems: filterItems,
     findItem: findItem,
@@ -36202,6 +36212,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     footers: footers,
     forStock: forStock,
     fyOf: fyOf,
+    goodsKey: goodsKey,
     grandOf: grandOf,
     h: h,
     hasPrice: hasPrice,
@@ -36217,6 +36228,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     isOpen: isOpen,
     iso: iso,
     itemIndex: itemIndex,
+    itemOp: itemOp,
     itemSheet: itemSheet,
     labelCell: labelCell,
     leadSheet: leadSheet,
@@ -36246,14 +36258,18 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     nextNo: nextNo,
     now: now,
     num: num,
+    oldFilesNew: oldFilesNew,
     once: once,
     openSheet: openSheet,
+    over: over,
     paged: paged,
     para: para,
     parse: parse,
     payInfo: payInfo,
     paySheet: paySheet,
     pdfInvoice: pdfInvoice,
+    pdfReader: pdfReader,
+    pdfRows: pdfRows,
     pendingBills: pendingBills,
     pickItems: pickItems,
     pill: pill,
@@ -36264,6 +36280,8 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     putSign: putSign,
     qtyT: qtyT,
     r2: r2,
+    readOld: readOld,
+    readPaper: readPaper,
     receiptsOf: receiptsOf,
     refresh: refreshCur,
     refundSheet: refundSheet,
@@ -36271,6 +36289,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     remindSheet: remindSheet,
     reportSheet: reportSheet,
     rupeeWords: rupeeWords,
+    sameItem: sameItem,
     saveBtn: saveBtn,
     saveXlsx: saveXlsx,
     searchSheet: searchSheet,
@@ -36280,6 +36299,7 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     sentSheet: sentSheet,
     shareSheet: shareSheet,
     shareSheet9: shareSheet9,
+    sheetRowsOf: sheetRowsOf,
     short: short,
     stamp: stamp,
     stockData: stockData,
@@ -36299,7 +36319,6 @@ setTimeout(function () { var s = document.getElementById("splash"); if (s) s.rem
     top1: top1,
     txt: txt,
     typed: typed,
-    uploadOld: uploadOld,
     usualTerms: usualTerms,
     valCell: valCell,
     views: views,
