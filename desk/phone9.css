@@ -171,3 +171,8 @@
 }
 /* the rows of Home use a tall screen */
 @media (max-width: 599px) { .ph9 > .pair9 { flex: 1 1 calc(122px * var(--fs)); height: auto; min-height: calc(120px * var(--fs)); max-height: calc(158px * var(--fs)); } .ph9 > .cal9 { flex: 2.4 1 calc(180px * var(--fs)); max-height: 330px; } .ph9.low1 > .pair9 { flex: none; height: calc(108px * var(--fs)); min-height: 0; } .ph9.low1 > .cal9 { flex: 1 1 0; } .low1 .todo9 li b { -webkit-line-clamp: 1; } }
+/* the whole month stands on the first page, also on a short phone */
+@media (max-width: 599px) {
+  .flow9 { padding: 13px 0 11px; } .flow9 .fkeys { gap: 5px; padding-top: 8px; } .flow9 .fkeys button { height: 28px; min-height: 0; padding: 0 9px; font-size: calc(11.2px * min(var(--fs), 1.1)); }
+  .flow9 .fmon > button { height: clamp(30px, calc((100dvh - 398px - 26px * (var(--fs) - 1) * 5) / 6), 56px); min-height: 0; aspect-ratio: auto; overflow: hidden; padding: 4px 6px; } .flow9 .fmon i { height: 6px; }
+}

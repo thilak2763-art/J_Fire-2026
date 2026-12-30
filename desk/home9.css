@@ -385,7 +385,7 @@ body[data-at^="in-"] .dbar.sample, body[data-at^="create"] .dbar.sample { displa
   .home9 > .today9 input[type="checkbox"], .home9 > .today9 input[type="checkbox"]:not(:checked) { border-color: #ecc9ce; }
 }
 .red9 { background: var(--dark9); box-shadow: inset 0 1px 0 rgba(255,255,255,.13); } .red9 small { color: #c4c4c8; } .red9 .r-foot small.late9 { color: #fff; }
-.btn { text-transform: none; letter-spacing: -.005em; font: 600 calc(13.5px * var(--fs))/1.2 var(--f); } .btn.small { font-size: calc(12.8px * var(--fs)); }
+.btn { text-transform: none; letter-spacing: -.005em; font: 600 calc(13.5px * var(--fs))/1.2 var(--f); } .btn.small { letter-spacing: 0; font-size: calc(12.8px * var(--fs)); }
 
 /* letters that stand on the page itself, not on a box: they follow an own background colour */
 .ttl h1, .tile9 > span, .eight9 button, .pager > span, main > .stack > h4, .stack > h2, .pg9 > h2 { color: var(--onback); }
@@ -407,10 +407,12 @@ body[data-at^="in-"] .dbar.sample, body[data-at^="create"] .dbar.sample { displa
 .gpart9 ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 26px 28px; margin: 18px 0 0; padding: 0; list-style: none; } .gpart9 li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: start; } .gpart9 li > button { padding: 0; border: 0; border-radius: 17px; background: var(--soft2); overflow: hidden; line-height: 0; box-shadow: 0 0 0 1px var(--line); } .gpart9 img { display: block; width: 100%; height: auto; }
 .gpart9 em { display: grid; place-items: center; width: 27px; height: 27px; margin-bottom: 9px; border-radius: 10px; background: #b01016; color: #fff; font: 650 13px var(--f); } .gpart9 h3 { font-size: calc(15px * var(--fs)); line-height: 1.3; } .gpart9 li p { margin-top: 5px; color: var(--muted); font-size: calc(13.4px * var(--fs)); line-height: 1.5; }
 .gbig9 { display: block; width: auto; max-width: 100%; height: auto; max-height: 78vh; margin: 0 auto; border-radius: 22px; } .facts99 { display: grid; gap: 6px; padding: 13px 15px; border-radius: 18px; background: var(--soft2); font-size: calc(13px * var(--fs)); line-height: 1.5; }
-@media (min-width: 1000px) { .gpart9 { padding: 26px 28px; } .gpart9 li { grid-template-columns: minmax(0, 1fr); } .gpart9 li > button { width: 230px; border-radius: 26px; } .gpart9 ol { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); } }
+@media (min-width: 1000px) { .gpart9 { padding: 26px 28px; } .gpart9 li { grid-template-columns: 168px minmax(0, 1fr); gap: 20px; } .gpart9 li > button { border-radius: 21px; } .gpart9 ol { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1040px; } .asks9 { columns: 2; column-gap: 14px; } .asks9 > * { break-inside: avoid; margin-bottom: 14px; } }
 /* the start screen, as on the website: the logo on black */
 #splash { background: #000; } #splash img { width: min(62vw, 330px); height: auto; margin: 0; padding: 0; border-radius: 0; background: none; animation: beat9 1.6s ease-in-out infinite; } #splash > b, #splash > i { display: none; } #splash p { color: #9a9a9a; } #splash p strong { color: #fff; }
 @keyframes beat9 { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } }
 .bgart { background: var(--back) !important; }
 
 .keep99 { display: grid; gap: 8px; padding: 13px 14px; border-radius: 20px; background: var(--soft2); } .keep99 .boxhd { margin: 0; } .keep99 .flist { background: none; } .keep99 .rowlab b { overflow-wrap: anywhere; } .keep99 .btn { background: var(--card); }
+@media (min-width: 1000px) { .gtabs9 { flex-wrap: wrap; margin: 0; padding: 0 0 4px; overflow: visible; } }
+@media (min-width: 1000px) { .asks9.stack { display: block; } }

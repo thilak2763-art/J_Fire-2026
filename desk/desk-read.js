@@ -275,7 +275,7 @@
     sh.onclose = function () { stop = true; };
     function tell() { var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved."; }
     L.forEach(function (x) { x.el = h("li"); x.s = "wait"; list.append(x.el); draw(x); });
-    for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : "This file could not be read. It is not saved."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
+    for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : /password/i.test(String((e && e.name) || "")) ? "This PDF is locked with a password. Open it, save it without the password, then upload that one." : "This file could not be read. It is not saved."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
     say = null; if (L.length > 3) K.ocrStop();
     (sh.el.querySelector("header h3, header h2, h3") || {}).textContent = K.T9.plural(L.length, "paper") + " read"; tell(); L.forEach(function (x) { x.tell = tell; });
   }

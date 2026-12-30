@@ -18,7 +18,7 @@
     });
     return out;
   }
-  function skip(n) { return n === "home" || /^(in-|create$|all$)/.test(n) || (K.small9() && /^(settings|mail|help|guide)$/.test(n)) || (!K.small9() && /^(create-more|calendar|files)$/.test(n)); }
+  function skip(n) { return n === "home" || /^(in-|create$|all$)/.test(n) || (K.small9() && /^(settings|mail|help|guide)$/.test(n)) || (!K.small9() && /^(create-more|calendar|files|guide|help)$/.test(n)); }
   function fold() {
     if (busy || !main) return;
     var name = K.current(), v = K.views[name], root = v && v.el; if (!root || !root.isConnected) return;

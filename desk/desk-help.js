@@ -36,8 +36,8 @@
       ["collect", "Remind a customer", "To collect shows who has not paid and how late it is. Remind opens a ready message for WhatsApp or mail. You read it and send it."]
     ]],
     ["upload", "Old papers", "Bring in what you made before the app", [
-      ["old", "Upload a PDF, a photo or an Excel file", "Press Upload old ones on the page Quotations or Invoices. The number, date, customer, items and prices are read on your own phone or computer, and saved."],
-      ["check", "Check what was hard to read", "A line that was not clear is marked. Compare it with the paper and correct it."],
+      ["old", "Upload a PDF, a photo or an Excel file", "Press Upload an old one on the page Quotations or Invoices. The number, date, customer, items and prices are read on your own phone or computer, and saved."],
+      ["check", "Check what was hard to read", "What was not clear is marked: compare it with the paper and correct it. A bill that a supplier made out to you goes to your purchases, not to your sales."],
       ["files", "The file itself is kept as it is", "The PDF, photo or Excel file goes to Old files in your Google Drive, unchanged. Files shows it, and you can download it in its own format again."]
     ]],
     ["boxes", "Items and stock", "Prices, spares and what is on the shelf", [
@@ -132,7 +132,7 @@
       row("bug", "Report a bug", "Something does not work", function () { write("bug"); }), row("send", "Contact us", MAIL, function () { write("ask"); }));
   };
   K.pages9.help = function () {
-    var root = h("div", { class: "stack" }), out = h("div", { class: "stack" }), q = h("input", { type: "search", class: "search", id: "help-q", placeholder: "Search the answers", "aria-label": "Search the answers" });
+    var root = h("div", { class: "stack" }), out = h("div", { class: "asks9 stack" }), q = h("input", { type: "search", class: "search", id: "help-q", placeholder: "Search the answers", "aria-label": "Search the answers" });
     function draw() {
       var w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean), hit = function (x) { var s = (x[0] + " " + x[1]).toLowerCase(); return w.every(function (y) { return s.indexOf(y) >= 0; }); }, n = 0;
       K.fill(out, ASK.map(function (g) { var l = g[1].filter(hit); n += l.length; return l.length ? h("section", { class: "box ask9" }, h("h2", null, g[0]), l.map(function (x) { return h("details", w.length ? { open: true } : null, h("summary", null, x[0], ic("chevron-down")), h("p", null, x[1])); })) : null; }), n ? null : h("p", { class: "note" }, "No answer has these words. Contact us, and we answer by mail."));

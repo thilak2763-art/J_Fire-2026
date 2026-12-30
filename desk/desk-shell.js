@@ -180,6 +180,11 @@ var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.se
   K.pages9.calendar = function () {
     var t9 = T.by.calendar, root = h("div", { class: "stack" });
     function bar(e) { return h("button", { type: "button", class: "fbar " + e.kind, title: e.what + ", " + e.title, onclick: e.go }, h("span", null, h("b", null, e.title || e.what), h("small", null, e.what)), e.amount ? h("em", null, K.short(e.amount)) : null); }
+    /* on a phone the day comes up from below, so nobody has to look for it on the next page */
+    function peekDay(d, l) {
+      if (!(K.small9 && K.small9()) || !l.length) return;
+      K.openSheet(fmtDate(d) + (d === day() ? ", today" : ""), h("ul", { class: "flist dots9" }, l.map(function (e) { return h("li", { class: e.kind }, h("button", { type: "button", onclick: function () { K.closeSheet(e.go); } }, h("span", { class: "grow" }, h("b", null, e.title || e.what), h("small", null, e.what)), e.amount ? h("b", { class: "num" }, money(e.amount)) : null)); })), { guard: false });
+    }
     function draw() {
       var t = day(); if (!CV.day) CV.day = t; if (!CV.view) CV.view = innerWidth < 760 ? "month" : "week";
       var from = K.addDays(parse(CV.day), -mon(CV.day)), all = events().filter(function (e) { return !CV.off[e.kind]; }), by = {}, ym = CV.day.slice(0, 7), pick = function (d) { return function () { CV.day = d; draw(); }; };
@@ -190,7 +195,7 @@ var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.se
         body = h("div", { class: "fscroll" }, h("div", { class: "fweek" }, h("div", { class: "fheads" }, days.map(function (d, i) { return h("button", { type: "button", "aria-pressed": String(d === CV.day), class: d === t ? "today" : "", onclick: pick(d) }, h("small", null, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]), fmtDate(d)); })), h("div", { class: "fcols" }, at >= 0 ? h("div", { class: "nowline", style: "left:" + ((at + (nw.getHours() + nw.getMinutes() / 60) / 24) / 7 * 100).toFixed(2) + "%" }, h("span", null, "Now")) : null, days.map(function (d) { var l = by[d] || []; return h("div", null, l.slice(0, 8).map(bar), l.length > 8 ? h("button", { class: "fmore", type: "button", onclick: pick(d) }, l.length - 8 + " more") : null); }))));
       } else {
         var n = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), cells = TW.map(function (x) { return h("u", null, x); }); for (var i = 0; i < mon(ym + "-01"); i++) cells.push(h("span"));
-        for (var j = 1; j <= n; j++) (function (d) { var l = by[d] || [], k = {}; l.forEach(function (e) { k[e.kind] = 1; }); cells.push(h("button", { type: "button", class: d === t ? "now" : "", "aria-pressed": String(d === CV.day), "aria-label": fmtDate(d) + ", " + plural(l.length, "entry", "entries"), onclick: pick(d) }, +d.slice(8), COL.filter(function (c) { return k[c[0]]; }).map(function (c) { return h("i", { class: c[0] }); }))); })(ym + "-" + two(j));
+        for (var j = 1; j <= n; j++) (function (d) { var l = by[d] || [], k = {}; l.forEach(function (e) { k[e.kind] = 1; }); cells.push(h("button", { type: "button", class: d === t ? "now" : "", "aria-pressed": String(d === CV.day), "aria-label": fmtDate(d) + ", " + plural(l.length, "entry", "entries"), onclick: function () { pick(d)(); peekDay(d, l); } }, +d.slice(8), COL.filter(function (c) { return k[c[0]]; }).map(function (c) { return h("i", { class: c[0] }); }))); })(ym + "-" + two(j));
         body = h("div", { class: "fmon" }, cells);
       }
       var mine = by[CV.day] || [], steps = Y.changes(3000).filter(function (x) { return iso(new Date(x.t)) === CV.day; });
