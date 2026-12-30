@@ -704,7 +704,7 @@
   /* dates of the new tools. kind: in money comes, out money goes, care maintenance, work something to do */
   T.dates = function () {
     return K.once("dates9", function () {
-      var out = [], put = function (kind, d, text, r) { if (d) out.push({ kind: kind, date: d, text: text, go: function () { T.open(r); } }); };
+      var out = [], put = function (kind, d, text, r) { if (d) out.push({ kind: kind, date: d, text: text, r: r, go: function () { T.open(r); } }); };
       W("orders").forEach(function (r) { if (/Open|Packed/.test(r.stage)) put("work", r.due, "Deliver to " + r.custName, r); });
       W("repeats").forEach(function (r) { if (r.stage === "Active") put("in", r.next, "Bill " + r.custName, r); });
       W("rfq").forEach(function (r) { if (r.stage === "Sent") put("work", r.due, "Prices from " + r.supplier, r); });
