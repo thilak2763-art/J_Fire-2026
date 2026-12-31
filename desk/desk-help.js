@@ -18,8 +18,9 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "One screen for the whole day", "On top: the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, and eight tools with their names. Press anything to open it."],
-      ["widget", "Change a widget", "On a phone, press a widget and hold it. You can change it, move it to the top or take it out. Settings, then Home, shows all widgets in a list."],
+      ["home", "One screen for the whole day", "On top: the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
+      ["widget", "Make Home your own", "Press Edit. Pull a box by its arrows to another place, press its shape to make it smaller or larger, or take it out with the cross. Add a box shows all the others. Done keeps it. Your phone and your computer each keep their own."],
+      ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
       ["top", "The small tile on top", "Day or night, saved in Drive, the network with its speed, and what needs attention. Press one to change it or to see more. The search stands beside it."],
       ["alltools", "Find any tool", "The round button at the bottom right opens all tools. The ones you use most stand first. You can also type a name."],
       ["menu", "The menu", "On a phone, press the round button with your letter. Create, calendar, who is online, history, settings and help are there."]
@@ -134,7 +135,9 @@
       ["The stock list is too long", "On a phone, press Filter above the list to see only what you need, or the small boxes to see more at once. Size makes them smaller or larger."],
       ["How do I change the colours?", "Settings, then Look and size. Choose dark, light or any background colour."],
       ["The letters are too small", "Settings, then Look and size. There are four sizes."],
-      ["Can I change what is on Home?", "On a phone, press a widget and hold it. Or open Settings, then Home."],
+      ["Can I change what is on Home?", "Yes. Press Edit on Home. On a phone it stands beside the joke, on a computer in the line on top. Everybody has their own Home, so a change shows only for you."],
+      ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done."],
+      ["Can I take the joke away?", "Yes. Press Edit, then the cross on Joke of the minute. It stays away until you add it again."],
       ["A tool is missing", "Somebody may have hidden it for the team. All tools, Company, Choose tools shows it again."]
     ]]
   ];

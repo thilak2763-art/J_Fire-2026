@@ -122,3 +122,6 @@
 .ga11 h4 { margin: 0 0 8px; } .ga11 > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ga11 button { display: grid; justify-items: center; align-content: center; gap: 7px; min-width: 0; min-height: 78px; padding: 8px 4px; border: 0; border-radius: 20px; background: var(--soft2); color: var(--ink); font: 550 calc(12px * var(--fs))/1.2 var(--f); text-align: center; cursor: pointer; } .ga11 .ic { width: 22px; height: 22px; } .ga11 button:active { background: var(--redg); color: #fff; }
 @media (min-width: 700px) { .ga11 > div { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (hover: hover) and (pointer: fine) { .ga11 button:hover, .pe11:hover { filter: brightness(1.05); } }
+/* Indian letters need more room */
+html:not([lang="en"]) .jb11 .pe11.sm { font-size: 9.3px; letter-spacing: -.03em; } html:not([lang="en"]) .ga11 button { padding-inline: 2px; font-size: calc(10.6px * var(--fs)); } html:not([lang="en"]) .ga11 span { max-width: 100%; overflow-wrap: anywhere; }
+.w-l b.r { margin: 0; text-align: left; }
