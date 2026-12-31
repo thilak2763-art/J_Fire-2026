@@ -18,8 +18,10 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "One screen for the whole day", "On top: the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
+      ["home", "One screen for the whole day", "On top: your logo, a welcome and a clock, then the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
       ["widget", "Make Home your own", "Press Edit. Pull a box by its arrows to another place, press its shape to make it smaller or larger, or take it out with the cross. Add a box shows all the others. Done keeps it. Your phone and your computer each keep their own."],
+      ["create", "Make something new", "On a phone, press the red Create button in the corner of Home. On a computer it stands on top of every page. Choose a quotation, an invoice, a payment, an item and more."],
+      ["clock", "The logo and the clock", "Press the clock to change it: numbers or hands, 12 or 24 hours, with or without seconds and date. When your papers have a logo of their own, you can show that one here."],
       ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
       ["top", "The small tile on top", "Day or night, saved in Drive, the network with its speed, and what needs attention. Press one to change it or to see more. The search stands beside it."],
       ["alltools", "Find any tool", "The round button at the bottom right opens all tools. The ones you use most stand first. You can also type a name."],
@@ -54,7 +56,8 @@
       ["stock", "Stock", "Purchases add, invoices and challans take away. Count stock puts the number right. An item that runs low shows on Home."],
       ["list", "Long lists, your way", "On a phone the stock pages scroll down. Sort, Filter and Size stand above the list, and beside them list, small boxes or cards. Each page remembers your choice."],
       ["photos", "Photos", "Items, stock, godowns, visits and projects can keep photos. They are made small first, and go to Google Drive."],
-      ["asks", "Asking for an item", "Only an admin changes items and prices. Everybody else presses Ask for an item, and an admin says yes or no."],
+      ["additems", "Add items from a picture or PDF", "On the page Items press Upload a file and choose a photo, PDF, Excel, Word or CSV list. Look through what was read, correct it, and press Add. Nothing is saved before that. Prices that are in your list change only when an admin ticks them."],
+      ["asks", "Who may change items", "Everybody on the team can add items. Only an admin changes or deletes what is in the list. An admin can switch adding off under Settings, Approvals. Then the others press Ask for an item, and an admin says yes or no."],
       ["label", "Bar codes and labels", "Scan with the phone's camera, or with a scanner on the computer. Labels prints a sheet with the codes of your items."]
     ]],
     ["landmark", "Bank, books, GST and Tally", "For you and your accountant", [
@@ -92,7 +95,7 @@
     ]],
     ["Papers", [
       ["Who may approve a bill?", "Settings, then Approvals. The owner and the admins always can. Choose there who else may check or approve, and which papers need it."],
-      ["Why can I not change an item?", "Only an admin changes items and prices. Press Ask for an item, and an admin sees it."],
+      ["Why can I not change an item?", "Everybody can add a new item, but only an admin changes one that is in the list. Open the item and press Something is wrong, and an admin sees it."],
       ["Can a paper show my own language?", "Yes. Settings, then Look and size: choose the second language. The English words stay, and yours stand beside them."],
       ["Can I see a paper before I send it?", "Yes. Press View at the top or the bottom of the form. It also works before you save."],
       ["How do I change a quotation that was already sent?", "Open it, change it and save. The older version is kept, and the paper gets the next version number."],

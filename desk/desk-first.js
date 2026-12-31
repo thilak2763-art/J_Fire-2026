@@ -1,8 +1,8 @@
 /* J FIRE DESK. What has to be known before anything is drawn: version, logo, Google login, look. Until version 8 this stood in index.html. Created by Trexark, www.trexark.com */
 /* The version that shows on the login page and at the bottom of the Settings page */
-window.JF_VERSION = "version 1.12, 31 December 2026";
+window.JF_VERSION = "version 1.13, 31 December 2026";
 /* Goes up with every version. The same number stands in the first lines of index.html, behind every file name there, and in sw.js */
-window.JF_BUILD = 1112;
+window.JF_BUILD = 1113;
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. JF_LOGO: the whole logo on black, for the login page and every PDF and Excel file. JF_MARK: the shield alone, for small places. */

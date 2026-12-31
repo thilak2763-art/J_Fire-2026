@@ -310,7 +310,7 @@
     var again = function () { clearTimeout(t); t = setTimeout(function () { if (root.isConnected) fit(); }, 60); };
     addEventListener("resize", again); wide.addEventListener("change", function () { if (root.isConnected) draw(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
-    return { title: function () { return "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.small9() ? (Y.guest ? "Sample records, " : "") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(day()).getDay()] + (Y.guest ? " " : ", ") + (Y.guest ? fmtDate(day()) : K.longDate(day()).replace(/ \d{4}$/, "")) : K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: h("div", null, root, more), refresh: draw };
+    return { title: function () { return K.helloOn() ? "Home" : "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.small9() ? (Y.guest ? "Sample records, " : "") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(day()).getDay()] + (Y.guest ? " " : ", ") + (Y.guest ? fmtDate(day()) : K.longDate(day()).replace(/ \d{4}$/, "")) : K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: h("div", null, root, more), refresh: draw };
   };
 
   /* ---------- 7. THE PAGE TODAY ---------- */

@@ -291,7 +291,7 @@
       acts.push(btn(ask ? "Check it" : "Open", ask ? "eye" : "pencil", function () { K.over(K.invoiceSheet(K.byId(S.invoices, x.id2)), function () { draw(x); }); }, ask ? "dark small" : "small"));
       if (K.isBill(r) && K.payInfo(r).left > 0.5) acts.push(btn("It is paid", "check", async function () { if (await K.write(function () { return K.db.doc("invoices/" + x.id2).set(K.bare(K.byId(S.invoices, x.id2), { status: "Paid" })); }, "Marked as paid")) draw(x); }, "small"));
       var more = (r.items || []).filter(function (i) { return !i.sec && !i.itemId && num(i.rate) && !K.sameItem(i.desc); });
-      if (more.length) acts.push(btn("Add " + G(more.length, "new item") + " to the list", "package", async function () { var ops = [], its = r.items.map(function (i) { if (more.indexOf(i) < 0) return i; var id = K.newId("items"), ls = i.desc.split("\n"); ops.push(K.itemOp(id, { name: ls[0], spec: ls.slice(1).join("\n"), kind: kindOf(i.desc), hsn: i.hsn, unit: i.unit, rate: num(i.rate), erate: i.erate, gst: num(i.gst) })); return Object.assign({}, i, { itemId: id }); }); ops.push({ path: "invoices/" + x.id2, d: K.bare(r, { items: its }) }); if (await K.write(function () { return K.db.batch(ops); }, G(more.length, "item") + " added")) draw(x); }, "small"));
+      if (more.length) acts.push(btn("Add " + G(more.length, "new item") + " to the list", "package", async function () { var ops = [], its = r.items.map(function (i) { if (more.indexOf(i) < 0) return i; var id = K.newId("items"), ls = i.desc.split("\n"); ops.push(K.itemOp(id, { name: ls[0], spec: ls.slice(1).join("\n"), kind: kindOf(i.desc), hsn: i.hsn, unit: i.unit, rate: num(i.rate), erate: i.erate, gst: num(i.gst) })); return Object.assign({}, i, { itemId: id }); }); K.adding(ops); ops.push({ path: "invoices/" + x.id2, d: K.bare(r, { items: its }) }); if (await K.write(function () { return K.db.batch(ops); }, G(more.length, "item") + " added")) draw(x); }, "small"));
     }
     if (x.bought) { acts = [btn("Open", "pencil", function () { K.over(K.purchaseSheet(K.byId(S.purchases, x.bought)), function () {}); }, "small")]; }
     if (x.s === "ask" && x.from) {
@@ -447,7 +447,7 @@
   }
 
   /* ---------- 6. ITEMS AND PRICES ---------- */
-  var HEAD = { name: /item|name|descr|particular|product|equipment|material/i, rate: /^(?!.*(amount|amt|total)).*(price|rate|mrp|cost)/i, unit: /^\W*(unit|uom)/i, hsn: /hsn|sac/i, gst: /gst|tax\b/i, qty: /^q(ty|uan)/i, amt: /amount|amt|total/i };
+  var HEAD = { name: /item|name|descr|particular|product|equipment|material/i, rate: /^(?!.*(amount|amt|total)).*(price|r[ae]te|mrp|cost)/i, unit: /^\W*(unit|uom)/i, hsn: /hsn|sac/i, gst: /gst|tax\b/i, qty: /^q(ty|uan)/i, amt: /amount|amt|total/i };
   function isN(t) { return /^\(?(rs\.?|₹|%)?\s*[\d,]*\d(\.\d+)?\s*(\/-|\/=)?\)?$/i.test(t); }
   function val(t) { return num(String(t).replace(/rs\.?|₹|\/[-=]|[,\s()%]/gi, "")); }
   /* the lines of a price list: a name and a price, with unit, HSN and GST when they stand there */
@@ -457,10 +457,12 @@
       var c = r.c, hits = {}; c.forEach(function (q) { if (/\d{3}/.test(q.t)) return; Object.keys(HEAD).some(function (k) { if (!hits[k] && HEAD[k].test(q.t) && q.t.length < 34) { hits[k] = q; return true; } }); });
       if (hits.name && (hits.rate || hits.unit || hits.hsn)) { cols = hits; tail = null; return; }
       var nums = c.filter(function (q) { return isN(q.t); }), txt = c.filter(function (q) { return !isN(q.t) && /[a-z]{2}/i.test(q.t); }), mid = function (q) { return (q.x + (q.e || q.x)) / 2; };
-      if ((!txt.length && !(wait && nums.length)) || (txt.length && /^(total|grand|sub total|page|terms|note|date|gst(in)?\b.*:|ph|phone|email|website)/i.test(txt[0].t))) { tail = null; wait = ""; return; }
+      if ((!txt.length && !(wait && nums.length)) || (txt.length && /^(total|grand|sub total|page|terms|note|date|gst(in)?\b.*:|ph|phone|email|website)/i.test(txt[0].t)) || txt.some(function (q) { return /\bdate\s*:/i.test(q.t); })) { tail = null; wait = ""; return; }
       var i = { name: "", unit: "", hsn: "", rate: null, gst: null, k: 100 }, used = [];
       if (cols) Object.keys(cols).forEach(function (k) { if (k === "name") return; var h0 = cols[k], b = null, bd = 60; c.forEach(function (q) { if (used.indexOf(q) >= 0) return; var d = Math.abs(mid(q) - mid(h0)); if (k !== "unit" && !isN(q.t) && !/\d/.test(q.t)) return; if (k === "unit" && isN(q.t)) return; Object.keys(cols).forEach(function (z) { if (z !== k && Math.abs(mid(q) - mid(cols[z])) < d) d = 1e9; }); if (d < bd) { bd = d; b = q; } }); if (b) { used.push(b); if (k === "rate") i.rate = val(b.t); else if (k === "gst") i.gst = val(b.t); else if (k === "hsn") i.hsn = String(b.t).replace(/\D/g, ""); else if (k === "unit") i.unit = b.t; if (b.k !== undefined && k === "rate") i.k = Math.min(i.k, b.k); } });
       else { nums = nums.filter(function (q, n) { return !(q === c[0] && /^\d{1,3}\.?$/.test(q.t)); }); nums.forEach(function (q) { if (/%/.test(q.t)) i.gst = val(q.t); else if (/^\d{4}(\d\d)?(\d\d)?$/.test(q.t.trim()) && !i.hsn && nums.length > 1 && q !== nums[nums.length - 1]) i.hsn = q.t.trim(); else i.rate = val(q.t); }); txt.slice(1).forEach(function (q) { if (/^(nos?|sets?|mtrs?|m|kgs?|jobs?|ltrs?|pcs|pairs?|each)\.?$/i.test(q.t)) { i.unit = q.t; used.push(q); } }); }
+      /* the head of the price column could not be read: the last number on the line that is nothing else */
+      if (cols && !cols.rate && !cols.amt) { var z9 = nums.filter(function (q) { return used.indexOf(q) < 0 && q.x > cols.name.x + 40 && !/%/.test(q.t) && !/^\d{4}(\d\d)?(\d\d)?$/.test(q.t.trim()); }).pop(); if (z9 && val(z9.t)) { i.rate = val(z9.t); used.push(z9); i.k = Math.min(i.k, 45); } }
       i.name = txt.filter(function (q) { return used.indexOf(q) < 0 && (!cols || !cols.rate || q.x < cols.rate.x - 4); }).map(function (q) { if (q.k !== undefined) i.k = Math.min(i.k, q.k); return q.t; }).join(" ").replace(/^\d{1,3}\s*[.):]*\s+(?=[A-Z])/i, "").replace(/\s*[-:.=]+\s*$/, "").trim();
       var m = /^(.*?[a-z)].*?)\s*[-:=.]+\s*(?:rs\.?|₹)?\s*([\d,]+(?:\.\d+)?)\s*(?:\/-)?$/i.exec(i.name); if (i.rate === null && m) { i.name = m[1]; i.rate = val(m[2]); }
       if (i.name && (i.rate === null || !i.rate)) { if (tail && !nums.length) tail.spec = (tail.spec ? tail.spec + "\n" : "") + i.name; wait = i.name; return; }
@@ -470,32 +472,71 @@
     });
     return out;
   };
-  K.uploadItems = function (files) { if (files) return runItems(files); choose(".pdf,.xlsx,.csv,image/*,application/pdf", "Choose a price list or item list", runItems); };
+  /* a list without any price: the lines that look like a name. Nobody can be sure about them, so they are shown without a tick */
+  var NOT = /gst|phone|mobile|\bph\b|e-?mail|www\.|@|address|\bdate\b|^(to|from|dear|sir|madam)\b|subject|total|amount|terms|thank|regards|\bpage\b|\bbank\b|ifsc|invoice|quotation|price list|stock list|item list|list of|\bpvt\b|private limited|\bltd\b|\bagency\b|signat|\b\d{6}\b|\b\d{3} \d{3}\b/i;
+  function plainItems(rows) {
+    var col = null, out = []; rows.some(function (r) {
+      var hd = r.c.filter(function (q) { return q.t.length < 34 && /^\W*(item|name|descr|particular|product|equipment|material)/i.test(q.t); })[0]; if (hd && r.c.length > 1) { col = r.c; out = []; return false; } if (hd && !out.length) return false;
+      if (col && /^(total|terms|note)\b/i.test(r.c[0].t)) return true; /* one cell alone in a table is a heading */ if (col && r.c.length < 2) return false;
+      var i = { name: "", unit: "", hsn: "", rate: null, gst: null, k: 100 }, left = []; r.c.forEach(function (q) { if (q.k !== undefined) i.k = Math.min(i.k, q.k); if (/^\d{4}(\d\d)?(\d\d)?$/.test(q.t.trim())) i.hsn = q.t.trim(); else if (/^\W*\d+(\.\d+)?\s*%$/.test(q.t)) return; else if (/^(\d+\s*)?(nos?|sets?|mtrs?|kgs?|ltrs?|pcs|pairs?|each|box(es)?|bags?|rolls?|packs?|pkts?|sq\.?\s?(m|ft)|jobs?|lots?|units?)\.?$/i.test(q.t)) i.unit = q.t.replace(/[\d.\s]/g, ""); else if (!isN(q.t)) left.push(q.t); });
+      i.name = left.join(" ").replace(/^\W*\d{1,3}\s*[.):]*\s+(?=\S)/, "").replace(/^[-•*·\s]+/, "").replace(/[\s:.=-]+$/, "").trim();
+      if (i.k > 45 && i.name.length > 3 && i.name.length < 90 && /[a-z]{3}/i.test(i.name) && !NOT.test(i.name)) out.push(i); return false;
+    }); return out.slice(0, 150);
+  }
+  K.uploadItems = function (files) { if (files) return runItems(files); choose("image/*,.pdf,.xlsx,.docx,.csv,.txt,application/pdf", "Choose a picture, PDF or list with items", runItems); };
+  /* version 1.13: everything is shown first. Nothing goes into the list before Add is pressed, and a price that is there changes only with a tick of an admin */
   async function runItems(files) {
-    var box = h("div", { class: "stack" }), note = h("p", { class: "note" }, "Reading " + files[0].name), bar = h("i", { class: "prog", style: "--w:4%" }); box.append(note, bar);
-    K.openSheet("Items from a list", box, { guard: false, wide: true });
+    var box = h("div", { class: "stack" }), foot = h("div", { class: "ft13" }), note = h("p", { class: "note" }, "Reading " + files[0].name), bar = h("i", { class: "prog", style: "--w:4%" }); box.append(note, bar);
+    K.openSheet("Items from a file", box, { wide: true, foot: [foot] });
     say = function (p) { bar.style.setProperty("--w", Math.max(4, Math.round(p * 100)) + "%"); };
-    var got = [], bad = [];
+    var got = [], bad = [], kept = [], G = K.T9.plural;
     for (var n = 0; n < files.length; n++) {
-      var f = files[n]; note.textContent = "Reading " + f.name;
+      var f = files[n], why = ""; note.textContent = "Reading " + f.name;
       try {
         var rows, k = K.fileKind({ name: f.name, mimeType: f.type })[1];
-        if (k === "PDF") { rows = await K.pdfRows(f); if (rows.length < 4) rows = await K.picRows(f, "PDF"); } else if (k === "Photo") rows = await K.picRows(f, "Photo"); else if (/\.(csv|tsv|txt)$/i.test(f.name)) rows = K.readText(await f.text()).map(function (r, y) { return { p: 1, y: 1e5 - y * 12, c: r.map(function (v, x) { return { x: 40 + 520 * x / r.length, e: 40 + 520 * (x + 0.8) / r.length, t: String(v).trim() }; }).filter(function (q) { return q.t; }) }; }); else rows = await K.sheetRowsOf(f);
+        if (/\.hei[cf]$/i.test(f.name)) { rows = []; why = whyNot(f.name, k); } else if (k === "PDF") { rows = await K.pdfRows(f); if (rows.length < 4) rows = await K.picRows(f, "PDF"); } else if (k === "Photo") rows = await K.picRows(f, "Photo"); else if (/\.(csv|tsv|txt)$/i.test(f.name)) rows = K.textRows(await f.text()); else if (/\.docx$/i.test(f.name)) rows = await K.wordRows(f); else if (/\.xlsx$/i.test(f.name)) rows = await K.sheetRowsOf(f); else { rows = []; why = whyNot(f.name, k); }
         var p = null; try { p = K.readPaper(rows); } catch (e) {}
         var l = p && p.rec.items.some(function (i) { return !i.sec && num(i.rate) && num(i.qty); }) ? p.rec.items.filter(function (i) { return !i.sec && num(i.rate); }).map(function (i) { var ls = i.desc.split("\n"); return { name: ls[0], spec: ls.slice(1).join("\n"), unit: i.unit, hsn: i.hsn, rate: num(i.rate), erate: i.erate, gst: i.gst, k: p.ask.indexOf("i" + p.rec.items.indexOf(i)) >= 0 ? 0 : 100 }; }) : K.listItems(rows);
-        if (l.length) { got = got.concat(l); keepFile(f, f.name); } else bad.push(f.name);
-      } catch (e) { bad.push(f.name); }
+        var has = l.map(function (i) { return K.goodsKey(i.name).split(" "); }), paper = has.length && p && l[0].k !== undefined && p.rec.items.some(function (i) { return !i.sec && num(i.rate) && num(i.qty); });
+        /* in a list some lines may have no price: they are shown too */
+        if (!paper) l = l.concat(plainItems(rows).filter(function (i) { var w = K.goodsKey(i.name).split(" "); return !has.length || ((i.unit || i.hsn) && !has.some(function (x) { return x.every(function (y) { return w.indexOf(y) >= 0; }) || w.every(function (y) { return x.indexOf(y) >= 0; }); })); }).map(function (i) { i.bare = true; return i; }));
+        if (l.length) { got = got.concat(l); kept.push(f); } else bad.push(f.name + (why ? ": " + why : ""));
+      } catch (e) { bad.push(f.name + (/password/i.test(String((e && e.name) || "")) ? ": this PDF is locked with a password" : /offline|import|fetch|network/i.test(String(e && e.message)) ? ": the reader needs the internet the first time" : "")); }
     }
-    say = null; bar.remove();
+    say = null; bar.remove(); if (!box.isConnected) return;
     var seen = {}; got = got.filter(function (i) { var k = K.goodsKey(i.name); return seen[k] ? false : (seen[k] = 1); });
-    if (!got.length) { note.textContent = "No items with a price were found in " + bad.join(", ") + ". Nothing was changed."; return; }
-    /* saved at once. What stood there before is kept here, so one tap puts it back */
-    var back = [], res = got.map(function (i) { var o = K.findItem(i.name) || K.sameItem(i.name), id = o ? o.id : K.newId("items"), d = o ? Object.assign({}, o, { rate: i.rate, hsn: o.hsn || i.hsn, unit: o.unit || i.unit, erate: num(i.erate) || o.erate }) : { name: i.name, spec: i.spec || "", kind: kindOf(i.name), hsn: i.hsn, unit: i.unit || "Nos", rate: i.rate, erate: i.erate || "", gst: i.gst == null || i.gst > 100 ? 18 : i.gst }; back.push(o ? { path: "items/" + id, d: K.bare(o) } : { path: "items/" + id, x: true }); return { i: i, o: o, id: id, op: K.itemOp(id, d), same: o && num(o.rate) === num(i.rate) }; }), chg = res.filter(function (r) { return !r.same; });
-    var ok = !chg.length || await K.write(function () { return K.db.batch(chg.map(function (r) { return r.op; })); }, K.T9.plural(chg.length, "item") + " saved");
-    if (!ok) { note.textContent = "The items could not be saved. Try again."; return; }
-    var low = res.filter(function (r) { return r.i.k < 50; }).length;
-    note.textContent = [K.T9.plural(res.filter(function (r) { return !r.o; }).length, "new item"), K.T9.plural(res.filter(function (r) { return r.o && !r.same; }).length, "price") + " changed", res.filter(function (r) { return r.same; }).length + " the same"].join(", ") + "." + (low ? " The marked ones were hard to read, please check them." : "") + (bad.length ? " Not read: " + bad.join(", ") + "." : "");
-    K.fill(box, note, h("ul", { class: "flist" }, res.map(function (r) { return h("li", null, h("button", { type: "button", onclick: function () { K.over(K.itemSheet(K.byId(S.items, r.id)), function () {}); } }, h("span", { class: "grow" }, h("b", null, r.i.name), h("small", null, r.o ? (r.same ? "Same price as before" : "Was " + (K.hasPrice(r.o) ? money(r.o.rate) : "without a price")) : ["New", r.i.unit, r.i.hsn ? "HSN " + r.i.hsn : ""].filter(Boolean).join(" · "))), r.i.k < 50 ? K.pill("Check it", "warn") : null, h("b", { class: "num" }, "₹" + K.m2(r.i.rate).replace(/\.00$/, "")))); })),
-      chg.length ? h("div", { class: "actions" }, btn("Put it back as it was", "undo-2", async function () { if (await K.write(function () { return K.db.batch(back); }, "Everything is as before")) K.closeSheet(); })) : null);
+    if (!got.length) { K.fill(box, h("p", null, "No items were found. Nothing was changed."), bad.map(function (b) { return h("p", { class: "note" }, b); }), h("p", { class: "note" }, "It reads PDF, Excel (xlsx), Word (docx), CSV and text files, and clear photos of printed lists. It can not read handwriting, or blurred and dark photos.")); K.fill(foot, btn("Choose another file", "upload", function () { K.closeSheet(function () { K.uploadItems(); }); }, "grow"), btn("Type the item", "plus", function () { K.closeSheet(function () { K.itemSheet(null); }); }, "primary grow")); return; }
+    var may = K.mayItems(), fresh = [], diff = [], old = [];
+    got.forEach(function (i) { var o = K.findItem(i.name) || K.sameItem(i.name); i.o = o; if (!o) { i.on = !i.bare; fresh.push(i); } else if (num(i.rate) && num(i.rate) !== num(o.rate)) { i.on = may && !K.hasPrice(o); diff.push(i); } else old.push(i); });
+    function price(o) { return K.hasPrice(o) ? "₹" + K.m2(o.rate).replace(/\.00$/, "") : "no price"; }
+    function tick(i, t) { var c = h("input", { type: "checkbox", "aria-label": t }); c.checked = !!i.on; c.addEventListener("change", function () { i.on = c.checked; K.markDirty(); go(); }); return (i.tick = c); }
+    function field(label, v, o, put) { var e = h("input", Object.assign({ type: "text", value: v == null ? "" : String(v), "aria-label": label }, o)); e.addEventListener("input", function () { put(e.value.trim()); K.markDirty(); go(); }); return e; }
+    function rowOf(i) {
+      var more = h("div", { class: "mr13", hidden: true }, [["Unit", "unit", {}], ["HSN / SAC", "hsn", { inputmode: "numeric" }], ["GST %", "gst", { inputmode: "decimal" }]].map(function (x) { return h("label", null, h("span", null, x[0]), field(x[0] + " of " + i.name, i[x[1]], x[2], function (v) { i[x[1]] = v; })); })), info = h("button", { type: "button", class: "in13", "aria-expanded": "false", onclick: function () { more.hidden = !more.hidden; info.setAttribute("aria-expanded", String(!more.hidden)); } }, h("span", null, [i.unit, i.hsn ? "HSN " + i.hsn : "", num(i.gst) + "% GST"].filter(Boolean).join(", ")), ic("chevron-down"));
+      return h("li", null, tick(i, "Add " + i.name), field("Name", i.name, { class: "nm13" }, function (v) { i.name = v; }), field("Price of " + i.name, i.rate, { class: "pr13", inputmode: "decimal", placeholder: "Price" }, function (v) { i.rate = v === "" ? null : num(v.replace(/,/g, "")); }), h("div", { class: "un13" }, info, i.k < 50 ? K.pill("Check it", "warn") : null), more);
+    }
+    function all(l) { return l.length > 1 ? btn(l.every(function (i) { return i.on; }) ? "Take every tick away" : "Tick all", null, function () { var on = !l.every(function (i) { return i.on; }); l.forEach(function (i) { i.on = on; i.tick.checked = on; }); this.textContent = on ? "Take every tick away" : "Tick all"; go(); }, "small") : null; }
+    fresh.forEach(function (i) { i.unit = i.unit || "Nos"; if (i.gst == null || i.gst > 100) i.gst = 18; });
+    function part(t, sub, l, rows) { return l.length ? h("section", { class: "box pt13" }, h("div", { class: "boxhd" }, h("h4", null, t)), sub ? h("p", { class: "note" }, sub) : null, rows) : null; }
+    K.fill(box,
+      bad.length ? h("p", { class: "note" }, "Not read: " + bad.join(". ")) : null,
+      part(G(fresh.length, "new item"), fresh.every(function (i) { return i.bare; }) ? "No prices were found. Tick the lines that are items. You can type a price now or later." : "Correct what was read wrong. Only the ticked ones are added.", fresh, [all(fresh), h("ul", { class: "ls13" }, fresh.map(rowOf))]),
+      part(G(diff.length, "item") + " with another price", may ? "These are in your list already. Tick a price to take the new one. A bill of a supplier shows what you pay, not what you charge." : "These are in the list already and stay as they are. An admin can change the price.", diff, [may ? all(diff) : null, h("ul", { class: "ls13 pl13" }, diff.map(function (i) { return h("li", null, may ? tick(i, "New price of " + i.o.name) : null, h("span", { class: "grow" }, h("b", null, i.o.name), h("small", null, "Now " + price(i.o) + ", in the file ₹" + K.m2(i.rate).replace(/\.00$/, "")))); }))]),
+      old.length ? h("details", { class: "more-box" }, h("summary", null, G(old.length, "item") + " in your list already"), h("p", { class: "note" }, old.map(function (i) { return i.o.name; }).join(", "))) : null);
+    function count(l) { return l.filter(function (i) { return i.on; }).length; }
+    function go() { var a = count(fresh), c = count(diff); K.fill(foot, btn(a && c ? "Add " + a + ", change " + G(c, "price") : c ? "Change " + G(c, "price") : a ? "Add " + G(a, "item") : "Nothing is ticked", "check", save, "primary grow")); foot.lastChild.disabled = !a && !c; }
+    var saving = false;
+    async function save() {
+      if (saving) return; var add = fresh.filter(function (i) { return i.on; }), chg = diff.filter(function (i) { return i.on; }), keys = {}, wrong = "";
+      add.forEach(function (i) { var k = i.name.toLowerCase(); if (!i.name) wrong = wrong || "A ticked item has no name"; else if (keys[k]) wrong = wrong || i.name + " is ticked twice"; else if (K.findItem(i.name)) wrong = wrong || i.name + " is in your list already"; else if (num(i.rate) < 0) wrong = wrong || "The price of " + i.name + " is below zero"; keys[k] = 1; });
+      if (wrong) { toast9(wrong); return; }
+      saving = true; var back = [], ops = K.adding(add.map(function (i) { var id = K.newId("items"); back.push({ path: "items/" + id, x: true }); return K.itemOp(id, { name: i.name, spec: i.spec || "", kind: kindOf(i.name), hsn: i.hsn, unit: i.unit || "Nos", rate: i.rate, erate: i.erate || "", gst: num(i.gst) }); })).concat(chg.map(function (i) { back.push({ path: "items/" + i.o.id, d: K.bare(i.o) }); return K.itemOp(i.o.id, Object.assign({}, i.o, { rate: i.rate, hsn: i.o.hsn || i.hsn, erate: num(i.erate) || i.o.erate })); }));
+      var ok = await K.write(function () { return K.db.batch(ops); }, [add.length ? G(add.length, "item") + " added" : "", chg.length ? G(chg.length, "price") + " changed" : ""].filter(Boolean).join(", ")); saving = false; if (!ok) return;
+      K.top1().dirty = false; kept.forEach(function (f) { keepFile(f, f.name); });
+      K.fill(box, h("p", null, [add.length ? G(add.length, "item") + " added to your list" : "", chg.length ? G(chg.length, "price") + " changed" : ""].filter(Boolean).join(", ") + "."), h("ul", { class: "flist" }, add.concat(chg).map(function (i) { return h("li", null, h("div", { class: "rowlab" }, h("span", { class: "grow" }, h("b", null, i.o ? i.o.name : i.name)), h("b", { class: "num" }, num(i.rate) ? "₹" + K.m2(i.rate).replace(/\.00$/, "") : "No price"))); })));
+      K.fill(foot, btn("Put it back as it was", "undo-2", async function () { if (await K.write(function () { return K.db.batch(K.adding(back)); }, "Everything is as before")) K.closeSheet(); }, "grow"), btn("Done", "check", function () { K.closeSheet(); }, "primary grow")); box.closest(".sheet").scrollTop = 0;
+    }
+    go();
   }
+  function toast9(t) { K.toast(t, true); }
 });

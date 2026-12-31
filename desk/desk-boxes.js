@@ -76,6 +76,31 @@
 
   add("collect", WID.collect[0], "alarm-clock", "Money", "s", function (N, s) { return s === "t" ? P.red(N) : WID.collect[3](N); }, { big: "ts" });
   add("todo", "Tasks for today", "list-checks", "Work", "stw", function (N, s) { return WID.todo[3](N, s === "s" ? 2 : s === "w" ? 3 : 5); });
+  /* version 1.13: the company logo on the left, on the right two flat tiles, one above the other */
+  add("hello", "Logo, welcome and clock", "building", "More", "r", function () {
+    var own = K.hasOwnLogo(), c = clockSet(), mine = c.logo === "own" && own, el = h("div", { class: "hi13" },
+      h("button", { type: "button", class: "lg13" + (mine ? " own" : ""), "aria-label": K.biz().name || "Company", onclick: function () { helloSheet(); } }, h("img", { src: mine ? own.logo : window.JF_LOGO, alt: "" })),
+      h("button", { type: "button", class: "we13", onclick: function () { K.me9 && K.small9() ? K.$("#topbar .acct").click() : K.nav("today"); } }, h("small", null, "Welcome"), h("b", { translate: "no" }, K.nameOf(Y.state().guest ? "guest" : Y.state().email) || "Welcome")),
+      h("button", { type: "button", class: "ck13", "data-ck": "1", "aria-label": "Clock. Press to change it", onclick: function () { helloSheet(); } }));
+    ticks(el.lastChild); return el;
+  }, { big: "sr" });
+  function clockSet() { return Object.assign({ h24: false, sec: false, date: true, face: "n", logo: "" }, mine().clock || {}); }
+  function hand(deg, len, cls) { var a = deg * Math.PI / 180; return '<path class="' + cls + '" d="M50 50L' + (50 + len * Math.sin(a)).toFixed(1) + " " + (50 - len * Math.cos(a)).toFixed(1) + '"/>'; }
+  function ticks(el) {
+    var c = clockSet(), t = K.now(), x = t.getHours(), m = t.getMinutes(), s = t.getSeconds(), two = function (n) { return ("0" + n).slice(-2); }, key = [x, m, c.sec ? s : "", K.iso(t), JSON.stringify(c)].join(); if (el.dataset.k === key) return; el.dataset.k = key;
+    K.fill(el, c.face === "h" ? svg('<circle cx="50" cy="50" r="46"/>' + hand((x % 12 + m / 60) * 30, 25, "hh") + hand(m * 6, 37, "mh") + (c.sec ? hand(s * 6, 40, "sh") : "") + '<circle class="pin" cx="50" cy="50" r="4"/>', "fc13") : h("b", null, (c.h24 ? two(x) : x % 12 || 12) + ":" + two(m) + (c.sec ? ":" + two(s) : ""), c.h24 ? null : h("em", null, x < 12 ? "AM" : "PM")),
+      c.date ? h("small", null, t.toLocaleDateString("en-IN", { weekday: "short" }), h("br"), t.toLocaleDateString("en-IN", { day: "numeric", month: "short" })) : null);
+  }
+  function helloSheet() {
+    if (editing) return; var box = h("div", { class: "stack" }), own = K.hasOwnLogo();
+    function set(o) { put({ clock: Object.assign(clockSet(), o) }); draw(); K.refresh(); }
+    function draw() {
+      var c = clockSet(), e = h("div", { class: "ck13 gl9 big13", "data-ck": "1" }), yes = [["1", "Show"], [" ", "Hide"]]; ticks(e);
+      K.fill(box, e, K.fld("Face", K.seg([["n", "Numbers"], ["h", "Hands"]], c.face, function (v) { set({ face: v }); }, "Face")), c.face === "n" ? K.fld("Hours", K.seg([["12", "12 hours"], ["24", "24 hours"]], c.h24 ? "24" : "12", function (v) { set({ h24: v === "24" }); }, "Hours")) : null, K.fld("Seconds", K.seg(yes, c.sec ? "1" : " ", function (v) { set({ sec: v === "1" }); }, "Seconds")), K.fld("Day and date", K.seg(yes, c.date ? "1" : " ", function (v) { set({ date: v === "1" }); }, "Day and date")), own ? K.fld("Logo", K.seg([["", "J Fire logo"], ["own", "Logo of your papers"]], c.logo, function (v) { set({ logo: v }); }, "Logo")) : null, h("p", { class: "note" }, "Only your own Home changes."));
+    }
+    draw(); K.openSheet("Logo and clock", box, { guard: false, foot: [K.btn("Done", "check", function () { K.closeSheet(); }, "primary grow")] });
+  }
+  setInterval(function () { if (!document.hidden) document.querySelectorAll("[data-ck]").forEach(ticks); }, 1000);
   add("money", WID.money[0], "banknote", "Money", "r", WID.money[3]);
   add("joke", "Joke of the minute", "laugh", "More", "r", function () { return X.joke(); });
   add("calendar", "Calendar", "calendar-days", "Time", "wl", WID.calendar[3], { big: "l" });
@@ -149,15 +174,17 @@
   setInterval(function () { var e = document.querySelector("[data-now]"); if (e && !document.hidden) { var n = now(); if (e.firstChild.textContent !== n[0].textContent) { e.firstChild.replaceWith(n[0]); e.children[1].replaceWith(n[1]); } } }, 5000);
 
   /* ---------- 5. WHAT EACH PERSON CHOSE ---------- */
-  var START = { p: ["collect", "todo", "money", "joke", "calendar", "tools"], w: ["strip", "time", "sales", "collect", "last", "tools", "dark", "joke"] }, wait = null, timer = 0;
+  var START = { p: ["hello", "collect", "todo", "money", "joke", "calendar", "tools"], w: ["hello", "strip", "time", "sales", "collect", "last", "tools", "dark", "joke"] }, wait = null, timer = 0;
   function mine() { if (wait) return wait; var b = K.myself().boxes; if (!b) try { b = JSON.parse(Y.pref("boxes11") || "null"); } catch (e) {} return b || {}; }
   /* a Home that was changed before this version keeps its widgets, and gets the joke once */
   function before(k) { var o = P.old(), l = k === "p" ? o[0] : o[1]; if (!l || !l.length) return null; l = l.filter(function (x) { return B[x]; }); if (k === "w") return START.w.concat(l.filter(function (x) { return START.w.indexOf(x) < 0; })); l = l.filter(function (x) { return x !== "tools"; }); var at = l.indexOf("money") + 1; l.splice(at || Math.min(2, l.length), 0, "joke"); l.push("tools"); return l.join() === START.p.join() ? null : l; }
   function name(e) { return String(e).split(":")[0]; }
   function can(k, id) { var b = B[id]; return !!b && (!b.only || b.only === k) && (!b.tool || T.shown([b.tool]).length > 0); }
   function shape(k, e) { var p = String(e).split(":"), s = B[p[0]][k]; return p[1] && s.indexOf(p[1]) >= 0 ? p[1] : s.charAt(0); }
-  function list(k) { return (mine()[k] || before(k) || START[k]).filter(function (e) { return can(k, name(e)); }); }
-  function put(d) { wait = Object.assign({}, mine(), d); Y.pref("boxes11", JSON.stringify(wait)); clearTimeout(timer); if (Y.guest) return; timer = setTimeout(function () { var w = wait; K.saveMe({ boxes: w }).then(function () { if (wait === w) wait = null; }).catch(function () {}); }, 4000); }
+  /* a Home that was changed before version 1.13 gets the logo box once, on top. After that it stays as the person leaves it */
+  function first13(k, l) { return l && String(mine().hi || "").indexOf(k) < 0 && l.map(name).indexOf("hello") < 0 ? ["hello"].concat(l) : l; }
+  function list(k) { return (first13(k, mine()[k] || before(k)) || START[k]).filter(function (e) { return can(k, name(e)); }); }
+  function put(d) { var was = String(mine().hi || ""); ["p", "w"].forEach(function (k) { if (d[k] && was.indexOf(k) < 0) was += k; }); wait = Object.assign({}, mine(), d); if (was) wait.hi = was; Y.pref("boxes11", JSON.stringify(wait)); clearTimeout(timer); if (Y.guest) return; timer = setTimeout(function () { var w = wait; K.saveMe({ boxes: w }).then(function () { if (wait === w) wait = null; }).catch(function () {}); }, 4000); }
   function keep(k, l) { var d = {}; d[k] = l; put(d); K.refresh(); }
   function memo() { return mine().memo || ""; }
   function keepMemo(t) { put({ memo: t }); }
@@ -168,18 +195,20 @@
   function pencil(small) { return h("button", { type: "button", class: "pe11" + (small ? " sm" : ""), "aria-label": "Edit Home", title: "Edit Home", onclick: function () { edit(true); } }, ic("pencil"), h("span", null, small ? "Edit" : "Edit Home")); }
   function usual(k, l) {
     var n = l.map(name); if (l.some(function (e) { return shape(k, e) !== B[name(e)][k].charAt(0); })) return false;
-    if (k === "w") return n.filter(function (x) { return x !== "joke"; }).join() === START.w.filter(function (x) { return x !== "joke"; }).join();
+    var plain = function (x) { return x !== "joke" && x !== "hello"; }; if (k === "w") return n.filter(plain).join() === START.w.filter(plain).join();
     /* on a phone: two halves beside each other, a strip, the calendar, the tools at the end, and no more than fit */
     var half = n.filter(function (x) { return B[x].p.charAt(0) === "s"; }).length;
-    return n[n.length - 1] === "tools" && n.every(function (x) { return WID[x] || x === "joke" || x === "tools"; }) && half < 5 && n.length < 9 && half % 2 === 0;
+    return n[n.length - 1] === "tools" && n.every(function (x) { return WID[x] || x === "joke" || x === "tools" || x === "hello"; }) && half < 5 && n.length < 10 && half % 2 === 0;
   }
   function make(k, e, N) { var id = name(e), el = B[id].draw(N, shape(k, e), k === "w"); if (id === "joke") el = h("div", { class: "jb11" }, el); el.dataset.b = id; return el; }
   function menu(k, n) { return function (el) { el.hold11 = menu(k, n); P.hold(el, function () { choices(k, n); }); return el; }; }
+  /* the box says Welcome already, so the page is simply called Home */
+  K.helloOn = function () { var k = K2(); return list(k).map(name).indexOf("hello") >= 0; };
   K.boxes = { draw: function (root, more, big) {
     var k = big ? "w" : "p", l = list(k), N = P.numbers(), head = big && innerWidth >= 1240, out = [], half = null, jokeIn = l.map(name).indexOf("joke") >= 0;
     if (!slot.isConnected) { var t = document.querySelector("#topbar .ttl"); if (t) t.append(slot); }
     root.className = "home9"; K.fill(more); K.fill(slot, big ? [head && jokeIn && !editing ? X.joke() : null, editing ? null : pencil(innerWidth < 1500)] : null);
-    document.body.classList.toggle("joke11", head && jokeIn && !editing); document.body.classList.toggle("edits11", editing);
+    document.body.classList.toggle("joke11", head && jokeIn && !editing); document.body.classList.toggle("edits11", editing); document.body.classList.toggle("hello13", l.map(name).indexOf("hello") >= 0);
     if (!editing && usual(k, l)) {
       if (big) { l.forEach(function (e, n) { if (name(e) !== "joke") out.push(menu(k, n)(make(k, e, N))); }); K.fill(root, out); if (jokeIn && !head) K.fill(more, h("div", { class: "jb11 un11" }, X.joke())); return; }
       l.forEach(function (e, n) { var id = name(e), el = menu(k, n)(make(k, e, N)); if (id === "joke") el.append(pencil(true)); if (B[id].p.charAt(0) === "s") { if (half) { half.append(el); half = null; } else out.push((half = h("div", { class: "pair9" }, el))); } else out.push(el); });

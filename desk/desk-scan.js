@@ -83,7 +83,7 @@
   function lineOf(i, mode, noGst) { var st = mode === "buy" && K.stockOf(i); return { itemId: i.id, desc: mode === "sell" ? K.itemText(i) : i.name, erate: mode === "sell" ? i.erate || "" : "", hsn: i.hsn || "", qty: 1, unit: i.unit || "", rate: mode === "buy" ? (st && st.cost ? st.cost : "") : mode === "count" ? "" : i.rate == null ? "" : i.rate, gst: noGst ? 0 : num(i.gst) }; }
   /* what to do about a code that is not in the list yet. use(item): goes on with it */
   function unknown(c, use) {
-    var may = K.mayItems(); return { bad: "Not in the item list yet: " + c, more: [btn("I have this item", "search", function () { linkCode(c, use); }, "small"), btn(may ? "Add a new item" : "Ask for this item", "plus", function () { if (live9) live9.close(); if (may) K.itemSheet(null, { from: { code: c }, saved: function (id) { setTimeout(function () { var i = K.byId(S.items, id); if (i) use(i); }, 60); } }); else K.askItem({ code: c, note: "Barcode " + c }); }, "small")] };
+    var may = K.mayAdd(); return { bad: "Not in the item list yet: " + c, more: [btn("I have this item", "search", function () { linkCode(c, use); }, "small"), btn(may ? "Add a new item" : "Ask for this item", "plus", function () { if (live9) live9.close(); if (may) K.itemSheet(null, { from: { code: c }, saved: function (id) { setTimeout(function () { var i = K.byId(S.items, id); if (i) use(i); }, 60); } }); else K.askItem({ code: c, note: "Barcode " + c }); }, "small")] };
   }
   function linkCode(c, use) {
     if (live9) live9.close(); var q = h("input", { class: "search", type: "search", id: "lc-q", placeholder: "Search the item", "aria-label": "Search the item" }), L = h("ul", { class: "flist" }), may = K.mayItems();

@@ -100,7 +100,13 @@
   };
 
   /* ---------- 3. THE ITEM LIST ---------- */
+  /* change and delete: the owner and the admins. Add: everybody who can save, unless an admin switched it off (version 1.13) */
   K.mayItems = function () { return !!conf().openItems || K.isAdmin(); };
+  K.mayAdd = function () { return !(Y.onlySee && Y.onlySee()) && (K.mayItems() || conf().addItems !== false); };
+  /* what this person added since the app was opened can still be corrected or taken back */
+  var fresh = {};
+  K.mayThis = function (i) { return K.mayItems() || !!(i && fresh[i.id]); };
+  K.adding = function (ops) { ops.forEach(function (o) { o.add = true; }); return ops; };
   T.by.itemask = { id: "itemask", name: "Items asked for", one: "Item asked for", icon: "package-plus", hint: "", f: [["name", "Name", "text"], ["unit", "Unit", "text"], ["hsn", "HSN / SAC", "text"], ["rate", "Price", "money"], ["note", "Note", "text"]], title: function (r) { return r.name; }, group: "Stock", noEdit: true };
   function asks() { return T.rows("itemask").slice().sort(function (a, b) { return a.created < b.created ? 1 : -1; }); }
   K.itemAsks = function () { return asks().filter(function (r) { return r.stage === "Asked"; }); };
@@ -112,6 +118,7 @@
     if (K.mayItems() || !ops.some(function (o) { return /^items\//.test(o.path); })) return ops;
     var told = 0, out = []; ops.forEach(function (o) {
       if (!/^items\//.test(o.path)) { out.push(o); return; } var id = o.path.split("/")[1];
+      if (o.add && K.mayAdd() && (fresh[id] || (!o.x && !K.byId(S.items, id)))) { fresh[id] = 1; out.push(o); return; }
       if (o.x || K.byId(S.items, id)) { told = told || 1; return; }
       if (K.itemAsks().some(function (r) { return K.custKey(r.name) === K.custKey(o.d.name); })) return; told = 2; out.push(askOp({ name: o.d.name, unit: o.d.unit, hsn: o.d.hsn, gst: o.d.gst, rate: o.d.rate, kind: o.d.kind, spec: o.d.spec || "", itemId: id }));
     });
@@ -152,7 +159,7 @@
       fill(top, K.seg([["papers", "Papers" + (A.length ? " (" + A.length + ")" : "")], ["items", "Items asked for" + (open.length ? " (" + open.length + ")" : "")]], V.tab, function (v) { V.tab = v; draw(); }, "Which approvals"));
       if (V.tab === "items") {
         var mine = K.mayItems() ? I : I.filter(function (r) { return low(r.by) === low(Y.me()); });
-        fill(box, K.mayItems() ? null : K.bar(btn("Ask for an item", "plus", function () { K.askItem(); }, "primary")), mine.length ? h("ul", { class: "flist box" }, mine.slice(0, 80).map(function (r) { return K.lineBtn(r.change ? "pencil" : "package-plus", r.name, [K.nameOf(r.by), K.when9(r.created), r.note].filter(Boolean).join(" · "), pill(r.stage, r.stage === "Asked" ? "warn" : r.stage === "Added" ? "ok" : ""), function () { askSheet(r); }); })) : h("div", { class: "empty" }, "Nobody has asked for an item."));
+        fill(box, K.mayAdd() ? null : K.bar(btn("Ask for an item", "plus", function () { K.askItem(); }, "primary")), mine.length ? h("ul", { class: "flist box" }, mine.slice(0, 80).map(function (r) { return K.lineBtn(r.change ? "pencil" : "package-plus", r.name, [K.nameOf(r.by), K.when9(r.created), r.note].filter(Boolean).join(" · "), pill(r.stage, r.stage === "Asked" ? "warn" : r.stage === "Added" ? "ok" : ""), function () { askSheet(r); }); })) : h("div", { class: "empty" }, "Nobody has asked for an item."));
         return;
       }
       if (!rules().on) { fill(box, h("div", { class: "empty" }, h("p", null, "Papers go out without an approval now."), K.isAdmin() ? h("div", null, btn("Set it up", "settings", function () { K.openSettings("Approvals"); }, "primary")) : null)); return; }
@@ -176,7 +183,7 @@
           c.on ? h("div", { class: "stack" }, tick("Quotations", c.kinds.quotes !== false, function (v) { put({ kinds: Object.assign({}, c.kinds, { quotes: v }) }); }), tick("Invoices", c.kinds.invoices !== false, function (v) { put({ kinds: Object.assign({}, c.kinds, { invoices: v }) }); }, "Counter sale bills go out at once"), tick("Bills from suppliers", c.kinds.purchases !== false, function (v) { put({ kinds: Object.assign({}, c.kinds, { purchases: v }) }); }), tick("Two steps: first checked, then approved", c.two !== false, function (v) { put({ two: v }); }), tick("Nobody approves what they made themselves", c.other, function (v) { put({ other: v }); }, "Only for a company with two or more people who can approve"), h("div", { class: "grid2 one" }, fld("From this amount on (₹)", from))) : null),
         c.on && c.two !== false ? h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Who can check")), h("p", { class: "note" }, "The owner and the admins always can."), list("ck")) : null,
         c.on ? h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Who can approve")), h("p", { class: "note" }, "The owner and the admins always can."), list("ok")) : null,
-        h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "The item list")), h("p", { class: "note" }, "Only the owner and the admins add and change items. Everybody else picks from the list and can ask for an item."), tick("Let everybody change the item list", conf().openItems, function (v) { keep({ openItems: v }, "Saved").then(draw); })),
+        h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "The item list")), h("p", { class: "note" }, "Everybody on the team can add new items, by hand or from a picture or PDF. Only the owner and the admins change or delete items and prices that are in the list."), tick("Let everybody add new items", conf().addItems !== false, function (v) { keep({ addItems: v }, "Saved").then(draw); }, "Without this they can only ask for an item"), tick("Let everybody change the item list", conf().openItems, function (v) { keep({ openItems: v }, "Saved").then(draw); })),
         admin ? null : h("p", { class: "note" }, "Only an admin can change this."));
     }
     return { el: el, refresh: draw };

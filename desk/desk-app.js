@@ -9099,10 +9099,16 @@
     }
     function draw() {
       if (!K.mayItems()) VS.priceEdit = false;
+      var upB = btn("Upload a file", "upload", function () {
+        K.uploadItems();
+      });
       top.replaceChildren(
-        !K.mayItems() ? bar(btn("Ask for an item", "plus", function () {
+        !K.mayItems() ? bar(K.mayAdd() ? btn("Add item", "plus", function () {
+              itemSheet(null);
+            }, "primary") : JF_SYNC.onlySee() ? null : btn("Ask for an item", "plus", function () {
               K.askItem();
             }, "primary"),
+            K.mayAdd() ? upB : null,
             takeBtn("items")) : bar(
           btn(
             "Add item",
@@ -9112,6 +9118,7 @@
             },
             "primary"
           ),
+          upB,
           VS.priceEdit
             ? null
             : btn("Change prices", "indian-rupee", function () {
@@ -9119,9 +9126,6 @@
                 draw();
               }),
           btn("Prices from old files", "tag", pricesFromOld),
-          btn("Upload a list", "upload", function () {
-            K.uploadItems();
-          }),
           btn("Paste a list", "clipboard-check", importItems),
           btn("Scan", "scan-barcode", function () {
             K.scanAny();
@@ -9258,12 +9262,12 @@
     return { path: "items/" + id, d: r };
   }
   function saveItem(id, o, more) {
-    return db.batch([itemOp(id, o)].concat(more || []));
+    return db.batch(K.adding([itemOp(id, o)]).concat(more || []));
   }
   /* o: from (values for a new item), id (the number it gets), saved (what goes on afterwards) */
   function itemSheet(i, o) {
     o = o || {};
-    if (!K.mayItems()) return i ? K.itemLook(i) : K.askItem(o.from);
+    if (i ? !K.mayThis(i) : !K.mayAdd()) return i ? K.itemLook(i) : K.askItem(o.from);
     var isNew = !i,
       d = i || Object.assign({ kind: "Equipment", unit: "Nos", gst: 18 }, o.from);
     var f = {
@@ -9379,7 +9383,7 @@
             ? null
             : delBtn(async function () {
                 var ok = await write(function () {
-                  return db.collection("items").doc(i.id).delete();
+                  return db.batch(K.adding([{ path: "items/" + i.id, x: true }]));
                 }, "Item deleted");
                 if (ok) closeSheet();
               })
@@ -11120,7 +11124,12 @@
     });
     if (!lines.length) return [];
     /* a separator counts only when most lines use it, the same number of times; commas inside 1,450 do not count */
-    var d =
+    /* every line has the same number of commas outside the quotes: a CSV file, also when a price such as 110 stands behind a 12 */
+    var raw = lines.map(function (l) {
+      return l.replace(/"[^"]*"/g, "").split(",").length;
+    });
+    var csv = lines.length > 1 && raw[0] > 2 && raw.every(function (n) { return n === raw[0]; }) ? "," : "";
+    var d = csv ||
       ["\t", ";", "|", ","].filter(function (ch) {
         var n = lines.slice(0, 30).map(function (l) {
             return (
@@ -12115,7 +12124,7 @@
                 counted
               ),
               btn(
-                K.mayItems() ? "Item is missing? Add it" : "Item is missing? Ask for it",
+                K.mayAdd() ? "Item is missing? Add it" : "Item is missing? Ask for it",
                 "plus",
                 function () {
                   over(itemSheet(null), draw);

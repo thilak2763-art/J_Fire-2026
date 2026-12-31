@@ -190,3 +190,15 @@ html:not([lang="en"]) .eight9 span { font-size: calc(11px * var(--fs)); white-sp
 .set12 { display: grid; gap: 10px; margin-bottom: 14px; } .set12 > h4, .set12 > .note { margin: 0; } .set12 > h4:not(:first-child) { margin-top: 10px; }
 @media (max-width: 999px) { .whole12 .paper10, .whole12 .paper10 .see9box, .whole12 .paper10 .pages9 { max-height: none; } }
 @media (max-width: 380px) { .mid12 .seg button { padding-left: 8px; padding-right: 8px; font-size: .82em; } }
+
+/* ---------- 1.13: ITEMS FROM A FILE ---------- */
+.ft13 { display: flex; flex: 1; gap: 8px; } .ft13:empty { display: none; }
+.pt13 > .btn { justify-self: start; } .pt13 { display: grid; gap: 10px; } .pt13 .note { margin: 0; } .pt13 h4 { margin: 0; }
+.ls13 { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.ls13 > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) 92px; align-items: center; gap: 6px 8px; padding: 10px 0; border-top: 1px solid var(--line); } .ls13 > li:first-child { border-top: 0; }
+.ls13 input[type="checkbox"] { width: 22px; height: 22px; margin: 0; } .ls13 input[type="text"] { width: 100%; min-width: 0; min-height: 42px; padding: 8px 11px; } .ls13 .pr13 { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.un13, .mr13 { grid-column: 2 / -1; } .un13 { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .in13 { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 2px; border: 0; background: none; color: var(--muted); font: 500 calc(12.5px * var(--fs))/1.2 var(--f); cursor: pointer; } .in13 .ic { width: 15px; height: 15px; } .in13[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.mr13:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mr13 label { display: grid; gap: 3px; color: var(--muted); font-size: calc(12px * var(--fs)); }
+.pl13 > li { grid-template-columns: 26px minmax(0, 1fr); } .pl13 > li > .grow { grid-column: 2; } .pl13 > li > .grow:first-child { grid-column: 1 / -1; } .pl13 small { display: block; color: var(--muted); font-size: calc(12.5px * var(--fs)); }
+@media (min-width: 700px) { .ls13 > li { grid-template-columns: 26px minmax(0, 1fr) 120px; } }
+@media (max-width: 699px) { .ls13:not(.pl13) > li > .nm13 { grid-column: 2 / -1; } .ls13 > li > .pr13 { grid-column: 3; grid-row: 2; } .ls13 > li > .un13 { grid-column: 2; grid-row: 2; justify-content: flex-start; flex-wrap: wrap; gap: 2px 8px; } .ls13 .in13 { text-align: left; } }

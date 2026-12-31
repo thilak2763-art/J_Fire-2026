@@ -1696,9 +1696,12 @@ window.JF_SEED = {
     noFile = false;
     seen = "";
   }
+  /* version 1.13: this login may open the company file, but not change it */
+  var onlySee = false;
   async function md5() {
-    var m = await (await api(API + "/" + fileId + "?fields=md5Checksum,trashed,description,appProperties")).json();
+    var m = await (await api(API + "/" + fileId + "?fields=md5Checksum,trashed,description,appProperties,capabilities(canEdit)")).json();
     if (m.trashed) throw new Error("binned");
+    onlySee = !!m.capabilities && m.capabilities.canEdit === false;
     readMails(m.description);
     readOn(m.appProperties);
     return m.md5Checksum || "";
@@ -2824,6 +2827,9 @@ window.JF_SEED = {
     online: peopleOn,
     page: function (p) {
       myPage = p;
+    },
+    onlySee: function () {
+      return onlySee;
     },
     /* who saved a record last and what was changed before */
     past: function (path) {
