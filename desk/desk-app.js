@@ -4191,6 +4191,11 @@
     "cloud-fog": "<path d='M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242'/><path d='M16 17H7'/><path d='M17 21H9'/>",
     "move-diagonal-2": "<path d='M19 13v6h-6'/><path d='M5 11V5h6'/><path d='m5 5 14 14'/>",
     "droplets": "<path d='M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05'/><path d='M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97'/>",
+    "fire-extinguisher": "<path d='M15 6.5V3a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.5'/><path d='M9 18h8'/><path d='M18 3h-3'/><path d='M11 3a6 6 0 0 0-6 6v11'/><path d='M5 13h4'/><path d='M17 10a4 4 0 0 0-8 0v10a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2Z'/>",
+    "siren": "<path d='M7 18v-6a5 5 0 1 1 10 0v6'/><path d='M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z'/><path d='M21 12h1'/><path d='M18.5 4.5 18 5'/><path d='M2 12h1'/><path d='M12 2v1'/><path d='m4.929 4.929.707.707'/><path d='M12 12v6'/>",
+    "gauge": "<path d='m12 14 4-4'/><path d='M3.34 19a10 10 0 1 1 17.32 0'/>",
+    "signpost": "<path d='M12 13v8'/><path d='M12 3v3'/><path d='M2.354 10.354a1.207 1.207 0 0 1 0-1.708l2.06-2.06A2 2 0 0 1 5.828 6h12.344a2 2 0 0 1 1.414.586l2.06 2.06a1.207 1.207 0 0 1 0 1.708l-2.06 2.06a2 2 0 0 1-1.414.586H5.828a2 2 0 0 1-1.414-.586z'/>",
+    "shapes": "<path d='M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z'/><rect x='3' y='14' width='7' height='7' rx='1'/><circle cx='17.5' cy='17.5' r='3.5'/>",
     "wind": "<path d='M12.8 19.6A2 2 0 1 0 14 16H2'/><path d='M17.5 8a2.5 2.5 0 1 1 2 4H2'/><path d='M9.8 4.4A2 2 0 1 1 11 8H2'/>",
     "moon": "<path d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/>",
     "sun": "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>",
@@ -9108,6 +9113,56 @@
         )
       );
     }
+    function oneRow(i) {
+      if (VS.priceEdit) {
+        var f = h("input", {
+          type: "number",
+          inputmode: "decimal",
+          min: "0",
+          step: "any",
+          class: "price-in",
+          id: "pr-" + i.id,
+          "aria-label": "Price of " + i.name,
+          placeholder: "₹",
+          value: edits[i.id] !== undefined ? edits[i.id] : i.rate == null ? "" : i.rate
+        });
+        f.addEventListener("input", function () {
+          if ((f.value === "" ? null : num(f.value)) === (i.rate == null ? null : num(i.rate)))
+            delete edits[i.id];
+          else edits[i.id] = f.value;
+          paintSave();
+        });
+        return h(
+          "li",
+          null,
+          h(
+            "label",
+            { class: "rowlab", for: "pr-" + i.id },
+            h("span", { class: "grow" }, h("b", null, i.name), h("small", null, itemSub(i))),
+            f
+          )
+        );
+      }
+      return h(
+        "li",
+        { "data-item": i.id },
+        h(
+          "button",
+          {
+            type: "button",
+            onclick: function () {
+              itemSheet(i);
+            }
+          },
+          ic(kindIcon(i)),
+          h("span", { class: "grow" }, h("b", null, i.name), h("small", null, [itemSub(i), K.byWho("items/" + i.id)].filter(Boolean).join(" · "))),
+        K.tagOf(i) ? h("span", { class: "pill tag15" + (K.tagOf(i) === "Refill" ? " rf" : "") }, K.tagOf(i)) : null,
+          hasPrice(i)
+            ? h("b", { class: "num" }, "₹" + m2(i.rate).replace(/\.00$/, ""))
+            : h(K.small9() ? "b" : "span", { class: K.small9() ? "num none10" : "sub" }, "No price")
+        )
+      );
+    }
     function draw() {
       if (!K.mayItems()) VS.priceEdit = false;
       var upB = btn("Upload a file", "upload", function () {
@@ -9161,11 +9216,13 @@
         no = S.items.filter(function (i) {
           return !hasPrice(i);
         }).length,
-        p = K.small9() ? paged(rows, "items" + (VS.priceEdit ? "e" : ""), 8, K.stockKey("items") + "|" + VS.itemQ, draw, list) : null;
+        G = null, p = null;
+      if (!VS.priceEdit) G = K.groupItems(rows, function (l) { return h("ul", { class: "flist box" }, l.map(oneRow)); }, draw, VS.itemQ.trim());
+      if (!G) p = K.small9() ? paged(rows, "items" + (VS.priceEdit ? "e" : ""), 8, K.stockKey("items") + "|" + VS.itemQ, draw, list) : null;
       if (p) rows = p.rows;
       list.replaceChildren.apply(
         list,
-        !rows.length
+        G ? [G] : !rows.length
           ? [
               emptyMsg(
                 "items",
@@ -9176,6 +9233,7 @@
               )
             ]
           : [
+              VS.itemQ.trim() || VS.priceEdit ? "" : K.groupBack(draw),
               no
                 ? h(
                     "p",
@@ -9189,55 +9247,7 @@
               h(
                 "ul",
                 { class: "flist box" },
-                rows.map(function (i) {
-                  if (VS.priceEdit) {
-                    var f = h("input", {
-                      type: "number",
-                      inputmode: "decimal",
-                      min: "0",
-                      step: "any",
-                      class: "price-in",
-                      id: "pr-" + i.id,
-                      "aria-label": "Price of " + i.name,
-                      placeholder: "₹",
-                      value: edits[i.id] !== undefined ? edits[i.id] : i.rate == null ? "" : i.rate
-                    });
-                    f.addEventListener("input", function () {
-                      if ((f.value === "" ? null : num(f.value)) === (i.rate == null ? null : num(i.rate)))
-                        delete edits[i.id];
-                      else edits[i.id] = f.value;
-                      paintSave();
-                    });
-                    return h(
-                      "li",
-                      null,
-                      h(
-                        "label",
-                        { class: "rowlab", for: "pr-" + i.id },
-                        h("span", { class: "grow" }, h("b", null, i.name), h("small", null, itemSub(i))),
-                        f
-                      )
-                    );
-                  }
-                  return h(
-                    "li",
-                    { "data-item": i.id },
-                    h(
-                      "button",
-                      {
-                        type: "button",
-                        onclick: function () {
-                          itemSheet(i);
-                        }
-                      },
-                      ic(kindIcon(i)),
-                      h("span", { class: "grow" }, h("b", null, i.name), h("small", null, [itemSub(i), K.byWho("items/" + i.id)].filter(Boolean).join(" · "))),
-                      hasPrice(i)
-                        ? h("b", { class: "num" }, "₹" + m2(i.rate).replace(/\.00$/, ""))
-                        : h(K.small9() ? "b" : "span", { class: K.small9() ? "num none10" : "sub" }, "No price")
-                    )
-                  );
-                })
+                rows.map(oneRow)
               ),
               p ? p.bar : ""
             ]
@@ -9264,7 +9274,7 @@
     };
     /* what other pages keep with an item stays: its barcode, how long it lasts */
     var was = byId(S.items, id) || {};
-    ["code", "life", "x"].forEach(function (k) {
+    ["code", "life", "x", "cat", "sub"].forEach(function (k) {
       var v = o[k] === undefined ? was[k] : o[k];
       if (v !== undefined && v !== null && v !== "") r[k] = v;
     });
@@ -9298,7 +9308,7 @@
       gst: sel(gstOpts(d.gst), String(num(d.gst)), "it-gst"),
       code: K.codeField("it-code", d.code)
     };
-    var more = K.itemMore(d);
+    var more = K.itemMore(d), grp = K.groupPick(d, f.name);
     var shots = K.photos(isNew ? "" : "items/" + i.id, {
       name: function () {
         return f.name.value.trim() || "Item";
@@ -9336,7 +9346,9 @@
           gst: f.gst.value,
           code: c,
           life: num(f.life.value) || "",
-          x: more.get()
+          x: more.get(),
+          cat: grp.get().cat || "",
+          sub: grp.get().sub || ""
         }, shots.ops("items/" + id));
       }, "Item saved");
       if (ok && o.saved) await o.saved(id);
@@ -9348,6 +9360,7 @@
         "div",
         { class: "stack" },
         fld("Name, as it should print on the quotation", f.name),
+        grp.el,
         fld("Technical text under the name (optional)", f.spec),
         h(
           "div",

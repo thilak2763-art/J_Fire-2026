@@ -104,7 +104,9 @@
   function grid(list) { var n = list.length; return h("div", { class: "tiles8" + (n > 12 ? " many" : ""), style: "--n:" + (n > 12 ? 6 : n > 8 ? 5 : 4) }, list); }
   K.grid9 = grid; K.tile9 = tile;
   Object.keys(PART).forEach(function (p) {
-    K.pages9["in-" + p] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return PART[p][0]; }, sub: function () { return plural(T.shown(PART[p][2]).length, "tool"); }, el: root, refresh: function () { K.fill(root, grid(K.byUse9("p-" + p, T.shown(PART[p][2])).map(toolTile))); } }; };
+    K.pages9["in-" + p] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return PART[p][0]; }, sub: function () { return plural(T.shown(PART[p][2]).length, "tool"); }, el: root, refresh: function () {
+      var n = 0; root.className = "icons9 subs15"; K.fill(root, K.subsOf(p, T.shown(PART[p][2])).map(function (s) { return h("section", null, h("h3", null, s[0], h("small", null, s[1].length)), h("div", { class: "tl15" }, K.byUse9("p-" + p, s[1]).map(function (id) { return toolTile(id, n++); }))); }));
+    } }; };
   });
   /* All tools: the five that are always in colour, then every group with the four tools this person uses most. The group's name opens all of them */
   var FIVE = [["bills", "Invoice"], ["quotes", "Quotation"], ["counter", "Billing"], ["eway", "E-way"], ["receipts", "Payment"]], BRIEF = { items: "Items, prices", stock: "Stock count", places: "Stores", batches: "Batches", collect: "To collect", moves: "Cash and bank", assets: "Equipment", calendar: "Calendar", visits: "Visits", amc: "AMC service", team: "Team", about: "About us", tools: "Workflow", "import": "Bring in a list", choose: "Choose tools", returns: "Returns", online: "Online orders", mou: "Agreements", bookings: "Bookings", check: "Books check", billing: "All papers" };
@@ -117,13 +119,19 @@
       var all = Object.keys(PART).filter(function (p) { return T.shown(PART[p][2]).length; }), five = T.shown(FIVE.map(function (x) { return x[0]; })), per = small ? 4 : 8, five2 = {};
       FIVE.forEach(function (x) { five2[x[0]] = x[1]; }); at = Math.min(at, Math.ceil(all.length / per) - 1);
       K.fill(out, h("div", { class: "five9" }, K.byUse9("five", five).map(function (id) { return h("button", { type: "button", class: K.INK9[id], onclick: function () { K.openTool(id); } }, ic(T.by[id].icon), h("span", null, five2[id])); })),
-        h("div", { class: "packs9" }, all.slice(at * per, at * per + per).map(function (p) {
-          var ids = T.shown(PART[p][2]), top = K.byUse9("g-" + p, ids.filter(function (id) { return five.indexOf(id) < 0; })).slice(0, 4);
-          return h("section", null, h("button", { class: "p-h", type: "button", "aria-label": PART[p][0] + ", all " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, "All " + ids.length)), top.map(function (id) { var n = T.by[id].n && T.by[id].n(); return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", null, ic(T.by[id].icon)), h("span", null, K.brief9(id)), n ? h("em", null, n > 99 ? "99+" : n) : null); }));
-        })), all.length > per ? K.pager(all.length, per, at + 1, function (n) { at = n - 1; draw(); }) : null);
+        small ? h("div", { class: "cats15 tools15" }, all.map(function (p) {
+          var ids = T.shown(PART[p][2]), n = ids.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
+          return h("button", { type: "button", "aria-label": PART[p][0] + ", " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1]), n ? h("u", null, n > 99 ? "99+" : n) : null), h("em", null, ids.length), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, K.subsOf(p, ids).map(function (s) { return s[0]; }).join(", ")));
+        })) : h("div", { class: "map15" }, all.map(function (p) {
+          var ids = T.shown(PART[p][2]);
+          return h("section", null, h("button", { type: "button", class: "p15", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1])), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, ids.length + " tools")), K.subsOf(p, ids).map(function (s) {
+            var l = K.byUse9("p-" + p, s[1]), n = l.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
+            return h("button", { type: "button", onclick: function () { K.nav("in-" + p); } }, h("span", null, h("b", null, s[0]), h("small", null, l.map(K.brief9).join(", "))), n ? h("em", null, n > 99 ? "99+" : n) : h("small", null, l.length));
+          }));
+        })));
     }
     q.addEventListener("input", draw); root.append(q, out);
-    return { title: function () { return "All tools"; }, sub: function () { return T.shown(T.list.map(function (t) { return t.id; })).length + " tools, yours first"; }, el: root, refresh: draw };
+    return { title: function () { return "All tools"; }, sub: function () { return T.shown(T.list.map(function (t) { return t.id; })).length + " tools in 8 categories"; }, el: root, refresh: draw };
   };
   document.addEventListener("keydown", function (e) {
     if (!/^in-/.test(K.current()) || document.documentElement.classList.contains("lock") || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || !/^[a-z0-9]$/.test(e.key)) return;
