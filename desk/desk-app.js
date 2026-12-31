@@ -16022,6 +16022,10 @@
   function ewayName(e) {
     return "E-way challan " + (e.no || "") + " " + (e.custName || "");
   }
+  /* the official number has 12 digits. 14 may come from 1 January 2027, so both are taken */
+  function ewbOk(n) {
+    return /^(\d{12}|\d{14})$/.test(String(n || ""));
+  }
   function ewayNo(e) {
     return String(e.ewb || "").replace(/(\d{4})(?=\d)/g, "$1 ");
   }
@@ -16210,9 +16214,9 @@
     }
     function tell() {
       var n = digits();
-      state.className = "note" + (n.length === 12 ? "" : " warn");
+      state.className = "note" + (ewbOk(n) ? "" : " warn");
       state.textContent =
-        n.length === 12
+        ewbOk(n)
           ? "The paper carries the official number " + ewayNo({ ewb: n }) + "."
           : "Until the official number is typed in, the paper is marked: not valid as an e-way bill. The number comes from the government site ewaybillgst.gov.in.";
     }
@@ -16332,8 +16336,8 @@
         toast("Add the challan number", true);
         return null;
       }
-      if (!look && (n && n.length !== 12)) {
-        toast("The official e-way bill number has 12 digits. This one has " + n.length + ".", true);
+      if (!look && (n && !ewbOk(n))) {
+        toast("The official e-way bill number has 12 or 14 digits. This one has " + n.length + ".", true);
         f.ewb.focus();
         return null;
       }
@@ -16473,7 +16477,7 @@
     var b = biz(),
       c = newPdf(),
       d = c.d,
-      ok = String(e.ewb || "").length === 12,
+      ok = ewbOk(e.ewb),
       col = CW / 3;
     letterhead(c, b, "E-WAY CHALLAN", "FOR THE GOODS OF " + (DOCNAME[e.docType] || "TAX INVOICE").toUpperCase() + " " + e.docNo);
     if (!ok) {
@@ -31037,6 +31041,7 @@
     everyCustomer: everyCustomer,
     ewaySheet: ewaySheet,
     ewaysOf: ewaysOf,
+    ewbOk: ewbOk,
     expenseSheet: expenseSheet,
     face: face,
     fileKind: fileKind,

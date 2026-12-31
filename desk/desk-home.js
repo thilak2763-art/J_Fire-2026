@@ -80,7 +80,7 @@
      Real headlines, read at their source and saved on one day. They go away by themselves when they get old. Notices of the team stand before them. */
   var NEWS = { saved: "2026-12-30", days: 45, list: [
     ["Building rules", "The new national building standard, NBCS 2026, binds only where a state or city takes it into its own rules", "ANPC", "2026-12-05", "https://anpcpmc.com/nbcs-2026-state-adoption-status/"],
-    ["E-way bills", "From 1 January, e-way bill numbers grow from 12 to 14 digits", "Kashmir Despatch", "2026-12-19", "https://kashmirdespatch.com/gst-from-1-january-2027-what-changes-for-businesses/"],
+    ["E-way bills", "E-way bill numbers may get 14 digits instead of 12 from 1 January", "Kashmir Despatch", "2026-12-19", "https://kashmirdespatch.com/gst-from-1-january-2027-what-changes-for-businesses/"],
     ["Hospitals", "New Health Ministry guidelines ask hospitals for regular fire drills and audits", "Outlook India", "2026-05-05", "https://www.outlookindia.com/healthcare-spotlight/hospitals-told-to-step-up-fire-safety-as-govt-unveils-revised-2026-guidelines"]
   ] }, newsAt = 0;
   function notices() { var t = day(); return W("notices").filter(function (n) { return !n.until || n.until >= t; }).sort(K.byDate); }

@@ -117,7 +117,8 @@
       ["What is Close a month for?", "It locks the bills and entries up to that month, so that the numbers you gave your accountant stay the same. An admin can open it again."],
       ["Why does Balance say Not set?", "The app does not know what was in the bank at the start. Write it once: Money, Cash and bank, kind Start."],
       ["Is my GST return filed by the app?", "No. The app gives an Excel file with the numbers for your accountant. The filing is done on the government site."],
-      ["Does it make the real e-way bill number?", "No. It prepares the details. The number comes from the government's e-way bill site."]
+      ["Does it make the real e-way bill number?", "No. It prepares the details. The number comes from the government's e-way bill site."],
+      ["How many digits has an e-way bill number?", "12. From 1 January 2027 new ones may have 14. The app takes both, and refuses any other length, so a typing mistake shows at once."]
     ]],
     ["Saving and safety", [
       ["Where are my records?", "In one file in the Google Drive of the owner, with a PDF of every paper and an Excel file with all records. Trexark has no copy."],

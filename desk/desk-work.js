@@ -33,7 +33,7 @@
     if (!K.isBill(i) || i.counter) return null;
     var g = K.goodsOf(i.items).filter(function (l) { return num(l.gst) > 0; }), k = K.calcInv(Object.assign({}, i, { items: g }), K.biz()), v = r2(k.taxable + k.tax), lim = K.ewayLimit(k.intra);
     if (v <= lim) return null;
-    return { value: v, limit: lim, has: i.id ? K.ewaysOf(i).filter(function (e) { return String(e.ewb || "").length === 12; })[0] : null };
+    return { value: v, limit: lim, has: i.id ? K.ewaysOf(i).filter(function (e) { return K.ewbOk(e.ewb); })[0] : null };
   };
   K.ewayMissing = function () { return K.once("eway10", function () { var from = K.iso(K.addDays(K.today(), -15)); return S.invoices.filter(function (i) { if ((i.date || "") < from) return false; var n = K.ewayNeed(i); return n && !n.has; }).sort(K.byDate); }); };
   K.ewayBox = function (admin) {
