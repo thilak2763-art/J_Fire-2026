@@ -3999,6 +3999,11 @@
    ========================================================== */
   /* ===== UI helpers ===== */
   var ICON = {
+    "laugh": "<circle cx='12' cy='12' r='10'/><path d='M18 13a6 6 0 0 1-6 5 6 6 0 0 1-6-5h12Z'/><path d='M9 9h.01'/><path d='M15 9h.01'/>",
+    "move": "<path d='M12 2v20'/><path d='m15 19-3 3-3-3'/><path d='m19 9 3 3-3 3'/><path d='M2 12h20'/><path d='m5 9-3 3 3 3'/><path d='m9 5 3-3 3 3'/>",
+    "hourglass": "<path d='M5 22h14'/><path d='M5 2h14'/><path d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/><path d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/>",
+    "globe": "<circle cx='12' cy='12' r='10'/><path d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/><path d='M2 12h20'/>",
+    "arrow-down": "<path d='M12 5v14'/><path d='m19 12-7 7-7-7'/>",
     "cloud-check":
       "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/><path d='m8.7 14 2.1 2.1 3.9-3.9'/>",
     "cloud-alert":
@@ -28577,7 +28582,7 @@
       return [K.langPanel(), K.lookPanel(), size];
     }]);
     T.splice(1, 0, ["Home", function () {
-      return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Widgets on Home")), h("p", { class: "note" }, "On a phone. On Home you can also press a widget and hold it."), K.homeWidgets()), h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "More on Home, on a computer")), h("p", { class: "note" }, "They stand below the rest. None is there until you add one."), K.homeWidgets(true))];
+      return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Boxes on Home")), K.homeWidgets())];
     }]);
     T.push(["Guide and help", function () {
       return [K.helpPanel()];

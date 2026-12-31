@@ -8,7 +8,7 @@
    2  Today: the quick tasks, made from the records that are due
    3  News and notices
    4  The boxes of Home on a computer
-   5  Home on a phone: widgets that can be changed, and eight tools
+   5  The small boxes, and eight tools. Which ones stand on Home, their shapes and their order: see desk-boxes.js
    6  Home itself, and how it is made to fit
    7  The page Today
    ========================================================== */
@@ -184,8 +184,8 @@
         h("span", { class: "ring9", title: "Paid part of the bills of this month" }, svg("0 0 100 100", '<circle cx="50" cy="50" r="42"/><circle class="on" cx="50" cy="50" r="42" stroke-dasharray="' + (c * p).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 50 50)"/>'), h("span", null, h("b", null, Math.round(p * 100) + "%"), "paid")),
         h("strong", null, money(N.all).length > 11 ? K.short(N.all) : money(N.all)), N.late ? late((money(N.late).length > 10 ? K.short(N.late) : money(N.late)) + " is late") : h("small", null, N.open.length ? "Nothing is late" : "Everything is paid")));
     }],
-    todo: ["To-do list", "list-checks", 1, function () {
-      var l = K.tasks9().filter(function (x) { return !x.on; }).slice(0, 2);
+    todo: ["To-do list", "list-checks", 1, function (N, many) {
+      var l = K.tasks9().filter(function (x) { return !x.on; }).slice(0, many || 2);
       return h("section", { class: "w9 todo9", "aria-label": "To-do list" }, l.length ? h("ul", null, l.map(function (x) {
         var c = h("input", { type: "checkbox", "aria-label": "Done: " + x.text }); c.addEventListener("change", function () { tick(x, c.checked); });
         return h("li", null, h("label", null, c), h("button", { type: "button", onclick: x.go }, h("b", null, x.text), x.when ? x.late ? late(x.when) : h("small", null, x.when) : null));
@@ -230,48 +230,28 @@
       var l = m[4](); return h("section", { class: "w9 gl9 v10" }, h("button", { class: "w-go", type: "button", onclick: function () { K.nav(m[2]); } }, smallHead(m[1], m[0]), l.length ? h("span", { class: "w-l" }, l.slice(0, 2).map(function (x) { return h("span", null, h("b", { class: x[2] ? "r" : "" }, val(x[1])), h("small", null, x[0])); })) : h("small", { class: "w-n" }, m[3])));
     }];
   });
-  /* on a computer they stand below the rest of Home, only when somebody asks for them */
-  function wideList() { var w = K.myself().home10; try { w = w || JSON.parse(Y.pref("home10") || "null"); } catch (e) {} return (w || []).filter(function (x) { return MORE[x]; }); }
-  function keepWide(w) { Y.pref("home10", JSON.stringify(w)); if (!Y.guest) K.saveMe({ home10: w }).catch(function () {}); else K.myself().home10 = w; K.refresh(); }
-  function wideRow() {
-    var w = wideList(); return w.length ? h("div", { class: "more10" }, w.map(function (id) { var m = MORE[id]; if (id === "news") { var n = news(); return n ? h("section", { class: "c9 x10 wide10" }, n) : null; }
-      if (id === "tools") return h("section", { class: "c9 x10" }, head(m[0], "arrow-up-right", function () { K.nav("in-all"); }), h("div", { class: "x10t" }, K.often9(8).map(function (t) { return h("button", { type: "button", onclick: function () { K.openTool(t); } }, h("i", { class: K.INK9[t] || null }, ic(T.by[t].icon)), h("span", null, K.brief9(t))); })));
-      var l = m[4](); return h("section", { class: "c9 x10" }, head(m[0], "arrow-up-right", function () { K.nav(m[2]); }), l.length ? h("ul", null, l.slice(0, 5).map(function (x) { return h("li", null, h("span", null, x[0]), h("b", { class: "num" + (x[2] ? " minus" : "") }, typeof x[1] === "string" ? x[1] : money(x[1]))); })) : h("p", { class: "note" }, m[3])); })) : null;
-  }
   /* what fits a kind of business. Used when the ten questions are answered for the first time */
   K.widgetsFor = function (kinds) { var by = { shop: ["lowstock", "best"], hard: ["lowstock", "stockval"], food: ["best", "netprofit"], cloth: ["best", "lowstock"], trade: ["ages", "lowstock"], make: ["lowstock", "waits"], build: ["ages", "waits"], repair: ["care", "ages"], agency: ["ages", "netprofit"], rent: ["due", "netprofit"], exports: ["ages", "months"], fire: ["care", "lowstock"] }, o = []; kinds.forEach(function (k) { (by[k] || []).forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); return o.slice(0, 4); };
   K.widgetNames = function (l) { return l.map(function (x) { return WID[x][0]; }).join(", "); };
-  K.addWidgets = function (l) { var w = mine(), u = wideList(), n = l.filter(function (x) { return w.indexOf(x) < 0; }), m = l.filter(function (x) { return MORE[x] && u.indexOf(x) < 0; }); if (n.length) keepW(w.concat(n)); if (m.length) keepWide(u.concat(m)); };
   function clock() {
     var t = K.now(), hh = t.getHours(), mm = t.getMinutes(), g = "";
     for (var i = 0; i < 12; i++) g += '<path d="M50 ' + (i % 3 ? 7 : 6) + "v" + (i % 3 ? 4 : 8) + '" transform="rotate(' + i * 30 + ' 50 50)"/>';
     var box = h("section", { class: "w9 gl9 clock9w", "aria-label": "Clock" }, svg("0 0 100 100", '<circle cx="50" cy="50" r="48"/>' + g + '<path class="hand" d="M50 53V27" transform="rotate(' + (hh * 30 + mm / 2) + ' 50 50)"/><path class="hand thin" d="M50 55V15" transform="rotate(' + mm * 6 + ' 50 50)"/><circle class="pin" cx="50" cy="50" r="3.4"/>'), h("div", null, h("b", null, (hh % 12 || 12) + ":" + two(mm)), h("small", null, hh < 12 ? "AM" : "PM"), h("small", null, ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][t.getDay()] + " " + t.getDate())));
-    clearTimeout(clockT); clockT = setTimeout(function () { if (box.isConnected && !document.hidden) { var b = clock(); hold(b, "clock"); box.replaceWith(b); } }, (60 - t.getSeconds()) * 1000 + 50);
+    clearTimeout(clockT); clockT = setTimeout(function () { if (box.isConnected && !document.hidden) { var b = clock(); b.className = box.className; if (box.dataset.n) b.dataset.n = box.dataset.n; Array.prototype.slice.call(box.querySelectorAll(".ed11")).forEach(function (x) { b.append(x); }); if (box.hold11) box.hold11(b); box.replaceWith(b); } }, (60 - t.getSeconds()) * 1000 + 50);
     return box;
   }
-  function mine() { var w = K.myself().home9; try { w = w || JSON.parse(Y.pref("home9") || "null"); } catch (e) {} w = (w || FIRST).filter(function (x) { return WID[x]; }); return w; }
-  function keepW(w) { Y.pref("home9", JSON.stringify(w)); if (!Y.guest) K.saveMe({ home9: w }).catch(function () {}); else K.myself().home9 = w; K.refresh(); }
-  K.homeWidgets = function (big) {
-    var box = h("div", { class: "stack" });
-    (function draw() {
-      var w = big ? wideList() : mine(), all = Object.keys(big ? MORE : WID), set = function (v) { (big ? keepWide : keepW)(v); draw(); };
-      K.fill(box, h("ul", { class: "wset9" }, w.map(function (id, i) { return h("li", null, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Move up " + WID[id][0], disabled: !i, onclick: function () { var v = w.slice(); v.splice(i, 1); v.splice(i - 1, 0, id); set(v); } }, ic("arrow-up")), h("button", { type: "button", "aria-label": "Take out " + WID[id][0], onclick: function () { set(w.filter(function (x) { return x !== id; })); } }, ic("x"))); }), all.filter(function (id) { return w.indexOf(id) < 0; }).map(function (id) { return h("li", { class: "off" }, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Add " + WID[id][0], onclick: function () { set(w.concat(id)); } }, ic("plus"))); })), h("div", null, btn("Back to the first order", "undo-2", function () { set(big ? [] : FIRST.slice()); }, "small")));
-    })();
-    return box;
-  };
-  /* the small menu of a widget: press and hold, or the right mouse button */
-  function hold(el, id) {
-    var t = 0, stop = function () { clearTimeout(t); }, open = function () {
-      var w = mine(), i = w.indexOf(id), size = WID[id][2], other = Object.keys(WID).filter(function (x) { return WID[x][2] === size && w.indexOf(x) < 0; }), put = function (x) { return function () { var v = w.slice(); v[i] = x; K.closeSheet(function () { keepW(v); }); }; };
+  /* press and hold, or the right mouse button: open() shows the choices of this box */
+  function hold(el, open) {
+    var t = 0, stop = function () { clearTimeout(t); }, go = function () {
       /* the finger is still down: what it does when it is lifted is not a press */
       var eat = function (z) { z.stopPropagation(); z.preventDefault(); }, KS = ["click", "mousedown"], end = function () { setTimeout(function () { KS.forEach(function (k) { document.removeEventListener(k, eat, true); }); }, 80); };
       KS.forEach(function (k) { document.addEventListener(k, eat, true); }); ["pointerup", "pointercancel", "touchend"].forEach(function (k) { document.addEventListener(k, end, { capture: true, once: true }); });
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
-      K.openSheet(WID[id][0], h("div", { class: "pick9" }, i ? h("button", { type: "button", onclick: function () { var v = w.filter(function (x) { return x !== id; }); v.unshift(id); K.closeSheet(function () { keepW(v); }); } }, ic("pin"), h("span", null, "Move to the top")) : null, other.map(function (x) { return h("button", { type: "button", onclick: put(x) }, ic("replace"), h("span", null, "Change to: " + WID[x][0])); }), h("button", { type: "button", onclick: function () { K.closeSheet(function () { keepW(w.filter(function (x) { return x !== id; })); }); } }, ic("trash-2"), h("span", null, "Take it out")), h("button", { type: "button", onclick: function () { K.closeSheet(function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); }); } }, ic("plus"), h("span", null, "Add or sort widgets"))), { guard: false });
+      open();
     };
-    el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(open, 520); });
+    el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(go, 520); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { el.addEventListener(n, stop); }); el.addEventListener("pointermove", function (e) { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); });
-    el.addEventListener("contextmenu", function (e) { e.preventDefault(); stop(); if (!document.documentElement.classList.contains("lock")) open(); });
+    el.addEventListener("contextmenu", function (e) { if (e.target.closest("textarea")) return; e.preventDefault(); stop(); if (!document.documentElement.classList.contains("lock")) open(); });
   }
   /* the eight tools Thilak chose, five of them always in colour. Those a person uses more stand first, sorted once a day so they do not jump */
   var EIGHT = [["quotes", "Quotation"], ["bills", "Invoice"], ["counter", "Billing"], ["eway", "E-way challan"], ["receipts", "Payment"], ["mail", "Mail"], ["files", "Files"], ["today", "Reminder"]];
@@ -285,12 +265,6 @@
     var name = {}; EIGHT.forEach(function (x) { name[x[0]] = x[1]; });
     return h("div", { class: "eight9", id: "often9" }, K.byUse9("home", EIGHT.map(function (x) { return x[0]; })).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
   }
-  function phone(root) {
-    var N = numbers(), out = [], half = null;
-    mine().forEach(function (id) { var el = WID[id][3](N); el.dataset.w = id; hold(el, id); if (WID[id][2] === 1) { if (half) { half.append(el); half = null; } else out.push((half = h("div", { class: "pair9" }, el))); } else out.push(el); });
-    if (!out.length) out.push(h("button", { class: "addw9", type: "button", onclick: function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); } }, ic("plus"), "Add a widget"));
-    K.fill(root, out, eight());
-  }
   /* the tools this person uses most: the first four, then the next four */
   function often() {
     var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: K.INK9[id] || null }, ic(t.icon)), h("span", null, K.brief9(id))); }))); };
@@ -301,25 +275,26 @@
     return h("section", { class: "c9 today9", id: "today9" }, h("header", null, h("h2", null, "Quick tasks today", left ? h("em", null, left) : null), h("button", { class: "all9", type: "button", onclick: function () { K.nav("today"); } }, "See all", ic("arrow-up-right"))), l.length ? h("ul", null, l.slice(0, 7).map(row)) : h("p", { class: "note" }, "Nothing waits today."));
   }
 
+  /* everything desk-boxes.js needs from here */
+  K.home11 = { WID: WID, MORE: MORE, numbers: numbers, hold: hold, eight: eight, often: often, today: todayBox, trend: trendBox, red: redBox, last: lastBox, dark: darkBox, news: NEWS, notices: notices, old: function () { var g = function (k) { var w = K.myself()[k]; try { w = w || JSON.parse(Y.pref(k) || "null"); } catch (e) {} return w || null; }; return [g("home9"), g("home10")]; },
+    time: function () { var t = timeBox(function re() { var n = timeBox(re); n.className = t.className; if (t.dataset.n) n.dataset.n = t.dataset.n; if (t.hold11) t.hold11(n); t.replaceWith(n); t = n; }); return t; } };
+
   /* ---------- 6. HOME ---------- */
   K.homeView9 = function () {
     var root = h("div", { class: "home9" }), more = h("div"), wide = matchMedia("(min-width: 1000px)"), t = 0;
     function draw() {
       if (!K.S.invoices.length && K.firstOpen) K.firstOpen();
-      if (wide.matches) {
-        var N = numbers(), time = timeBox(function re() { var n = timeBox(re); time.replaceWith(n); time = n; });
-        K.fill(root, todayBox(), time, trendBox(N), redBox(N), lastBox(), often(), darkBox(N)); K.fill(more, wideRow());
-      } else { phone(root); K.fill(more); }
+      K.boxes.draw(root, more, wide.matches);
       fit();
     }
     /* as many tasks as there is room for. When even two are too many, the smaller boxes lose a line */
     function fit() {
-      if (!root.isConnected) return;
+      if (!root.isConnected || root.classList.contains("grid11")) return;
       if (!wide.matches) {
         /* a low screen: the calendar shows one week, then the tools stand closer */
         root.className = "home9 fits ph9"; root.style.setProperty("--top9", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
         var full = function () { return root.scrollHeight > root.clientHeight + 1 || Array.prototype.some.call(root.querySelectorAll(".cr9, .cl9, .g9"), function (x) { return x.offsetParent && x.scrollHeight > x.clientHeight + 1; }); };
-        ["low1", "low2", "low3"].some(function (c) { if (!full()) return true; root.classList.add(c); });
+        ["low1", "low2", "low3", "low4"].some(function (c) { if (!full()) return true; root.classList.add(c); });
         if (root.scrollHeight > root.clientHeight + 1) root.classList.remove("fits");
         return;
       }
