@@ -249,7 +249,7 @@
     var p = h("input", { type: "file", multiple: true, class: "hide", accept: accept || null, "aria-label": label });
     p.addEventListener("change", function () { var l = [].slice.call(p.files); p.remove(); if (l.length) then(l); }); document.body.append(p); p.click();
   }
-  var TYPES = ".pdf,.xlsx,image/*,application/pdf";
+  var TYPES = ".pdf,.xlsx,.csv,.txt,.docx,image/*,application/pdf";
   /* the file itself, kept in Old files in Google Drive. Gives back what the record remembers of it */
   async function keepFile(file, name, drive) {
     var f = { name: name }; held[name] = file;
@@ -268,20 +268,25 @@
     o = o || {};
     if (o.files) return run(o.files.map(function (f) { return { f: f, n: f.name, bill: !!o.bill }; }));
     if (o.drive) return run([{ f: o.drive.blob, n: o.drive.name, id: o.drive.id || "-" }]);
-    choose(TYPES, "Choose old quotations or invoices", function (l) { run(l.map(function (f) { return { f: f, n: f.name }; })); });
+    choose(TYPES, "Choose the papers", function (l) { run(l.map(function (f) { return { f: f, n: f.name }; })); });
   };
   async function run(L) {
-    var list = h("ul", { class: "flist read9" }), foot = h("p", { class: "note" }, "The reading is done on this " + (K.PHONE ? "phone" : "computer") + ". Keep this window open until all are done."), stop = false;
-    var sh = K.openSheet(L.length > 1 ? "Reading " + L.length + " papers" : "Reading the paper", h("div", { class: "stack" }, list, foot), { guard: false, wide: true });
+    var list = h("ul", { class: "flist read9" }), foot = h("p", { class: "note" }, "The reading is done on this " + (K.PHONE ? "phone" : "computer") + ", no paper goes to another service. Keep this window open until all are done."), all = h("div"), stop = false;
+    var sh = K.openSheet(L.length > 1 ? "Reading " + L.length + " papers" : "Reading the paper", h("div", { class: "stack" }, all, list, foot), { guard: false, wide: true });
     sh.onclose = function () { stop = true; };
-    function tell() { var ok = L.filter(function (x) { return x.s === "ok"; }).length; foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was saved."; }
+    function tell() {
+      var ok = L.filter(function (x) { return x.s === "ok"; }).length, open = L.filter(function (x) { return x.s === "pick" && !x.list; });
+      K.fill(all, open.length > 1 ? h("div", { class: "actions" }, btn("Save all " + open.length + " as the old papers they are", "check", async function () { for (var i = 0; i < open.length; i++) { open[i].s = "go"; draw(open[i]); await asIs(open[i]); draw(open[i]); } }, "small")) : null);
+      if (L.some(function (x) { return x.s === "pick"; })) { foot.textContent = "Choose what each paper becomes. Nothing is made before you have looked at it and pressed Save. " + CANREAD; return; }
+      foot.textContent = ok ? K.T9.plural(ok, "paper") + " saved. The papers themselves are in Old files" + (Y.guest ? " in the real app." : " in Google Drive.") : "Nothing was made. " + CANREAD;
+    }
     L.forEach(function (x) { x.el = h("li"); x.s = "wait"; list.append(x.el); draw(x); });
-    for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : /password/i.test(String((e && e.name) || "")) ? "This PDF is locked with a password. Open it, save it without the password, then upload that one." : "This file could not be read. It is not saved."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
+    for (var n = 0; n < L.length && !stop; n++) { L[n].s = "go"; draw(L[n]); try { await one(L[n]); } catch (e) { L[n].s = "bad"; L[n].t = /offline|import|fetch|network/i.test(String(e && e.message)) ? "The reader needs the internet the first time. Connect, then try again." : /password/i.test(String((e && e.name) || "")) ? "This PDF is locked with a password. Open it, save it without the password, then upload that one." : whyNot(L[n].n, "Photo") || "This file could not be read. It may be damaged. Nothing was made from it."; if (window.JF_DEBUG) console.log(e); } draw(L[n]); }
     say = null; if (L.length > 3) K.ocrStop();
     (sh.el.querySelector("header h3, header h2, h3") || {}).textContent = K.T9.plural(L.length, "paper") + " read"; tell(); L.forEach(function (x) { x.tell = tell; });
   }
   function draw(x) {
-    var r = x.id2 ? K.byId(S.invoices, x.id2) || x.rec : x.rec, T = { wait: ["Waiting", ""], go: ["Reading", "warn"], ok: ["Saved", "ok"], ask: ["Needs you", "warn"], had: ["Already here", ""], bad: ["Not read", "bad"] }[x.s], G = K.T9.plural, acts = [], ask = x.s === "ok" && !x.bought && r && r.ask && r.ask.length ? r.ask : null;
+    var r = x.id2 ? K.byId(S.invoices, x.id2) || x.rec : x.rec, T = { wait: ["Waiting", ""], go: ["Reading", "warn"], ok: ["Saved", "ok"], ask: ["Needs you", "warn"], had: ["Already here", ""], bad: ["Not read", "bad"], pick: ["Read", "ok"], kept: ["File kept", ""] }[x.s], G = K.T9.plural, acts = [], ask = x.s === "ok" && !x.bought && r && r.ask && r.ask.length ? r.ask : null;
     if (x.s === "ok" && !x.bought) {
       acts.push(btn(ask ? "Check it" : "Open", ask ? "eye" : "pencil", function () { K.over(K.invoiceSheet(K.byId(S.invoices, x.id2)), function () { draw(x); }); }, ask ? "dark small" : "small"));
       if (K.isBill(r) && K.payInfo(r).left > 0.5) acts.push(btn("It is paid", "check", async function () { if (await K.write(function () { return K.db.doc("invoices/" + x.id2).set(K.bare(K.byId(S.invoices, x.id2), { status: "Paid" })); }, "Marked as paid")) draw(x); }, "small"));
@@ -293,20 +298,34 @@
       if (x.buy) acts.push(btn("Save as a purchase", "shopping-bag", function () { K.over(buyForm(x), function () { draw(x); }); }, "dark small"));
       acts.push(btn(x.buy ? "It is our own sale" : "It is our own", "check", async function () { x.mine = true; x.from = null; x.s = "go"; x.t = ""; draw(x); await store(x); draw(x); }, "small"));
     } else if (x.s === "ask") acts.push(btn(x.had ? "Compare and save" : "Fill in the rest", "pencil", function () { K.over(form(x), function () { draw(x); }); }, "dark small"));
+    if (x.s === "ok" && x.made) acts = [btn("Open", "pencil", function () { x.made(); }, "small")];
+    if (x.s === "pick") acts = kinds(x);
+    if (x.s === "bad") acts.push(x.file ? null : btn("Keep the file", "folder", async function () { x.file = await keepFile(x.f, x.n, x.id); x.s = "kept"; x.t = ""; draw(x); }, "small"));
     if (x.s === "had") acts.push(btn("Open", "pencil", function () { K.over(K.invoiceSheet(x.had), function () {}); }, "small"));
-    if (/ok|ask|had|bad/.test(x.s)) acts.push(btn("See the paper", "eye", function () { return K.seePaper(x.file || { name: x.n }); }, "small"));
+    if (/ok|ask|had|bad|pick|kept/.test(x.s)) acts.push(btn("See the paper", "eye", function () { return K.seePaper(x.file || { name: x.n }); }, "small"));
     var why = ask ? "Please check " + K.askText(r) + "." : x.t || "";
-    K.fill(x.el, h("div", { class: "rowlab" }, ic(/\.(xlsx|csv)$/i.test(x.n) ? "file-spreadsheet" : /\.pdf$/i.test(x.n) ? "file-text" : "image"), h("span", { class: "grow" }, h("b", null, x.bought || (x.buy && x.from && x.from.name) ? "Bill " + (r.no || "without a number") + ", " + ((x.bought && (K.byId(S.purchases, x.bought) || {}).supplier) || (x.from || {}).name || "") : r && r.no ? K.DOCNAME[r.docType] + " " + r.no + ", " + (r.custName || "customer not found") : x.n), h("small", null, r && r.items ? [r.date ? K.fmtDate(r.date) : "", G(r.items.filter(function (i) { return !i.sec; }).length, "item"), money(K.grandOf(r))].filter(Boolean).join(" · ") : x.s === "go" ? "One moment" : "")), K.pill(x.s === "ok" && ask ? "Saved, check it" : T[0], x.s === "ok" && ask ? "warn" : T[1])), x.s === "go" ? (x.bar = h("i", { class: "prog", style: "--w:4%" })) : null, why ? h("p", { class: "note" }, why) : null, x.file && x.file.miss ? h("p", { class: "note warn" }, x.file.miss) : null, acts.length ? h("div", { class: "actions" }, acts) : null); if (x.tell) x.tell();
+    K.fill(x.el, h("div", { class: "rowlab" }, ic(/\.(xlsx|csv)$/i.test(x.n) ? "file-spreadsheet" : /\.(pdf|docx?|txt)$/i.test(x.n) ? "file-text" : "image"), h("span", { class: "grow" }, h("b", null, x.bought || (x.buy && x.from && x.from.name) ? "Bill " + (r.no || "without a number") + ", " + ((x.bought && (K.byId(S.purchases, x.bought) || {}).supplier) || (x.from || {}).name || "") : r && r.no ? (x.name2 || K.DOCNAME[r.docType] + " " + r.no) + ", " + (r.custName || r.supplier || "customer not found") : x.n), h("small", null, r && r.items && !x.made ? [r.date ? K.fmtDate(r.date) : "", G(r.items.filter(function (i) { return !i.sec; }).length, "item"), money(K.grandOf(r))].filter(Boolean).join(" · ") : x.s === "go" ? "One moment" : "")), K.pill(x.s === "ok" && ask ? "Saved, check it" : T[0], x.s === "ok" && ask ? "warn" : T[1])), x.s === "go" ? (x.bar = h("i", { class: "prog", style: "--w:4%" })) : null, x.s === "pick" ? h("p", { class: "what12" }, h("b", null, "What should it become?")) : null, why ? h("p", { class: "note" }, why) : null, x.file && x.file.miss ? h("p", { class: "note warn" }, x.file.miss) : null, x.s === "pick" ? h("div", { class: "actions kinds12" }, acts.splice(0, KINDS.length)) : null, acts.length ? h("div", { class: "actions" }, acts) : null); if (x.tell) x.tell();
   }
   function kindOf(d) { return /refill|service|erection|installation|testing|commission|amc|mainten/i.test(d) ? "Service" : /valve|gauge|spare|hose|nozzle/i.test(d) ? "Spare" : "Equipment"; }
   K.kindOf9 = kindOf;
+  /* files that need another format first */
+  function whyNot(n, kind) { return /\.(doc|odt|rtf)$/i.test(n) ? "This kind of Word file can not be read. Open it, save it as docx or PDF, then upload that one." : /\.(xls|ods)$/i.test(n) ? "This kind of Excel file can not be read. Open it, save it as xlsx, then upload that one." : /\.hei[cf]$/i.test(n) ? "This phone or computer can not open HEIC photos. Save it as JPG, then upload that one." : !/PDF|Excel|Photo|Word/.test(kind || "") && !/\.(txt|csv|tsv|pdf|jpe?g|png|webp)$/i.test(n) ? "This kind of file can not be read. It can be kept as it is." : ""; }
   async function one(x) {
     say = function (p) { if (x.bar) x.bar.style.setProperty("--w", Math.max(4, Math.round(p * 100)) + "%"); };
     var got = await K.readOld(x.f, x.n), r = got.rec;
     say = null; x.got = got; x.file = await keepFile(x.f, x.n, x.id);
-    if (!r || !(r.items || []).length) { x.s = "bad"; x.t = got.kind === "Photo" || got.scan ? "No list of items was found on it. Take the photo from straight above, in good light, with the whole page in it." : "No list of items was found on it."; if (r && (r.no || r.custName)) { x.rec = tidy(r); x.s = "ask"; } if (x.bill) { x.rec = tidy(Object.assign({ items: [] }, r, { items: (r && r.items) || [] })); x.from = (r && r.maker) || {}; x.buy = true; x.s = "ask"; x.t += " You can type it in. The paper stays with it."; } return; }
+    /* no paper, but a list of goods with prices, such as a message or a price list */
+    if ((!r || !(r.items || []).length) && got.rows && !x.bill) { var pl = K.listItems(got.rows); if (pl.length > 1 && pl.length >= got.rows.length * 0.5) { r = got.rec = Object.assign({}, r, { docType: "", custName: "", items: pl.map(function (i) { return { desc: i.name + (i.spec ? "\n" + i.spec : ""), hsn: i.hsn || "", qty: 1, unit: i.unit || "Nos", rate: num(i.rate), gst: i.gst == null || i.gst > 100 ? 18 : i.gst }; }) }); got.ask = ["custName"]; got.total = 0; x.list = true; } }
+    if (!r || !(r.items || []).length) { x.s = "bad"; x.t = got.kind === "Photo" || got.scan ? "No list of items was found on it. Take the photo from straight above, in good light, with the whole page in it." : whyNot(x.n, got.kind) || "No list of items was found on it."; if (r && (r.no || r.custName)) { x.rec = tidy(Object.assign({}, r, { items: [] })); x.s = "pick"; x.t += " What was found is filled in, and you type the rest."; } if (x.bill) { x.rec = tidy(Object.assign({ items: [] }, r, { items: (r && r.items) || [] })); x.from = (r && r.maker) || {}; x.buy = true; x.s = "ask"; x.t += " You can type it in. The paper stays with it."; } return; }
+    if (/^(customer|buyer|bill|invoice|quotation|proforma|paper|gst(in)?|phone|date|sl?\.?\s*no|number|address|to)\b[\s:.-]*(no\.?|number|date|name|to)?[\s:.-]*$/i.test(r.custName || "")) { r.custName = ""; got.ask = (got.ask || []).concat("custName"); }
     x.rec = tidy(r); r = x.rec;
     if (x.bill && !x.mine) { /* chosen as a bill to pay */ x.s = "ask"; x.buy = true; x.from = got.rec.maker || {}; if (got.rec.whose !== "us" && !x.from.name && r.custName) x.from = { name: r.custName, gstin: r.custGstin }; x.t = "It is read. Compare it with the paper, then save it. Nothing is saved yet."; return; }
+    x.s = "pick";
+  }
+  /* saved as the old paper it is, with its own number and date, as before version 1.12 */
+  async function asIs(x) {
+    var got = x.got, r = x.rec;
+    if (!r.items.length) { x.s = "ask"; x.t = "The items were not found. Fill them in."; return; }
     var W9 = got.rec.whose, M9 = got.rec.maker || {}, sale = r.docType !== "QUOTATION";
     if (W9 && !x.mine) {
       x.s = "ask"; x.buy = sale; x.from = M9;
@@ -315,10 +334,87 @@
     }
     await store(x);
   }
+  var CANREAD = "It reads PDF, Excel (xlsx), Word (docx), CSV and text files, and clear photos or scans of printed papers. It can not read handwriting, blurred or dark photos, and files with a password.";
+  K.canRead = CANREAD;
+  /* ----- one paper becomes another. Only what it says is taken: the customer, the items, the prices and the terms. The look, the number and the date are new ----- */
+  var KINDS = [["QUOTATION", "Quotation", "file-pen-line"], ["PROFORMA INVOICE", "Proforma", "file-clock"], ["TAX INVOICE", "Tax invoice", "receipt-indian-rupee"], ["BILL OF SUPPLY", "Bill of supply", "receipt-text"], ["challan", "Delivery challan", "package-check"], ["orders", "Sales order", "clipboard-check"], ["purchase", "Purchase bill", "shopping-bag"], ["po", "Purchase order", "clipboard-list"]];
+  function kinds(x) {
+    var us = x.got.rec.whose === "us", l = KINDS.slice(); if (us) l.sort(function (a, b) { return (b[0] === "purchase") - (a[0] === "purchase"); });
+    return l.map(function (k) { return btn(k[1], k[2], function () { K.over(become(x, k[0]), function () { draw(x); }); }, us && k[0] === "purchase" ? "dark small" : "small"); }).concat(x.list ? [] :
+      btn("Keep it as the old paper", "archive", async function () { x.s = "go"; x.t = ""; draw(x); await asIs(x); draw(x); }, "small"), btn("Only keep the file", "folder", function () { x.s = "kept"; x.t = x.file && x.file.miss ? "" : "Nothing was made from it. The file is in Old files" + (Y.guest ? " in the real app." : "."); draw(x); }, "small"));
+  }
+  K.oldName = function (o) { return ["the " + (o.type ? K.DOCNAME[o.type] || "paper" : "paper").toLowerCase(), o.no, o.date ? "of " + K.fmtDate(o.date) : ""].filter(Boolean).join(" "); };
+  /* the box above the form: where it comes from, what to check, and the old total beside the new one */
+  function oldBox(x, to, notes) {
+    var r = x.rec, got = x.got, ask = got.ask || [], marks = ask.map(function (k) { var i = /^i(\d+)$/.exec(k); return i ? "the line " + String((r.items[+i[1]] || {}).desc || "").split("\n")[0].slice(0, 40) : k === "no" || k === "date" ? "" : MARK[k] || ""; }).filter(Boolean), total = num(got.total), sum = h("p", { class: "note" });
+    if (!r.custName && marks.indexOf(MARK.custName) < 0 && !/purchase|po/.test(to)) marks.push(MARK.custName);
+    var el = h("div", { class: "warnbox old12" }, ic(marks.length ? "eye" : "file-text"), h("div", null, h("b", null, marks.length ? "Please check " + marks.slice(0, 5).join(", ").replace(/, ([^,]*)$/, " and $1") + (marks.length > 5 ? ", and " + (marks.length - 5) + " more" : "") : "Read from " + x.n),
+      h("p", null, "Taken from " + K.oldName(x.is) + (to === "purchase" ? ": the supplier, the items and the prices. A purchase keeps the number and the date of the bill." : to === "po" ? ": the supplier, the items and the prices. This paper gets its own number and today's date." : ": the customer, the items" + (r.tc && !got.rec.whose ? ", the prices and the terms" : " and the prices") + ". This paper gets its own number and today's date.") + " Nothing is saved before you press Save."), notes.map(function (t) { return h("p", null, t); }), sum, h("div", { class: "actions" }, btn("See the paper", "eye", function () { return K.seePaper(x.file || { name: x.n }); }, "small"))));
+    function live(rec, k) {
+      var g = k.grand, d = Math.round((g - total) * 100) / 100, was = r.items.some(function (i) { return num(i.gst); });
+      sum.className = "note" + (total && Math.abs(d) > 1 ? " warn" : "");
+      sum.textContent = !total ? "No total was found on the old paper. This one comes to " + money(g) + "." : Math.abs(d) <= 1 ? "The total is the same as on the old paper, " + money(total) + "." : "The old paper says " + money(total) + ". This one comes to " + money(g) + ", " + money(Math.abs(d)) + (d < 0 ? " less." : " more.") + (was && !k.tax ? " It has no GST." : !was && k.tax ? " GST is added." : " Compare the items.");
+    }
+    return { el: el, live: live, is: x.is };
+  }
+  function become(x, to) {
+    var r = x.rec, W = x.got.rec.whose, M = x.got.rec.maker || {}, notes = [], ask = (x.got.ask || []).slice(), items = K.clone(r.items), buys = to === "purchase" || to === "po", cust = { custName: r.custName, custAddress: r.custAddress, custGstin: r.custGstin, custPhone: r.custPhone };
+    x.is = { type: x.got.rec.docType || "", no: r.no, date: r.date, name: x.n };
+    if (x.list) notes.push("This is a list without quantities. 1 is filled in for each item.");
+    /* a paper that somebody else made: they are no customer, and their terms are not ours */
+    if (W === "us" && !buys) { cust = { custName: "", custAddress: "", custGstin: "", custPhone: "" }; r = Object.assign({}, r, { custName: "" }); notes.push((M.name || "Somebody else") + " made this paper out to you. Type your customer, and check the prices before you sell at them."); }
+    else if (W === "else" && !buys) notes.push("Your company does not stand on this paper. Check the customer.");
+    var tc = W ? "" : r.tc; if (r.tc && W && !buys) notes.push("Your usual terms are used, not the ones on that paper.");
+    /* GST: a bill of supply has none, a tax invoice needs one */
+    if (to === "BILL OF SUPPLY") items.forEach(function (i) { if (!i.sec) i.gst = 0; });
+    else if (items.length && !items.some(function (i) { return num(i.gst); }) && !K.noGst() && !buys) { items.forEach(function (i) { if (i.sec) return; var li = i.itemId ? K.byId(S.items, i.itemId) : K.findItem(i.desc) || K.sameItem(i.desc); i.gst = li && num(li.gst) ? num(li.gst) : 18; }); notes.push("The old paper has no GST. 18% is filled in where your list has nothing else, please check."); }
+    var box, done = function (name, open) { return function (id) { x.s = "ok"; x.t = ""; x.name2 = name(id); x.made = function () { open(id); }; }; };
+    x.rec = Object.assign({}, x.rec); var y = Object.assign({}, x, { rec: r });
+    function sums() { return K.calcInv({ items: items, gstMode: r.gstMode, custGstin: r.custGstin }, K.biz()); }
+    if (buys) {
+      var sup = W ? { name: M.name || r.custName, gstin: M.name ? M.gstin : r.custGstin } : { name: "", gstin: "" }; if (!sup.name) notes.push("Type the supplier.");
+      box = oldBox(y, to, notes); box.live(null, sums());
+      if (to === "purchase") { x.from = sup; var f = buyForm(x, box.el); x.s = "pick"; return f; }
+      return K.T9.form("po", null, { supplier: sup.name, gstin: sup.gstin || "", lines: K.flatLines(items) }, { top: box.el, saved: function (o) { x.rec.custName = o.supplier; done(function () { return "Purchase order " + o.no; }, function () { K.T9.form("po", K.byId(S.work, o.id)); })(o.id); } });
+    }
+    if (to === "challan") { box = oldBox(y, to, notes); box.live(null, sums()); return K.challanSheet(null, { start: Object.assign({}, cust, { items: K.flatLines(items) }), top: box.el, saved: done(function (id) { return "Delivery challan " + ((K.byId(S.challans, id) || {}).no || ""); }, function (id) { K.challanSheet(K.byId(S.challans, id)); }) }); }
+    if (to === "orders") { box = oldBox(y, to, notes); box.live(null, sums()); return K.T9.form("orders", null, Object.assign({}, cust, { lines: items, ref: r.po || "" }), { top: box.el, saved: function (o) { done(function () { return "Sales order " + o.no; }, function () { K.T9.form("orders", K.byId(S.work, o.id)); })(o.id); } }); }
+    /* the marks count the lines, so a heading that comes first moves them by one */
+    box = oldBox(y, to, notes);
+    if (K.partOn("heads") && items.length && !items[0].sec) { items.unshift({ sec: true, desc: r.heading || "" }); ask = ask.map(function (k) { var i = /^i(\d+)$/.exec(k); return i ? "i" + (+i[1] + 1) : k; }); }
+    var d = Object.assign({ docType: to, copy: K.COPIES[0], terms: r.terms || (to === "QUOTATION" ? "" : to === "PROFORMA INVOICE" ? "ADVANCE" : "CREDIT BILL"), gstMode: r.gstMode || "Auto", status: "Unpaid", heading: r.heading, custEmail: r.custEmail, items: items, file: clean9(x.file), ask: ask.filter(function (k) { return !/^(no|date|total)$/.test(k); }) }, cust);
+    if (to === "QUOTATION" && r.subject) d.subject = r.subject; if (tc) { d.tc = tc; box.tc = true; } if (to !== "QUOTATION" && x.got.rec.po) d.po = r.po;
+    Object.keys(d).forEach(function (k) { if (d[k] === "" || d[k] == null) delete d[k]; });
+    return K.invoiceSheet(null, { type: to, start: d, old: box, saved: function (id) { x.s = "ok"; x.t = ""; x.id2 = id; } });
+  }
+  /* Word: each line and each row of a table, with a place like on a page */
+  K.wordRows = async function (blob) {
+    var z = await K.unzip(await blob.arrayBuffer()); if (!z.has("word/document.xml")) return [];
+    var D = new DOMParser().parseFromString(await z.text("word/document.xml"), "application/xml"), NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main", out = [], y = 1e5, body = D.getElementsByTagNameNS(NS, "body")[0]; if (!body) return [];
+    function kids(e, n) { return [].filter.call(e.childNodes, function (c) { return c.localName === n; }); }
+    function text(e) { var t = ""; (function go(n) { [].forEach.call(n.childNodes, function (c) { if (c.localName === "t") t += c.textContent; else if (c.localName === "tab") t += "\t"; else if (c.localName === "br" || c.localName === "cr") t += "\n"; else if (c.localName !== "tbl" && c.localName !== "instrText") go(c); }); })(e); return t; }
+    function put(cells) { var c = cells.filter(function (q) { return q.t; }); if (c.length) out.push({ p: 1, y: y -= 12, c: c }); }
+    function line(t, x0, x1) { t.split("\n").forEach(function (l) { var a = l.split("\t").map(function (q) { return q.trim(); }).filter(Boolean), w = (x1 - x0) / (a.length || 1); put(a.map(function (q, i) { return { x: x0 + i * w, e: x0 + (i + 0.8) * w, t: q }; })); }); }
+    (function walk(e) {
+      [].forEach.call(e.childNodes, function (n) {
+        if (n.localName === "p") return line(text(n), 40, 560); if (n.localName === "sdt") return kids(n, "sdtContent").forEach(walk); if (n.localName !== "tbl") return;
+        var rows = kids(n, "tr"), grid = kids(n, "tblGrid").concat([]).reduce(function (l, g) { return l.concat(kids(g, "gridCol").map(function (c) { return num(c.getAttributeNS(NS, "w")) || 1; })); }, []), most = rows.reduce(function (m, tr) { return Math.max(m, kids(tr, "tc").length); }, 1); if (grid.length < most) { grid = []; for (var i = 0; i < most; i++) grid.push(1); }
+        var all = grid.reduce(function (a, b) { return a + b; }, 0), at = function (i) { return 40 + 520 * grid.slice(0, i).reduce(function (a, b) { return a + b; }, 0) / all; };
+        rows.forEach(function (tr) {
+          var g = 0, cells = kids(tr, "tc").map(function (tc) { var pr = kids(tc, "tcPr")[0], sp = pr && kids(pr, "gridSpan")[0], w = sp ? num(sp.getAttributeNS(NS, "val")) || 1 : 1, c = { x: at(g), e: at(g + w) - 3, l: kids(tc, "p").map(text).join("\n").split("\n").map(function (q) { return q.replace(/\s+/g, " ").trim(); }).filter(Boolean), inner: kids(tc, "tbl") }; g += w; return c; });
+          if (cells.some(function (c) { return c.inner.length; })) { kids(tr, "tc").forEach(walk); return; }
+          var k = cells.reduce(function (m, c) { return Math.max(m, c.l.length); }, 0); for (var j = 0; j < k; j++) put(cells.map(function (c) { return { x: c.x, e: c.e, t: c.l[j] || "" }; }));
+        });
+      });
+    })(body);
+    return out;
+  };
+  /* a text file or a CSV list */
+  K.textRows = function (t) { return K.readText(t).map(function (r, y) { return { p: 1, y: 1e5 - y * 12, c: r.map(function (v, x) { return { x: 40 + 520 * x / r.length, e: 40 + 520 * (x + 0.8) / r.length, t: String(v).trim() }; }).filter(function (q) { return q.t; }) }; }).filter(function (r) { return r.c.length; }); };
   /* a bill of a supplier: the purchase form, filled in, with the paper in it */
-  function buyForm(x) {
+  function buyForm(x, top) {
     var r = x.rec, m = x.from || {}, f = clean9(x.file);
-    return K.purchaseSheet({ no: r.no, date: r.date || K.iso(K.today()), supplier: m.name || "", gstin: m.gstin || "", phone: "", gstMode: "Auto", items: r.items.filter(function (i) { return !i.sec; }).map(function (i) { return { desc: i.desc, hsn: i.hsn, unit: i.unit, qty: i.qty, rate: num(i.rate) + num(i.erate), gst: num(i.gst) }; }), files: f.id ? [f] : [] }, { copy: true, read: true, saved: function (id) { x.bought = id; x.s = "ok"; x.t = "Saved with your purchases."; } });
+    return K.purchaseSheet({ no: r.no, date: r.date || K.iso(K.today()), supplier: m.name || "", gstin: m.gstin || "", phone: "", gstMode: "Auto", items: r.items.filter(function (i) { return !i.sec; }).map(function (i) { return { desc: i.desc, hsn: i.hsn, unit: i.unit, qty: i.qty, rate: num(i.rate) + num(i.erate), gst: num(i.gst) }; }), files: f.id ? [f] : [] }, { copy: true, read: true, top: top, saved: function (id) { x.bought = id; x.s = "ok"; x.t = "Saved with your purchases."; } });
   }
   async function store(x) {
     var got = x.got, r = x.rec;
@@ -374,7 +470,7 @@
     });
     return out;
   };
-  K.uploadItems = function (files) { if (files) return runItems(files); choose(TYPES + ",.csv", "Choose a price list or item list", runItems); };
+  K.uploadItems = function (files) { if (files) return runItems(files); choose(".pdf,.xlsx,.csv,image/*,application/pdf", "Choose a price list or item list", runItems); };
   async function runItems(files) {
     var box = h("div", { class: "stack" }), note = h("p", { class: "note" }, "Reading " + files[0].name), bar = h("i", { class: "prog", style: "--w:4%" }); box.append(note, bar);
     K.openSheet("Items from a list", box, { guard: false, wide: true });

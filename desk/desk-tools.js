@@ -52,7 +52,7 @@
   var MODES = ["Bank transfer", "UPI", "Cash", "Cheque", "Card"];
   /* a record of a tool in the shape of a paper of version 8, so that sums, PDF and Excel are the same */
   function paperOf(r) {
-    var t = T.by[r.tool], P = { docType: t.doc || t.one.toUpperCase(), no: r.no, date: r.date, items: r.lines || r.parts || [], layout: r.layout || "", heading: r.heading || "", notes: r.note || "", tc: "", gstMode: "Auto", esign: r.esign, seal: r.seal };
+    var t = T.by[r.tool], P = { docType: t.doc || t.one.toUpperCase(), no: r.no, date: r.date, items: r.lines || r.parts || [], layout: r.layout || "", rates: r.rates || "", heading: r.heading || "", notes: r.note || "", tc: "", gstMode: "Auto", esign: r.esign, seal: r.seal };
     if (r.supplier !== undefined) Object.assign(P, { custName: r.supplier, custAddress: r.address, custGstin: r.gstin, custPhone: r.phone });
     else Object.assign(P, { custName: r.custName, custAddress: r.custAddress, custGstin: r.custGstin, custPhone: r.custPhone });
     P.paper = { nm: t.short || t.one, to: r.supplier !== undefined ? "TO (SUPPLIER)" : r.person ? "FOR" : "TO (CUSTOMER)", facts: (t.facts ? t.facts(r) : []).filter(function (x) { return x[1]; }), noBank: r.supplier !== undefined, unpriced: !r.lines, words: t.words ? t.words(r).filter(Boolean) : null, table: t.table ? t.table(r) : null, both: t.both };
@@ -95,7 +95,7 @@
   var cust = function (r) { return { custName: r.custName || "", custAddress: r.custAddress || "", custGstin: r.custGstin || "", custPhone: r.custPhone || "", custEmail: r.custEmail || "" }; };
   T.start = {
     invoices: function (t, r, stage, x, then) {
-      K.invoiceSheet(null, { start: Object.assign(cust(r), { docType: (x && x.type) || "TAX INVOICE", items: K.clone(r.lines || (x && x.lines) || []), heading: r.heading || "", po: r.ref || "" }), saved: function (id) { hand(t, r, stage)("invoices", id); if (then) then(id); } });
+      K.invoiceSheet(null, { start: Object.assign(cust(r), { docType: (x && x.type) || "TAX INVOICE", items: K.clone(r.lines || (x && x.lines) || []), rates: r.rates || undefined, heading: r.heading || "", po: r.ref || "" }), saved: function (id) { hand(t, r, stage)("invoices", id); if (then) then(id); } });
     },
     quotes: function (t, r, stage) { T.start.invoices(t, r, stage, { type: "QUOTATION" }); },
     proforma: function (t, r, stage) { T.start.invoices(t, r, stage, { type: "PROFORMA INVOICE" }); },
@@ -565,15 +565,16 @@
         get1.push(function (r) { find(); r[k] = el.value.trim(); D.forEach(function (y) { r[y] = d[y] || ""; }); return must(r[k]); });
       } else if (kind === "lines" || kind === "parts") {
         big = true;
-        var priced = kind === "lines", items = K.clone(d[k] || []), two = !!t.two; d[k] = items;
+        var priced = kind === "lines", items = K.clone(d[k] || []), two = !!t.two, way = two ? (isNew ? K.wayNew({ items: items, rates: d.rates }) : K.wayOf({ items: items, rates: d.rates })) : "one"; d[k] = items;
         totals = priced ? h("div", { class: "totals" }) : null;
         var sum = function () { if (!totals) return; var k1 = K.calcInv(paperOf(Object.assign({}, d, { lines: items })), K.biz()); totals.replaceChildren.apply(totals, [["Without GST", k1.taxable]].concat(k1.intra ? [["CGST", k1.cgst], ["SGST", k1.sgst]] : [["IGST", k1.igst]]).map(function (y) { return h("div", null, h("span", null, y[0]), h("span", { class: "num" }, K.m2(y[1]))); }).concat(h("div", { class: "big" }, h("span", null, "Total"), h("span", { class: "num" }, "₹ " + K.m2(k1.grand))))); };
-        var ed = K.lineEditor({ pre: pre + k, items: function () { return items; }, priced: priced, two: two ? function () { return true; } : null, sections: two, goods: q.buy, rateName: q.buy ? "Purchase price (₹)" : null, changed: sum });
+        var ed = K.lineEditor({ pre: pre + k, items: function () { return items; }, priced: priced, two: two ? function () { return way === "both"; } : null, way: two ? function () { return way; } : null, sections: two && K.partOn("heads"), goods: q.buy, rateName: q.buy ? "Purchase price (₹)" : null, changed: sum });
         if (!items.length) { items.push(K.blankItem(18)); ed.draw(); }
         after.push(function () { items = d[k] || items; ed.draw(); sum(); });
-        body.push(h("div", { class: "full9 stack" }, h("h4", null, x[1]), ed.el, h("div", { class: "actions" }, btn("Pick from my list", "package", function () { K.pickItems([], false, function (l) { items = items.filter(function (i) { return i.sec || (i.desc || "").trim(); }).concat(l); d[k] = items; K.markDirty(); ed.draw(); sum(); }, { mode: priced ? (q.buy ? "buy" : "sell") : "count" }); }, "dark"), btn("Blank line", "plus", function () { items.push(K.blankItem(18)); K.markDirty(); ed.draw(); ed.focus(); }), two ? btn("Section heading", "heading", function () { items.push({ sec: true, desc: "" }); K.markDirty(); ed.draw(); ed.focus(); }) : null), totals));
+        var wayBox = h("div"), drawWay = function () { if (two) wayBox.replaceChildren(K.waySeg({ way: function () { return way; }, set: function (v) { way = v; }, items: function () { return items; }, after: function () { drawWay(); ed.draw(); sum(); } })); }; drawWay();
+        body.push(h("div", { class: "full9 stack" }, h("h4", null, x[1]), wayBox, ed.el, h("div", { class: "actions" }, btn("Pick from my list", "package", function () { K.pickItems([], false, function (l) { items = items.filter(function (i) { return i.sec || (i.desc || "").trim(); }).concat(two ? K.asWay(l, way) : l); d[k] = items; K.markDirty(); ed.draw(); sum(); }, { mode: priced ? (q.buy ? "buy" : "sell") : "count" }); }, "dark"), btn("Blank line", "plus", function () { items.push(K.blankItem(18)); K.markDirty(); ed.draw(); ed.focus(); }), two ? btn("Section heading", "heading", function () { items.push({ sec: true, desc: "" }); K.markDirty(); ed.draw(); ed.focus(); }) : null), totals));
         sum();
-        get1.push(function (r) { r[k] = K.cleanLines(items, priced, two); if (two) r.layout = "supply"; return q.need && !r[k].some(function (l) { return !l.sec; }) ? ["Add at least one item"] : null; });
+        get1.push(function (r) { r[k] = K.cleanLines(items, priced, two); if (two) { r.rates = way; r.layout = way === "both" ? "supply" : ""; } return q.need && !r[k].some(function (l) { return !l.sec; }) ? ["Add at least one item"] : null; });
       } else if (kind === "rows") {
         big = true;
         var rows = K.clone(d.rows && d.rows.length ? d.rows : [{ acc: "", dr: "", cr: "" }, { acc: "", dr: "", cr: "" }]), rb = h("div", { class: "stack" });
@@ -597,7 +598,7 @@
       return out;
     }
     var foot = t.doc ? K.saveBtn("work", save) : btn("Save", null, async function () { if (await save()) K.closeSheet(); }, "primary grow");
-    return K.openSheet((isNew ? "New " + t.one.toLowerCase() : "Change " + t.one.toLowerCase()), h("div", { class: "stack" }, t.tip ? h("p", { class: "note" }, t.tip) : null, h("div", { class: "form9" }, body)), { wide: big, foot: [foot], rec: isNew ? null : "work/" + d.id });
+    return K.openSheet((isNew ? "New " + t.one.toLowerCase() : "Change " + t.one.toLowerCase()), h("div", { class: "stack" }, o.top || null, t.tip ? h("p", { class: "note" }, t.tip) : null, h("div", { class: "form9" }, body)), { wide: big, foot: [foot], rec: isNew ? null : "work/" + d.id });
   };
 
   /* ---------- 6. ONE RECORD ---------- */

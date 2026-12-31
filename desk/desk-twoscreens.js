@@ -26,7 +26,7 @@
     root.querySelectorAll("[data-cut]").forEach(function (x) { x.hidden = false; delete x.dataset.cut; }); bar.remove();
     var small = K.small9();
     if (small && !skip(name)) { busy = false; var redrawn = K.phonePass(root, name); if (redrawn) return; busy = true; } else if (!small) K.phoneOff(root);
-    if (!skip(name)) {
+    if (!skip(name) && !root.querySelector(".design10")) {
       if (small) { /* the stock pages scroll down, so nothing is cut */ if (!K.scrolls(name) && one(root, name)) return; } else {
       var two = document.documentElement.clientHeight * 2, pad = parseFloat(getComputedStyle(K.$("#frame")).paddingBottom) + (innerWidth >= 1000 ? 17 : 0);
       if (document.documentElement.scrollHeight > two + 4) {

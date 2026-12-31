@@ -1141,13 +1141,14 @@
       valCell(d, MX + lw + 38, ry, rw - 38, rh, r[1] || "", { bold: true, size: 9 });
     });
     c.y += H + 4;
-    if (inv.subject) {
+    if (inv.subject && K.partOn("subject", inv)) {
       para(c, inv.subject, { lead: "Sub :", bold: true, size: 9.5 });
       c.y += 2.5;
     }
-    var two = inv.layout === "supply",
+    var plan = K.paperCols(inv, k),
+      two = plan.both,
       nr = 0;
-    if (inv.heading) {
+    if (inv.heading && K.partOn("title", inv)) {
       need(c, 24);
       var hl = wrap(d, inv.heading, CW - 10, { size: 12.5, bold: true });
       hl.forEach(function (l) {
@@ -1160,79 +1161,28 @@
       });
       c.y += 2;
     }
-    var cols = two
-      ? [
-          { w: 10, a: "c" },
-          { w: 63.6 },
-          { w: 11, a: "c" },
-          { w: 12, a: "c" },
-          { w: 20, a: "r" },
-          { w: 22, a: "r" },
-          { w: 19, a: "r" },
-          { w: 22, a: "r" }
-        ]
-      : [
-          { w: 11, a: "c" },
-          { w: 68 },
-          { w: 19, a: "c" },
-          { w: 13, a: "r" },
-          { w: 13, a: "c" },
-          { w: 21, a: "r" },
-          { w: 13, a: "r" },
-          { w: 21.6, a: "r" }
-        ];
-    var its = [],
-      blank = function (n) {
-        return num(n) ? m2(n) : "";
-      };
-    (inv.items || []).forEach(function (i, n) {
+    var its = [];
+    (inv.items || []).forEach(function (i) {
       if (i.sec) {
-        if ((i.desc || "").trim()) its.push({ sec: i.desc.trim() });
+        if ((i.desc || "").trim() && K.partOn("heads", inv)) its.push({ sec: i.desc.trim() });
         return;
       }
       if (!(i.desc || "").trim() && !num(i.rate) && !num(i.erate)) return;
       nr++;
-      if (two) {
-        its.push([
-          String(nr),
-          (i.desc || "") + (i.hsn ? "\nHSN / SAC : " + i.hsn : "") + (k.rates.length > 1 ? "\nGST : " + num(i.gst) + "%" : ""),
-          String(num(i.qty) || ""),
-          i.unit || "",
-          blank(i.rate),
-          blank(r2(num(i.qty) * num(i.rate))),
-          blank(i.erate),
-          blank(r2(num(i.qty) * num(i.erate)))
-        ]);
-        return;
-      }
-      its.push([
-        String(nr),
-        i.desc || "",
-        i.hsn || "",
-        String(num(i.qty) || ""),
-        i.unit || "",
-        m2(num(i.rate)),
-        num(i.gst) + "%",
-        m2(k.lines[n])
-      ]);
+      its.push(
+        plan.cols.map(function (x) {
+          return plan.cell(x, i, nr);
+        })
+      );
     });
     table(
       c,
-      cols,
-      two
-        ? ["S.No", "Description", "Qty", "Unit", "U. Rate (Rs.)", "Amount (Rs.)", "U. Rate (Rs.)", "Amount (Rs.)"]
-        : ["S.No", "Description of Goods / Services", "HSN / SAC", "Qty", "Unit", "Rate (Rs.)", "GST %", "Amount (Rs.)"],
+      plan.cols,
+      plan.cols.map(function (x) {
+        return x.h;
+      }),
       its,
-      two
-        ? {
-            minH: 8,
-            middle: true,
-            group: [
-              [4, 5, "Supply Rate"],
-              [6, 7, "Erection Rate"]
-            ]
-          }
-        : { minH: 7 }
+      { minH: 8, middle: true, group: plan.group }
     );
     c.y += 3;
     need(c, 60);
@@ -1241,7 +1191,7 @@
     var tr = [[noTax ? "TOTAL" : "TOTAL (Taxable Value)", k.taxable]];
     if (two) {
       var sp = splitSum(inv.items);
-      if (sp[1]) tr.unshift(["Supply", sp[0]], ["Erection", sp[1]]);
+      if (sp[1]) tr.unshift([plan.names[0].replace(/ rate$/i, ""), sp[0]], [plan.names[1].replace(/ rate$/i, ""), sp[1]]);
     }
     if (noTax) {
     } else if (k.intra) {
@@ -1252,10 +1202,11 @@
     var th = tr.length * 6.2 + 8.5,
       top = c.y,
       bh = Math.max(ah, th);
+    if (K.partOn("words", inv)) {
     rect(d, MX, top, 100, 6, GREY, LINEC);
     txt(
       d,
-      W ? "AMOUNT (IN WORDS)" : isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)",
+      K.partName("words", W ? "AMOUNT (IN WORDS)" : isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)").toUpperCase(),
       MX + 2,
       top + 4.2,
       { size: 8.2, bold: true, color: MUT }
@@ -1267,6 +1218,7 @@
       wy += lh(9);
     });
     txt(d, "E & O.E", MX + 98, top + bh - 2.4, { size: 9, bold: true, align: "right" });
+    }
     tr.forEach(function (r, i) {
       var ry = top + i * 6.2;
       valCell(d, MX + 100, ry, 50, 6.2, r[0], { size: 9 });
@@ -1288,7 +1240,7 @@
     txt(d, m2(k.grand), MX + CW - 2, gy + 5.6, { size: 11, bold: true, color: [255, 255, 255], align: "right" });
     c.y = top + bh + 4;
     need(c, 30);
-    if (!noTax) {
+    if (!noTax && K.partOn("tax", inv)) {
       var tc = [
         { w: 42, a: "r" },
         { w: 25, a: "c" },
@@ -1311,9 +1263,9 @@
       });
       c.y += 3;
     }
-    if (inv.notes) {
+    if (inv.notes && K.partOn("notes", inv)) {
       need(c, 18);
-      secHead(c, isQ ? "TERMS AND NOTES" : "NOTES");
+      secHead(c, K.partName("notes", isQ ? "TERMS AND NOTES" : "NOTES").toUpperCase());
       String(inv.notes)
         .split("\n")
         .forEach(function (l) {
@@ -1322,10 +1274,25 @@
         });
       c.y += 3;
     }
-    putTerms(c, inv.tc);
+    if (K.partOn("terms", inv)) putTerms(c, inv.tc, K.partName("terms", "TERMS & CONDITIONS").toUpperCase());
+    if (!(W && W.noBank) && !isC)
+      K.ownParts(inv).forEach(function (x) {
+        need(c, 18);
+        secHead(c, x.n.toUpperCase());
+        String(x.t)
+          .split("\n")
+          .forEach(function (l) {
+            if (l.trim()) para(c, l.trim(), { size: 8.8 });
+          });
+        c.y += 3;
+      });
     var own = W && W.noBank /* a paper for a supplier: our bank account and declaration have no place on it */,
       upi = own || W || isC || isQ ? null : K.upiFor(inv),
-      dw = own ? CW : upi ? 60 : 92 /* how wide the declaration is */,
+      hasDecl = own || K.partOn("decl", inv),
+      hasBank = !own && (isC || K.partOn("bank", inv)),
+      uw = upi ? 32 : 0,
+      left = hasBank ? (hasDecl ? 92 : uw) : CW /* where the bank details begin */,
+      dw = hasDecl ? left - uw : 0 /* how wide the declaration is */,
       dt = wrap(
         d,
         own
@@ -1335,10 +1302,10 @@
           : W
             ? String(b.declaration || "").replace(/\binvoice\b/gi, W.nm.toLowerCase())
             : declare(inv.docType, b),
-        dw - 4,
+        Math.max(dw, 40) - 4,
         { size: 8.5 }
       ),
-      dh = Math.max(upi ? 34 : 26, dt.length * lh(8.5) + 4);
+      dh = Math.max(upi ? 34 : hasBank ? 26 : 0, hasDecl ? dt.length * lh(8.5) + 4 : 0);
     need(c, dh + 6 + 28);
     var top2 = c.y,
       bl = isC
@@ -1355,43 +1322,49 @@
       dh = dt.length * lh(8.5) + 4;
       bl = [];
     }
-    rect(d, MX, top2, dw, 6, GREY, LINEC);
-    txt(d, own ? "PLEASE NOTE" : "DECLARATION", MX + 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT });
-    rect(d, MX, top2 + 6, dw, dh, null, LINEC);
+    if (hasDecl) {
+      rect(d, MX, top2, dw, 6, GREY, LINEC);
+      txt(d, own ? "PLEASE NOTE" : K.partName("decl", "DECLARATION").toUpperCase(), MX + 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT });
+      rect(d, MX, top2 + 6, dw, dh, null, LINEC);
+    }
     if (upi) {
       /* the code to pay by UPI: payee, the amount that is open, and the number of this paper */
-      rect(d, MX + dw, top2, 92 - dw, 6, GREY, LINEC);
-      txt(d, "SCAN TO PAY", MX + dw + (92 - dw) / 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT, align: "center" });
-      rect(d, MX + dw, top2 + 6, 92 - dw, dh, null, LINEC);
-      K.qrPdf(d, upi.link, MX + dw + (92 - dw - 24.5) / 2, top2 + 6 + (dh - 34) / 2 + 1.6, 24.5);
-      txt(d, "Rs. " + m2(upi.left), MX + dw + (92 - dw) / 2, top2 + 6 + (dh - 34) / 2 + 29.4, { size: 8, bold: true, align: "center" });
-      txt(d, upi.id, MX + dw + (92 - dw) / 2, top2 + 6 + (dh - 34) / 2 + 32.5, { size: upi.id.length > 24 ? 5 : 6.5, align: "center" });
+      rect(d, MX + dw, top2, uw, 6, GREY, LINEC);
+      txt(d, "SCAN TO PAY", MX + dw + (uw) / 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT, align: "center" });
+      rect(d, MX + dw, top2 + 6, uw, dh, null, LINEC);
+      K.qrPdf(d, upi.link, MX + dw + (uw - 24.5) / 2, top2 + 6 + (dh - 34) / 2 + 1.6, 24.5);
+      txt(d, "Rs. " + m2(upi.left), MX + dw + (uw) / 2, top2 + 6 + (dh - 34) / 2 + 29.4, { size: 8, bold: true, align: "center" });
+      txt(d, upi.id, MX + dw + (uw) / 2, top2 + 6 + (dh - 34) / 2 + 32.5, { size: upi.id.length > 24 ? 5 : 6.5, align: "center" });
     }
     var dy = top2 + 7;
-    dt.forEach(function (l) {
+    if (hasDecl) dt.forEach(function (l) {
       txt(d, l, MX + 2, dy + lh(8.5) * 0.78, { size: 8.5 });
       dy += lh(8.5);
     });
-    if (!own) rect(d, MX + 92, top2, CW - 92, 6, GREY, LINEC);
-    if (!own)
-      txt(d, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : "COMPANY'S BANK DETAILS", MX + 94, top2 + 4.2, {
+    if (hasBank) rect(d, MX + left, top2, CW - left, 6, GREY, LINEC);
+    if (hasBank)
+      txt(d, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : K.partName("bank", "COMPANY'S BANK DETAILS").toUpperCase(), MX + left + 2, top2 + 4.2, {
       size: 8.2,
       bold: true,
       color: MUT
     });
     var bw = isC ? 42 : 28;
-    bl.forEach(function (r, i) {
+    if (hasBank) bl.forEach(function (r, i) {
       var ry = top2 + 6 + (i * dh) / 4;
-      labelCell(d, MX + 92, ry, bw, dh / 4, r[0].toUpperCase());
-      valCell(d, MX + 92 + bw, ry, CW - 92 - bw, dh / 4, r[1], { bold: true, size: 9 });
+      labelCell(d, MX + left, ry, bw, dh / 4, r[0].toUpperCase());
+      valCell(d, MX + left + bw, ry, CW - left - bw, dh / 4, r[1], { bold: true, size: 9 });
     });
-    c.y = top2 + dh + 10;
+    c.y = hasDecl || hasBank || upi ? top2 + dh + 10 : top2 + 4;
     var sy = hasSign(inv) ? 27 : 17;
     need(c, sy + 11);
-    txt(d, (own ? "Supplier" : "Customer") + "'s seal & signature", MX + 2, c.y + sy + 5, { size: 9, bold: true });
     d.setDrawColor(0, 0, 0);
     d.setLineWidth(0.3);
-    d.line(MX, c.y + sy, MX + 70, c.y + sy);
+    if (own || K.partOn("csign", inv)) {
+      txt(d, own ? "Supplier's seal & signature" : K.partName("csign", "Customer's seal & signature"), MX + 2, c.y + sy + 5, { size: 9, bold: true });
+      d.setDrawColor(0, 0, 0);
+      d.setLineWidth(0.3);
+      d.line(MX, c.y + sy, MX + 70, c.y + sy);
+    }
     txt(d, "For " + b.name, MX + CW - 2, c.y + 4, { size: 9.5, bold: true, align: "right" });
     putSign(d, inv, MX + CW, c.y + sy);
     d.line(MX + CW - 70, c.y + sy, MX + CW, c.y + sy);
@@ -2455,11 +2428,26 @@
       isQ = inv.docType === "QUOTATION",
       isC = inv.docType === "CREDIT NOTE",
       ag = isC ? creditBill(inv) : null,
-      two = inv.layout === "supply",
+      plan = K.paperCols(inv, k, 8),
+      two = plan.both,
       W = inv.paper || null /* a paper of one of the new tools */,
       noTax = (inv.docType === "BILL OF SUPPLY" || isC || W) && !k.tax,
       nm = W ? W.nm : isQ ? "Quotation" : isC ? "Credit Note" : inv.docType === "BILL OF SUPPLY" ? "Bill" : "Invoice";
-    var g = xgrid((nm + " " + (inv.no || "")).trim(), two ? [6, 46, 13, 13, 14, 16, 14, 17] : [6, 44, 13, 12, 12, 14, 12, 17]),
+    /* eight columns, always: the text of the items takes the room that is left */
+    var n0 = plan.cols.length,
+      dcol = plan.cols[0].k === "desc" ? 0 : 1,
+      wideBy = 8 - n0 /* how many columns more the text gets */,
+      xat = plan.cols.map(function (x, i) {
+        return i > dcol ? i + wideBy : i;
+      }),
+      xw = [];
+    plan.cols.forEach(function (x, i) {
+      xw[xat[i]] = { no: 6, hsn: 13, gst: 10, own: 16, qty: 12, unit: 12, rate: two ? 14 : 16, sum: two ? 16 : 17, erate: 14, esum: 17 }[x.k] || 0;
+    });
+    for (var xi = dcol; xi <= dcol + wideBy; xi++) xw[xi] = xi === 0 ? 14 : xi === 1 ? (wideBy ? 34 : 44) : 13;
+    var dw = 0;
+    for (xi = dcol; xi <= dcol + wideBy; xi++) dw += xw[xi];
+    var g = xgrid((nm + " " + (inv.no || "")).trim(), xw),
       r;
     g.logo = true;
     g.put(1, 2, b.name, "co", 7);
@@ -2527,45 +2515,43 @@
     });
     /* items */
     r = 10 + n;
-    [inv.subject ? "Sub : " + inv.subject : "", inv.heading || ""].forEach(function (t, i) {
+    [inv.subject && K.partOn("subject", inv) ? "Sub : " + inv.subject : "", (K.partOn("title", inv) && inv.heading) || ""].forEach(function (t, i) {
       if (!t) return;
       g.put(r, 0, t, i ? "heading" : "sec", 7);
       if (i) g.high[r] = Math.max(24, xhigh(t, 90));
       r++;
     });
-    var mix = two && k.rates.length > 1;
+    var head = function (n, t, a, z) {
+      g.put(a, xat[n], t, "red", n === dcol ? xat[n] + wideBy : xat[n], z);
+    };
     if (two) {
       /* supply and erection, like on the paper: both rates with their own amount */
-      ["S.No", "Description", "Qty", "Unit"].forEach(function (t, i) {
-        g.put(r, i, t, "red", i, r + 1);
+      plan.cols.forEach(function (x, i) {
+        if (x.g === undefined) head(i, x.h, r, r + 1);
       });
-      g.put(r, 4, "Supply Rate", "red", 5);
-      g.put(r, 6, "Erection Rate", "red", 7);
+      plan.group.forEach(function (x) {
+        g.put(r, xat[x[0]], x[2], "red", xat[x[1]]);
+      });
       g.high[r] = 18;
       r++;
-      ["U. Rate (Rs.)", "Amount (Rs.)", "U. Rate (Rs.)", "Amount (Rs.)"].forEach(function (t, i) {
-        g.put(r, i + 4, t, "red");
+      plan.cols.forEach(function (x, i) {
+        if (x.g !== undefined) head(i, x.h, r);
       });
     } else
-    [
-      "S.No",
-      "Description of Goods / Services",
-      "HSN / SAC",
-      "Qty",
-      "Unit",
-      "Rate (Rs.)",
-      "GST %",
-      "Amount (Rs.)"
-    ].forEach(function (t, i) {
-      g.put(r, i, t, "red");
-    });
+      plan.cols.forEach(function (x, i) {
+        head(i, x.h, r);
+      });
     g.high[r] = 21;
     var a = r + 1,
       at = {} /* the lines of each GST rate, for the sums at the bottom */,
-      cnt = 0;
-    (inv.items || []).forEach(function (i, x) {
+      cnt = 0,
+      L = {} /* the letter of each column */;
+    plan.cols.forEach(function (x, i) {
+      L[x.k] = xcol(xat[i]);
+    });
+    (inv.items || []).forEach(function (i) {
       if (i.sec) {
-        if (!(i.desc || "").trim()) return;
+        if (!(i.desc || "").trim() || !K.partOn("heads", inv)) return;
         r++;
         g.put(r, 0, i.desc.trim(), "lab", 7);
         g.high[r] = 18;
@@ -2574,36 +2560,24 @@
       if (!(i.desc || "").trim() && !num(i.rate) && !num(i.erate)) return;
       r++;
       cnt++;
-      g.put(r, 0, cnt, "c");
-      if (two) {
-        var dt = (i.desc || "") + (i.hsn ? "\nHSN / SAC : " + i.hsn : "") + (mix ? "\nGST : " + num(i.gst) + "%" : ""),
-          part = function (rate, x) {
-            return { f: "IF(" + x + r + '="","",ROUND(C' + r + "*" + x + r + ",2))", v: num(rate) ? r2(num(i.qty) * num(rate)) : "" };
-          };
-        g.put(r, 1, dt, "t");
-        g.put(r, 2, num(i.qty) || "", "q");
-        g.put(r, 3, i.unit || "", "c");
-        g.put(r, 4, num(i.rate) || "", "n");
-        g.put(r, 5, part(i.rate, "E"), "n");
-        g.put(r, 6, num(i.erate) || "", "n");
-        g.put(r, 7, part(i.erate, "G"), "n");
-        g.high[r] = Math.max(16, xhigh(dt, 48));
-        (at[num(i.gst)] = at[num(i.gst)] || []).push("F" + r + ",H" + r);
-        return;
-      }
-      g.put(r, 1, i.desc || "", "t");
-      g.put(r, 2, i.hsn || "", "c");
-      g.put(r, 3, num(i.qty) || "", "q");
-      g.put(r, 4, i.unit || "", "c");
-      g.put(r, 5, num(i.rate), "n");
-      g.put(r, 6, num(i.gst), "p");
-      g.high[r] = Math.max(16, xhigh(i.desc || "", 44));
-      g.put(
-        r,
-        7,
-        { f: "ROUND(D" + r + "*F" + r + ",2)", v: k.lines[x] },
-        "n"
-      );
+      var part = function (rate, x) {
+        var q = L.qty ? L.qty + r : num(i.qty);
+        return { f: "IF(" + x + r + '="","",ROUND(' + q + "*" + x + r + ",2))", v: num(rate) ? r2(num(i.qty) * num(rate)) : "" };
+      };
+      plan.cols.forEach(function (x, n) {
+        var v =
+            x.k === "no" ? cnt
+            : x.k === "qty" ? num(i.qty) || ""
+            : x.k === "gst" ? num(i.gst)
+            : x.k === "rate" ? num(i.rate) || ""
+            : x.k === "erate" ? num(i.erate) || ""
+            : x.k === "sum" ? part(i.rate, L.rate)
+            : x.k === "esum" ? part(i.erate, L.erate)
+            : plan.cell(x, i, cnt);
+        g.put(r, xat[n], v, { desc: "t", own: "t", qty: "q", gst: "p", no: "c", hsn: "c", unit: "c" }[x.k] || "n", n === dcol ? xat[n] + wideBy : xat[n]);
+        if (x.k === "desc") g.high[r] = Math.max(16, xhigh(v, dw));
+      });
+      (at[num(i.gst)] = at[num(i.gst)] || []).push(two ? L.sum + r + "," + L.esum + r : L.sum + r);
     });
     if (!cnt) {
       r++;
@@ -2619,7 +2593,7 @@
       var parts = splitSum(inv.items);
       both = "SUM(F" + a + ":F" + z + ")+" + both;
       if (parts[1]) {
-        [["Supply", "F"], ["Erection", "H"]].forEach(function (x, i) {
+        [[plan.names[0].replace(/ rate$/i, ""), "F"], [plan.names[1].replace(/ rate$/i, ""), "H"]].forEach(function (x, i) {
           g.put(s0 + i, 5, x[0], "tb", 6);
           g.put(s0 + i, 7, { f: "SUM(" + x[1] + a + ":" + x[1] + z + ")", v: parts[i] }, "nb");
         });
@@ -2652,14 +2626,16 @@
         v: rupeeWords(v)
       };
     };
-    g.put(
-      s0,
-      0,
-      isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)",
-      "lab",
-      4
-    );
-    g.put(s0 + 1, 0, words("H" + end, k.grand), "words", 4, end - 1);
+    if (K.partOn("words", inv)) {
+      g.put(
+        s0,
+        0,
+        K.partName("words", isQ ? "QUOTED AMOUNT (IN WORDS)" : isC ? "AMOUNT CREDITED (IN WORDS)" : "AMOUNT CHARGEABLE (IN WORDS)").toUpperCase(),
+        "lab",
+        4
+      );
+      g.put(s0 + 1, 0, words("H" + end, k.grand), "words", 4, end - 1);
+    }
     g.put(end, 0, "E & O.E", "right", 4);
     r = end;
     if (!noTax) {
@@ -2672,25 +2648,23 @@
             return on ? { f: "ROUND(C" + y + "*B" + y + "/" + div + ",2)", v: div === 200 ? x.cgst : x.igst } : 0;
           };
         g.put(y, 1, x.rate, "p");
-        /* supply and erection: the GST rate has no column there, so the lines of each rate are named one by one */
+        /* the GST rate may have no column of its own, so the lines of each rate are named one by one */
         g.put(
           y,
           2,
-          two
-            ? {
-                  f: (at[x.rate] || ["H" + a])
-                    .reduce(function (out, c, n) {
-                      if (n % 80) out[out.length - 1] += "," + c;
-                      else out.push(c);
-                      return out;
-                    }, [])
-                    .map(function (c) {
-                      return "SUM(" + c + ")";
-                    })
-                    .join("+"),
-                  v: x.taxable
-                }
-            : { f: "SUMIF(G" + a + ":G" + z + ",B" + y + ",H" + a + ":H" + z + ")", v: x.taxable },
+          {
+            f: (at[x.rate] || ["H" + a])
+              .reduce(function (out, c, n) {
+                if (n % 80) out[out.length - 1] += "," + c;
+                else out.push(c);
+                return out;
+              }, [])
+              .map(function (c) {
+                return "SUM(" + c + ")";
+              })
+              .join("+"),
+            v: x.taxable
+          },
           "n"
         );
         g.put(y, 3, C(k.intra, 200), "n");
@@ -2716,23 +2690,31 @@
       g.high[te + 1] = Math.max(15, xhigh(rupeeWords(k.tax), 80));
       r = te + 1;
     }
-    if (inv.notes) {
+    if (inv.notes && K.partOn("notes", inv)) {
       r += 2;
-      g.put(r, 0, "NOTES", "sec", 7);
+      g.put(r, 0, K.partName("notes", "NOTES").toUpperCase(), "sec", 7);
       r++;
       g.put(r, 0, inv.notes, "wrap", 7);
       g.high[r] = xhigh(inv.notes, 125);
     }
-    var tl = termLines(inv.tc);
+    var tl = K.partOn("terms", inv) ? termLines(inv.tc) : [];
     if (tl.length) {
       r += 2;
-      g.put(r, 0, "TERMS AND CONDITIONS", "sec", 7);
+      g.put(r, 0, K.partName("terms", "TERMS AND CONDITIONS").toUpperCase(), "sec", 7);
       tl.forEach(function (t, i) {
         r++;
         g.put(r, 0, i + 1 + ". " + t, "wrap", 7);
         g.high[r] = xhigh(t, 120);
       });
     }
+    if (!(W && W.noBank) && !isC)
+      K.ownParts(inv).forEach(function (x) {
+        r += 2;
+        g.put(r, 0, x.n.toUpperCase(), "sec", 7);
+        r++;
+        g.put(r, 0, x.t, "wrap", 7);
+        g.high[r] = xhigh(x.t, 125);
+      });
     r += 2;
     if (W && W.noBank) {
       g.put(r, 5, "For " + b.name, "right", 7);
@@ -2740,11 +2722,16 @@
       g.put(r + 2, 5, "Authorised Signatory", "right", 7);
       return [g];
     }
-    g.put(r, 0, "DECLARATION", "lab", 3);
-    g.put(r, 4, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : "COMPANY'S BANK DETAILS", "lab", 7);
-    var dec = String(declare(inv.docType, b) || "");
-    g.put(r + 1, 0, dec, "t", 3, r + 4);
-    (isC
+    var dec = K.partOn("decl", inv) ? String(declare(inv.docType, b) || "") : "",
+      hasBank = isC || K.partOn("bank", inv);
+    if (K.partOn("decl", inv)) {
+      g.put(r, 0, K.partName("decl", "DECLARATION").toUpperCase(), "lab", hasBank ? 3 : 7);
+      g.put(r + 1, 0, dec, "t", hasBank ? 3 : 7, r + 4);
+    }
+    if (hasBank) g.put(r, 4, isC ? "INVOICE " + (ag.no || "") + " (Rs.)" : K.partName("bank", "COMPANY'S BANK DETAILS").toUpperCase(), "lab", 7);
+    (!hasBank
+      ? []
+      : isC
       ? creditSum(inv)
       : [
           ["Bank Name", b.bank],
@@ -2766,7 +2753,7 @@
     r += 6;
     g.put(r, 5, "For " + b.name, "right", 7);
     g.high[r + 1] = 34;
-    g.put(r + 2, 0, "Customer's seal & signature", "b", 2);
+    if (K.partOn("csign", inv)) g.put(r + 2, 0, K.partName("csign", "Customer's seal & signature"), "b", 2);
     g.put(r + 2, 5, "Authorised Signatory", "right", 7);
     g.put(
       r + 4,
@@ -8346,6 +8333,7 @@
       h(
         "div",
         { class: "stack" },
+        o && o.top ? o.top : null,
         h(
           "datalist",
           { id: "b-sups" },
@@ -9351,7 +9339,7 @@
           { class: "grid3" },
           fld("Type", f.kind),
           fld("Price (₹, before GST)", f.rate),
-          fld("Erection price (₹, optional)", f.erate)
+          num(d.erate) || /^(e|both)$/.test(K.designNow().rates || "") || S.items.some(function (i) { return num(i.erate); }) ? fld("Erection price (₹, optional)", f.erate) : null
         ),
         h("div", { class: "grid3" }, fld("Unit", f.unit), fld("HSN / SAC", f.hsn), fld("GST", f.gst)),
         fld("Service due again after (months)", f.life, "A sale of this item then shows in Service due by itself"),
@@ -9733,7 +9721,7 @@
       .sort(byDate)
       .slice(0, 40)
       .forEach(function (i) {
-        if (i.layout !== "supply") return;
+        if (!i.heading && !(i.items || []).some(function (x) { return x.sec; })) return;
         (sec
           ? (i.items || [])
               .filter(function (x) {
@@ -9879,6 +9867,7 @@
         more = h("div", { hidden: true }),
         priced = typeof o.priced === "function" ? o.priced() : o.priced,
         two = !!(o.two && o.two());
+      var way = o.way ? o.way() : two ? "both" : "one";
       function show() {
         amt.textContent = "₹ " + m2(lineAmt(two ? it : Object.assign({}, it, { erate: 0 })));
         ref.textContent = (o.hint ? o.hint(it) : []).filter(Boolean).join(" · ");
@@ -9987,7 +9976,11 @@
               it.rate = i.rate == null ? "" : i.rate;
               var own = o.price ? o.price(i) : null;
               if (own != null) it.rate = own;
-              if (o.two) it.erate = i.erate || "";
+              delete it.split9;
+              if (o.two) {
+                it.erate = i.erate || "";
+                K.asWay([it], way);
+              }
               if (!(o.noGst && o.noGst())) it.gst = num(i.gst);
             }
             draw();
@@ -10001,12 +9994,12 @@
               qty,
               unit,
               fld(
-                two ? "Supply rate (₹)" : o.rateName || "Price each (₹)",
+                o.rateName || (o.way ? K.rateLabel(way) + " (₹)" : "Price each (₹)"),
                 bind(inp(pre + "r-" + n, "number", it.rate, { inputmode: "decimal", min: "0", step: "any" }), "rate")
               ),
               two
                 ? fld(
-                    "Erection rate (₹)",
+                    K.rateNames()[1] + " (₹)",
                     bind(
                       inp(pre + "e-" + n, "number", it.erate, { inputmode: "decimal", min: "0", step: "any" }),
                       "erate"
@@ -10014,7 +10007,8 @@
                   )
                 : null,
               fld("GST", gs),
-              fld("HSN / SAC", bind(inp(pre + "h-" + n, "text", it.hsn), "hsn"))
+              fld("HSN / SAC", bind(inp(pre + "h-" + n, "text", it.hsn), "hsn")),
+              o.way ? K.ownFields(it, n, pre, o.changed) : null
             )
           : h("div", { class: "grid2" }, qty, unit),
         more,
@@ -10025,6 +10019,8 @@
     }
     function draw() {
       var items = o.items();
+      /* with one rate on the paper an erection price from the list is added to it, never left out */
+      if (o.way) K.foldRates(items, o.way());
       box.replaceChildren.apply(
         box,
         items.length
@@ -10066,6 +10062,8 @@
           delete r.gst;
         }
         if (i.itemId) r.itemId = i.itemId;
+        var mine = K.ownKept(i);
+        if (mine) r.own = mine;
         return r;
       });
   }
@@ -10731,10 +10729,12 @@
       /* a scan has pictures and hardly any text */
       if (rows.length < 8) rows = await K.picRows(file, "PDF");
     } else if (k === "Excel" && /\.xlsx$/i.test(name || file.name)) rows = await sheetRowsOf(file);
+    else if (/\.(csv|tsv|txt)$/i.test(name || file.name)) rows = K.textRows(await file.text());
+    else if (/\.docx$/i.test(name || file.name)) rows = await K.wordRows(file);
     else if (k === "Photo") rows = await K.picRows(file, "Photo");
     else return { kind: k, rec: null, doubt: [], ask: [] };
     if (!rows.length) return { kind: k, rec: null, doubt: [], scan: k === "PDF" };
-    return Object.assign({ kind: k }, readPaper(rows));
+    return Object.assign({ kind: k, rows: rows }, readPaper(rows));
   }
 
   /* ===== an old quotation, invoice or price list: read, saved, and kept. The work is in desk-read.js ===== */
@@ -13403,7 +13403,7 @@
    of (which document), n (version number), date (the date on the paper), at and by (when and who changed it), rec (the whole paper).
    The document itself is always the newest version. */
   var FACE = [
-    "docType", "no", "ref", "date", "validTill", "payBy", "subject", "heading", "layout", "copy", "po", "poDate", "dispatched", "terms", "gstMode",
+    "docType", "no", "ref", "date", "validTill", "payBy", "subject", "heading", "rates", "layout", "copy", "po", "poDate", "dispatched", "terms", "gstMode",
     "custName", "custAddress", "custGstin", "custPhone", "custEmail", "notes", "tc", "esign", "seal", "items"
   ];
   function face(r) {
@@ -13411,8 +13411,10 @@
     FACE.forEach(function (k) {
       if (k === "items")
         o.items = (r.items || []).map(function (i) {
-          return [i.sec ? 1 : 0, i.desc || "", i.hsn || "", num(i.qty), i.unit || "", num(i.rate), num(i.erate), num(i.gst)];
+          return [i.sec ? 1 : 0, i.desc || "", i.hsn || "", num(i.qty), i.unit || "", num(i.rate), num(i.erate), num(i.gst)].concat(K.ownKept(i) || []);
         });
+      else if (k === "layout") return;
+      else if (k === "rates") o.rates = K.wayOf(r);
       else if (r[k]) o[k] = r[k];
     });
     return JSON.stringify(o);
@@ -13888,7 +13890,7 @@
                   },
                   "primary"
                 ),
-                btn("Upload an old one", "upload", function () {
+                btn("Upload a paper", "upload", function () {
                   uploadOld();
                 })
               )
@@ -13913,7 +13915,7 @@
                         },
                         only ? "primary" : "dark"
                       ),
-                  btn("Upload an old one", "upload", function () {
+                  btn("Upload a paper", "upload", function () {
                     uploadOld();
                   })
                 )
@@ -14234,7 +14236,7 @@
     }
     if (!d.docType) d.docType = "TAX INVOICE";
     if (isNew && inv0) {
-      ["id", "settled", "madeInto", "fromQuote", "quoteOnPdf", "no", "made", "closed", "ver", "ref", "file"].forEach(function (k) {
+      ["id", "settled", "madeInto", "fromQuote", "quoteOnPdf", "no", "made", "closed", "ver", "ref", "file", "fromPaper"].forEach(function (k) {
         delete d[k];
       });
       d.status = "Unpaid";
@@ -14271,9 +14273,10 @@
       }
       if (d.tc === undefined) d.tc = usualTerms(d.docType, validDays(d.date, d.validTill));
     }
+    var old = o.old || null /* what an uploaded paper said, when this one is made from it */;
     var autoRef = isNew && !d.seen,
       autoValid = isNew && !d.seen,
-      lastTc = d.tc || "";
+      lastTc = old && old.tc ? null : d.tc || "";
     var items = (d.items || []).map(function (i) {
       return Object.assign({}, i);
     });
@@ -14311,20 +14314,26 @@
     };
     f.gotRef = K.refBox("i-got", f.gotMode);
     var askUpi = K.upiAsk();
-    /* new quotations and invoices always have a title, sections, and both rates. Papers from before version 9 and papers read from a file keep their own form */
+    /* new quotations and invoices have a title and sections, unless the design switched them off. Papers from before version 9 and papers read from a file keep their own form */
     var must = isNew && !d.seen,
+      hasTitle = K.partOn("title", d),
+      hasHeads = K.partOn("heads", d),
       ask = d.ask || [];
     if (must && !items.length) items.push({ sec: true, desc: "" }, blankItem(d.docType === "BILL OF SUPPLY" ? 0 : 18));
     else if (must && items.length && !items[0].sec) items.unshift({ sec: true, desc: "" });
+    if (must && !hasHeads && items[0].sec && !(items[0].desc || "").trim()) items.shift();
     if (!isNew && d.layout === "supply" && d.heading && items[0] && items[0].sec) must = true;
+    must = must && (hasTitle || hasHeads);
+    var way = isNew && !d.seen ? K.wayNew(d) : K.wayOf(d);
     var tick = signTicks(d, isNew && !d.seen, "i"),
-      two = must || d.layout === "supply",
+      two = way === "both",
       layBox = h("div"),
       verBox = h("div", { class: "stack" }),
       fRef = fld("Reference no.", f.ref),
       fSub = fld("Subject", f.subject),
       headTip = h("div"),
-      fHead = h("div", { class: "stack" }, fld(must ? "Title of the work" : "Title of the work (optional)", f.heading), headTip);
+      fHead = h("div", { class: "stack" }, fld(must && hasTitle ? "Title of the work" : "Title of the work (optional)", f.heading), headTip);
+    fHead.hidden = !hasTitle;
     function drawHead() {
       headTip.replaceChildren(
         f.heading.value.trim()
@@ -14367,42 +14376,29 @@
         docType: t(),
         gstMode: f.mode.value,
         custGstin: f.gstin.value,
-        items: two
-          ? items
-          : items.map(function (i) {
-              return i.erate ? Object.assign({}, i, { erate: 0 }) : i;
-            })
+        items: items
       };
     }
-    /* the item table: one price, or supply and erection beside each other */
+    /* the item table: one rate, or supply and erection beside each other */
     function drawLay() {
-      if (must) {
-        layBox.replaceChildren(h("p", { class: "note" }, "Each item has a supply rate and an erection rate. Leave a rate empty when it does not apply."));
-        return;
-      }
       layBox.replaceChildren(
-        seg(
-          [
-            ["one", "One price"],
-            ["supply", "Supply and erection"]
-          ],
-          two ? "supply" : "one",
-          function (v) {
-            two = v === "supply";
-            markDirty();
+        K.waySeg({
+          way: function () {
+            return way;
+          },
+          set: function (v) {
+            way = v;
+            two = v === "both";
+          },
+          items: function () {
+            return items;
+          },
+          after: function () {
             drawLay();
             ed.draw();
             drawTotals();
-            if (
-              !two &&
-              items.some(function (i) {
-                return num(i.erate);
-              })
-            )
-              toast("The erection rates are left out now. Switch back to use them again.");
-          },
-          "Layout of the items"
-        )
+          }
+        })
       );
     }
     function drawVer() {
@@ -14446,6 +14442,7 @@
             h("div", { class: "big" }, h("span", null, "Grand total"), h("span", { class: "num" }, "₹ " + m2(k.grand)))
           ])
       );
+      if (old && old.live) old.live(cur(), k);
       words.textContent =
         rupeeWords(k.grand) + (stateOf(f.gstin.value) ? " · Supply to " + stateOf(f.gstin.value) : "");
       var W = K.ewayNeed(Object.assign({ id: isNew ? "" : inv0.id }, cur(), { docType: t() }));
@@ -14464,6 +14461,9 @@
       two: function () {
         return two;
       },
+      way: function () {
+        return way;
+      },
       sections: true,
       price: function (i) {
         return K.T9.special(f.name.value, i.id);
@@ -14473,9 +14473,11 @@
       },
       noGst: supply,
       hint: function (it) {
-        var li = it.itemId ? byId(S.items, it.itemId) : null;
+        var li = it.itemId ? byId(S.items, it.itemId) : null,
+          sp = way === "one" ? K.splitNow(it) : null,
+          lp = li ? K.listRate(li, way) : 0;
         return [
-          li && hasPrice(li) && num(li.rate) !== num(it.rate) ? "List price " + money(li.rate) : "",
+          sp ? "Supply " + money(sp[0]) + " and erection " + money(sp[1]) + " together" : li && hasPrice(li) && lp !== num(it.rate) ? "List price " + money(lp) : "",
           stockHint(it, isNew && isBill({ docType: t() }))
         ];
       },
@@ -14491,12 +14493,17 @@
       rows.forEach(function (i) {
         var li = (i.itemId && byId(S.items, i.itemId)) || findItem(i.desc),
           r = num(i.rate);
+        /* one rate for both parts: the erection price of the list stays, the rest is supply */
+        if (li && way === "one" && num(li.erate)) {
+          if (r === K.listRate(li, way)) r = num(li.rate);
+          else if (r > num(li.erate)) r = r2(r - num(li.erate));
+        }
         if (li) {
           var n = Object.assign({}, li, {
-            rate: r > 0 ? r : li.rate,
+            rate: way === "e" ? li.rate : r > 0 ? r : li.rate,
             hsn: (i.hsn || "").trim() || li.hsn,
             unit: (i.unit || "").trim() || li.unit,
-            erate: two && num(i.erate) ? num(i.erate) : li.erate,
+            erate: two && num(i.erate) ? num(i.erate) : way === "e" && r > 0 ? r : li.erate,
             gst: supply() ? li.gst : num(i.gst)
           });
           if (num(n.erate) !== num(li.erate) || num(n.rate) !== num(li.rate) || n.hsn !== li.hsn || n.unit !== li.unit || num(n.gst) !== num(li.gst)) {
@@ -14510,11 +14517,11 @@
             itemOp(id, {
               name: i.desc.trim().split("\n")[0],
               spec: i.desc.trim().split("\n").slice(1).join("\n"),
-              erate: two ? i.erate : "",
+              erate: two ? i.erate : way === "e" ? r : "",
               kind: "Equipment",
               hsn: i.hsn,
               unit: i.unit,
-              rate: r > 0 ? r : null,
+              rate: r > 0 && way !== "e" ? r : null,
               gst: supply() ? 18 : num(i.gst)
             })
           );
@@ -15041,6 +15048,7 @@
         ref: isQ() ? f.ref.value.trim() : "",
         subject: isQ() ? f.subject.value.replace(/\s+/g, " ").trim() : "",
         heading: f.heading.value.trim(),
+        rates: way,
         layout: two ? "supply" : "",
         tc: f.tc.value.trim(),
         esign: tick.get().esign,
@@ -15059,8 +15067,10 @@
               rate: num(i.rate),
               gst: num(i.gst)
             };
-            if (two && num(i.erate)) r.erate = num(i.erate);
+            if (num(i.erate)) r.erate = num(i.erate);
             if (i.itemId) r.itemId = i.itemId;
+            var mine = K.ownKept(i);
+            if (mine) r.own = mine;
             return r;
           })
       };
@@ -15085,12 +15095,12 @@
         toast("Add at least one item", true);
         return null;
       }
-      if (!look && (must && !s.heading)) {
+      if (!look && (must && hasTitle && !s.heading)) {
         toast("Add the title of the work, such as Automatic fire hydrant system", true);
         f.heading.focus();
         return null;
       }
-      if (!look && (must)) {
+      if (!look && must && hasHeads) {
         var hole = items.some(function (i, n) {
           return (
             (i.sec && !(i.desc || "").trim() && items[n + 1] && !items[n + 1].sec && ((items[n + 1].desc || "").trim() || num(items[n + 1].rate))) ||
@@ -15146,6 +15156,7 @@
         rec.quoteOnPdf = showQ.checked;
       }
       if (isNew && d.file) rec.file = d.file;
+      if (isNew && old) rec.fromPaper = old.is;
       if (look) return Object.assign(isNew ? { got10: got } : { id: id }, rec);
       var ops = [{ path: "invoices/" + id, d: rec }],
         was = isNew ? null : byId(S.invoices, id) || inv0,
@@ -15331,12 +15342,15 @@
     var body = h(
       "div",
       { class: "stack" },
-      ask.length
+      old
+        ? old.el
+        : ask.length
         ? K.askBox(d, ask)
         : d.file && !isNew
           ? h(
               "div",
               { class: "actions" },
+              d.fromPaper ? h("p", { class: "note" }, "Made from " + K.oldName(d.fromPaper) + ".") : null,
               btn(
                 "See the old paper",
                 "eye",
@@ -15419,7 +15433,7 @@
                   .filter(function (i) {
                     return i.sec || (i.desc || "").trim() || num(i.rate);
                   })
-                  .concat(l);
+                  .concat(K.asWay(l, way));
                 markDirty();
                 ed.draw();
                 drawTotals();
@@ -15438,7 +15452,7 @@
               .filter(function (i) {
                 return i.sec || (i.desc || "").trim() || num(i.rate);
               })
-              .concat(l);
+              .concat(K.asWay(l, way));
             markDirty();
             ed.draw();
             drawTotals();
@@ -15454,12 +15468,14 @@
           ed.draw();
           ed.focus();
         }),
-        btn("Section heading", "heading", function () {
-          items.push({ sec: true, desc: "" });
-          markDirty();
-          ed.draw();
-          ed.focus();
-        }),
+        hasHeads
+          ? btn("Section heading", "heading", function () {
+              items.push({ sec: true, desc: "" });
+              markDirty();
+              ed.draw();
+              ed.focus();
+            })
+          : null,
         K.mayItems() ? btn("Save these prices to my list", "tag", toList, "small") : null
       ),
       warn,
@@ -17405,6 +17421,7 @@
       h(
         "div",
         { class: "stack" },
+        o && o.top ? o.top : null,
         from && !d.items.length
           ? h(
               "p",
@@ -26922,7 +26939,7 @@
         h(
           "div",
           { class: "choice" },
-          /PDF|Excel|Photo/.test(k[1]) && !google
+          /PDF|Excel|Photo|Word/.test(k[1]) && !google
             ? h(
                 "button",
                 {
@@ -26944,7 +26961,7 @@
                   }
                 },
                 ic("pencil"),
-                h("span", null, h("b", null, "Edit and save in the app"), h("small", null, "Opens a filled form for a quotation or invoice")),
+                h("span", null, h("b", null, "Make a paper from it"), h("small", null, "Quotation, invoice, bill or another. You choose")),
                 ic("chevron-right")
               )
             : null,
@@ -27016,7 +27033,7 @@
         h(
           "div",
           { class: "choice" },
-          choiceRow("pencil", "Edit and save in the app", "For old quotations and invoices. The form opens filled in, and you save it when it is right.", function () {
+          choiceRow("pencil", "Make a paper from it", "A quotation, invoice, bill or another. You choose, the form opens filled in, and you save it when it is right.", function () {
             closeSheet(function () {
               uploadOld({ files: l });
             });

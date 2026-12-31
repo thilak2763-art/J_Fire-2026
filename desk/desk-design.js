@@ -38,8 +38,9 @@
   }]);
 
   /* ---------- 2. THE DESIGN ---------- */
-  var DEF = { color: "#c8102e", band: "dark", head: "left", font: "sans", foot: "", logo: "", ratio: 0, line: true }, trial = null;
+  var DEF = { color: "#c8102e", band: "dark", head: "left", font: "sans", foot: "", logo: "", ratio: 0, line: true, rates: "one" }, trial = null;
   function design() { return Object.assign({}, DEF, trial || (S.desk9 && S.desk9.design) || {}); }
+  K.designNow = design;
   function rgb(c) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [200, 16, 46]; }
   /* called when a paper starts: puts the colours of the company into the fixed colours of the papers */
   K.dress = function () { var g = design(), c = rgb(g.color), P = K.PAPERCOLOR; c.forEach(function (v, i) { P.main[i] = v; P.dark[i] = g.band === "color" ? v : [34, 34, 34][i]; P.sub[i] = Math.round(255 - (255 - v) * 0.28); }); return g; };
@@ -51,26 +52,33 @@
   async function logoOf(file) { var im = null; try { im = await createImageBitmap(file); } catch (e) { im = await K.loadPic(file); } var k = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return { logo: c.toDataURL("image/jpeg", 0.88), ratio: Math.round(c.width / c.height * 1000) / 1000 }; }
   /* a made-up paper, so that no real name is needed to see the design */
   function sample(kind) {
-    var L = [{ desc: "First sample item, 6 kg", hsn: "8424", qty: 4, unit: "Nos", rate: 1500, gst: 18 }, { desc: "Sample service at the site", hsn: "9987", qty: 1, unit: "Job", rate: 800, gst: 18 }], own = K.ans10().state;
-    return { id: "design-sample", docType: kind, copy: kind === "TAX INVOICE" ? "(Original Copy)" : "", no: kind === "TAX INVOICE" ? "INV/12" : "QT/7", date: K.iso(K.today()), terms: "30 DAYS", gstMode: "Intra-State", status: "Unpaid", custName: "Sample Customer", custAddress: "12, Sample Street, Coimbatore", custGstin: own + "AAAAA0000A1Z5", custPhone: "00000 00000", subject: kind === "QUOTATION" ? "A sample quotation" : "", items: L };
+    var L = [{ desc: "First sample item, 6 kg", hsn: "8424", qty: 4, unit: "Nos", rate: 1500, gst: 18 }, { desc: "Sample service at the site", hsn: "9987", qty: 1, unit: "Job", rate: 800, gst: 18 }], own = K.ans10().state, g0 = design();
+    if (g0.rates === "both") { L[0].erate = 150; L[1].erate = 200; } (g0.cols && g0.cols.own || []).forEach(function (o, i) { L.forEach(function (l, x) { l.own = l.own || {}; l.own[o.k] = ["Sample", "Size " + (x + 1)][i]; }); }); if (kind === "BILL OF SUPPLY") L.forEach(function (l) { l.gst = 0; });
+    return { id: "design-sample", rates: g0.rates, tc: "Payment : Within 30 days.\nWarranty : As told by the maker.", notes: "A sample note.", docType: kind, copy: kind === "TAX INVOICE" ? "(Original Copy)" : "", no: kind === "TAX INVOICE" ? "INV/12" : kind === "QUOTATION" ? "QT/7" : "BS/3", date: K.iso(K.today()), terms: "30 DAYS", gstMode: "Intra-State", status: "Unpaid", custName: "Sample Customer", custAddress: "12, Sample Street, Coimbatore", custGstin: own + "AAAAA0000A1Z5", custPhone: "00000 00000", subject: kind === "QUOTATION" ? "A sample quotation" : "", heading: "Title of the work", items: [{ sec: true, desc: "First heading" }].concat(L) };
   }
   var COLORS = ["#c8102e", "#8c1515", "#d2571b", "#0f6b4f", "#1d4ed8", "#12325c", "#6d28d9", "#222222"];
   K.designPanel = function () {
-    var el = h("div", { class: "design10" }), form = h("section", { class: "box" }), view = h("section", { class: "box see10" }), paper = h("div", { class: "paper10" }), g = design(), kind = "TAX INVOICE", t = 0, run = 0, admin = K.isAdmin();
+    var el = h("div", { class: "design10" }), form = h("section", { class: "box" }), view = h("section", { class: "box see10" }), paper = h("div", { class: "paper10" }), g = design(), kind = "TAX INVOICE", tab = K.designTab || "look", t = 0, run = 0, admin = K.isAdmin();
     async function show() { var me = ++run, bytes; trial = g; try { bytes = K.PAPER.invoices.pdf(sample(kind)).d.output("arraybuffer"); } finally { trial = null; } var v = K.drawPdf(bytes); if (me !== run) return; v.el.classList.add("one10"); if (paper.firstChild) { v.el.style.position = "absolute"; v.el.style.inset = "0 0 auto 0"; v.el.style.opacity = "0"; } paper.append(v.el); var n = 0, w = setInterval(function () { var c = v.el.querySelector("canvas"); if (++n > 60 || (c && c.width > 1 && c.dataset.done !== "0" && n > 3)) { clearInterval(w); v.el.style.position = v.el.style.inset = v.el.style.opacity = ""; while (paper.firstChild && paper.firstChild !== v.el) paper.firstChild.remove(); } }, 50); }
     function later() { clearTimeout(t); t = setTimeout(show, 220); }
     function set(o, again) { Object.assign(g, o); later(); if (again) draw(); }
+    var OWN = { look: ["color", "band", "head", "font", "foot", "logo", "ratio", "line"], cols: ["rates", "names2", "cols"], parts: ["parts"] };
+    function first() { OWN[tab].forEach(function (k) { if (DEF[k] === undefined) delete g[k]; else g[k] = DEF[k]; }); draw(); later(); }
     function draw() {
+      var tabs = h("div", { class: "tabs12" }, K.seg([["look", "Look"], ["cols", "Columns"], ["parts", "Sections"]], tab, function (v) { tab = v; draw(); }, "Part of the design")), only = admin ? null : h("p", { class: "note" }, "Only an admin can save a design. You can try one."),
+        foot2 = admin ? h("div", { class: "actions keep9" }, btn("Save the design", "check", async function () { var o = Object.assign({}, g); await K.write(function () { return K.db.doc("settings/desk9").set(Object.assign({}, S.desk9, { design: o })); }, "All papers have the new design"); }, "primary"), btn(tab === "look" ? "Back to the first design" : tab === "cols" ? "Back to the usual columns" : "Back to the usual sections", "undo-2", first)) : null;
+      el.classList.toggle("whole12", tab === "parts");
+      if (tab !== "look") { fill(form, h("div", { class: "boxhd" }, h("h2", null, "Design of your papers")), tabs, only, h("div", { class: "set12" }, tab === "cols" ? K.colsTab(g, set) : K.partsTab(g, set)), foot2); return; }
       var pick = h("input", { type: "file", accept: "image/*", class: "hide", id: "dz-logo", "aria-label": "Choose the logo" }), col = h("input", { type: "color", id: "dz-col", value: g.color, "aria-label": "Own colour" }), foot = inp("dz-foot", "text", g.foot, { maxlength: "110", placeholder: "For example: Thank you for your business" });
       pick.addEventListener("change", async function () { var f = pick.files[0]; if (!f) return; try { set(await logoOf(f), true); } catch (e) { toast("This picture can not be used. Take a PNG or JPG file.", true); } }); col.addEventListener("input", function () { set({ color: col.value }); }); col.addEventListener("change", function () { draw(); }); foot.addEventListener("input", function () { set({ foot: foot.value }); });
-      fill(form, h("div", { class: "boxhd" }, h("h2", null, "Design of your papers")), admin ? null : h("p", { class: "note" }, "Only an admin can save a design. You can try one."),
+      fill(form, h("div", { class: "boxhd" }, h("h2", null, "Design of your papers")), tabs, only,
         h("div", { class: "logo10" }, h("img", { src: g.logo || window.JF_LOGO, alt: "The logo on the papers" }), h("div", { class: "actions" }, btn("Choose a logo", "image", function () { pick.click(); }, "small"), g.logo ? btn("Back to the first logo", "undo-2", function () { set({ logo: "", ratio: 0 }, true); }, "small") : null, pick)),
         h("div", { class: "fld" }, h("span", null, "Colour"), h("div", { class: "cols10" }, COLORS.map(function (c) { return h("button", { type: "button", style: "background:" + c, "aria-label": "Colour " + c, "aria-pressed": String(g.color === c), onclick: function () { set({ color: c }, true); } }, g.color === c ? ic("check") : null); }), h("label", { class: "own10" }, col, "Own"))),
         fld("Head of the paper", K.seg([["left", "Logo left"], ["right", "Logo right"], ["center", "In the middle"]], g.head, function (v) { set({ head: v }, true); }, "Head of the paper")), fld("Title band", K.seg([["dark", "Black"], ["color", "In your colour"], ["light", "White"]], g.band, function (v) { set({ band: v }, true); }, "Title band")), fld("Letters", K.seg([["sans", "Plain"], ["serif", "Classic"]], g.font, function (v) { set({ font: v }, true); }, "Letters")),
         h("label", { class: "check" }, (function () { var c = h("input", { type: "checkbox", id: "dz-line" }); c.checked = g.line !== false; c.addEventListener("change", function () { set({ line: c.checked }); }); return c; })(), h("span", null, "A line around the page")), fld("Last line on every page", foot),
-        admin ? h("div", { class: "actions keep9" }, btn("Save the design", "check", async function () { var o = Object.assign({}, g); await K.write(function () { return K.db.doc("settings/desk9").set(Object.assign({}, S.desk9, { design: o })); }, "All papers have the new design"); }, "primary"), btn("Back to the first design", "undo-2", function () { g = Object.assign({}, DEF); draw(); later(); })) : null);
+        foot2);
     }
-    fill(view, h("div", { class: "boxhd" }, h("h2", null, "How it looks"), K.seg([["TAX INVOICE", "Invoice"], ["QUOTATION", "Quotation"]], kind, function (v) { kind = v; later(); }, "Sample paper")), h("p", { class: "note" }, "A made-up paper. Papers you made before get the new design too, when you open or share them again."), paper);
+    fill(view, h("div", { class: "boxhd" }, h("h2", null, "How it looks"), K.seg([["TAX INVOICE", "Invoice"], ["QUOTATION", "Quotation"], ["BILL OF SUPPLY", "Bill"]], kind, function (v) { kind = v; later(); }, "Sample paper")), h("p", { class: "note" }, "A made-up paper. Papers you made before get the new design too, when you open or share them again."), paper);
     draw(); show(); el.append(form, view); return el;
   };
 

@@ -295,7 +295,7 @@
 
   page("import", function (root) {
     var row = function (icon, t, s, fn) { return K.lineBtn(icon, t, s, null, fn); };
-    fill(root, h("div", { class: "cols9" }, card("Old papers", "file-text", h("ul", { class: "flist" }, row("upload", "Quotations and invoices", "PDF, photo or Excel. Read, saved and kept with the original file", function () { K.uploadOld(); }), row("package", "A price list or item list", "PDF, photo or Excel", function () { K.uploadItems(); }))), card("Lists from Excel", "file-spreadsheet", h("ul", { class: "flist" }, row("package", "Items", "Name, unit, price, GST and HSN", K.importItems), row("phone-incoming", "Leads", "From IndiaMART or your own list", K.importLeads), row("wallet", "Payments", "Money received in earlier months", K.importPayments)))));
+    fill(root, h("div", { class: "cols9" }, card("Old papers", "file-text", h("ul", { class: "flist" }, row("upload", "Quotations and invoices", "PDF, photo, Excel or Word. You choose what each one becomes", function () { K.uploadOld(); }), row("package", "A price list or item list", "PDF, photo or Excel", function () { K.uploadItems(); }))), card("Lists from Excel", "file-spreadsheet", h("ul", { class: "flist" }, row("package", "Items", "Name, unit, price, GST and HSN", K.importItems), row("phone-incoming", "Leads", "From IndiaMART or your own list", K.importLeads), row("wallet", "Payments", "Money received in earlier months", K.importPayments)))));
   });
 
   page("choose", function (root) {

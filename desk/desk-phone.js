@@ -30,7 +30,7 @@
   function free(x, root) { var p = x.parentElement.closest(INSIDE); return !p || !root.contains(p); }
   function each(root, sel) { return Array.prototype.filter.call(root.querySelectorAll(sel), function (x) { return free(x, root); }); }
   function textOf(b) { return K.english(b).trim() || b.getAttribute("aria-label") || ""; }
-  var WORD = { "Add received bill": "Received bill", "Upload an old one": "Upload\nold ones", "Share a list": "Share this list", Share: "Share this list", "Prices from old files": "Old prices", "Leads from Claude": "Find leads", "Add older months": "Older months", "Import a list": "Import a list", "Cash inflow report": "Cash report" };
+  var WORD = { "Add received bill": "Received bill", "Upload a paper": "Upload\na paper", "Share a list": "Share this list", Share: "Share this list", "Prices from old files": "Old prices", "Leads from Claude": "Find leads", "Add older months": "Older months", "Import a list": "Import a list", "Cash inflow report": "Cash report" };
   function choose(title, rows) { K.openSheet(title, h("div", { class: "pick9" }, rows.map(function (r) { return h("button", { type: "button", "aria-pressed": r[2] ? "true" : "false", onclick: function () { K.closeSheet(r[1]); } }, r[3] || null, h("span", null, r[0]), r[2] ? ic("check") : null); })), { guard: false }); }
   /* a row of choices becomes one tile that names the choice, and opens the others */
   function proxy(row, red) {

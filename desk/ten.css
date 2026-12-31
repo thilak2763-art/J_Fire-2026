@@ -178,3 +178,15 @@ html:not([lang="en"]) .eight9 span { font-size: calc(11px * var(--fs)); white-sp
 @media (max-width: 599px) { html:not([lang="en"]) .ttl h1 { font-size: 13.5px !important; line-height: 1.3; overflow-wrap: anywhere; } }
 @media (max-width: 379px) { .tl9[data-look="box"][data-size="s"] { --nz: 9.6px; } }
 @media (max-width: 599px) { .sc10 .m9 > .tap9 { min-height: 0; } }
+/* ---------- columns and sections of the papers, version 1.12 ---------- */
+.row12 { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 8px; align-items: start; padding: 8px 0; border-top: 1px solid var(--line); }
+.mid12 { display: grid; gap: 8px; min-width: 0; } .mid12 .note { margin: 0; } .mid12 textarea { width: 100%; }
+.tick12 { display: grid; place-items: center; min-height: 44px; cursor: pointer; } .tick12 input { width: 22px; height: 22px; } .tick12 input:disabled { opacity: .45; }
+.out12 { width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--red); display: grid; place-items: center; cursor: pointer; } .out12 .ic { width: 20px; height: 20px; }
+.fix12 { min-height: 44px; display: flex; align-items: center; } .of12 { color: var(--muted, inherit); }
+.tabs12 { margin-bottom: 14px; }
+.what12 { margin: 10px 0 0; } .kinds12 { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; } .kinds12 .btn { width: 100%; justify-content: flex-start; }
+.old12 .actions { margin-top: 8px; }
+.set12 { display: grid; gap: 10px; margin-bottom: 14px; } .set12 > h4, .set12 > .note { margin: 0; } .set12 > h4:not(:first-child) { margin-top: 10px; }
+@media (max-width: 999px) { .whole12 .paper10, .whole12 .paper10 .see9box, .whole12 .paper10 .pages9 { max-height: none; } }
+@media (max-width: 380px) { .mid12 .seg button { padding-left: 8px; padding-right: 8px; font-size: .82em; } }

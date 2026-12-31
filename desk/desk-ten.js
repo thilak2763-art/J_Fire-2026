@@ -282,7 +282,7 @@
     if (!files.length) return; var gone = function () { caches.delete(IN); }, go = function (f) { return function () { K.closeSheet(function () { gone(); f(); }); }; };
     K.openSheet(files.length > 1 ? files.length + " files came in" : "A file came in", h("div", { class: "stack" }, h("ul", { class: "flist" }, files.map(function (f) { return h("li", null, h("span", { class: "rowlab" }, ic(/^image/.test(f.type) ? "image" : "file-text"), h("span", { class: "grow" }, h("b", null, f.name), h("small", null, Math.max(1, Math.round(f.size / 1024)) + " KB")))); })), h("p", { class: "note" }, "What is it? Nothing is saved before you have looked at it."), h("div", { class: "choice" },
       K.choiceRow("shopping-bag", "A bill we have to pay", "It is read and becomes a purchase", go(function () { K.uploadOld({ files: files, bill: true }); })),
-      K.choiceRow("file-text", "One of our own papers", "An old quotation or invoice", go(function () { K.uploadOld({ files: files }); })),
+      K.choiceRow("file-text", "Make a paper from it", "A quotation, invoice, bill or another. You choose", go(function () { K.uploadOld({ files: files }); })),
       K.choiceRow("folder-open", "Something else", "Kept in Files as it is", go(async function () { for (var i = 0; i < files.length; i++) { var x = await K.keepFile(files[i], files[i].name); if (x.miss) { toast(x.miss, true); return; } } toast(files.length > 1 ? "The files are in Files" : "The file is in Files"); })),
       K.choiceRow("trash-2", "Do not keep it", "", go(function () {})))), { guard: false });
   };

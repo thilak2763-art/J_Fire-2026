@@ -27,13 +27,13 @@
     ]],
     ["building", "Your company", "Fit the app to your business", [
       ["kinds", "What kind of business", "Settings, then Your business. Ten short questions choose the item details, the units, the headings and the tools. You can change an answer at any time."],
-      ["design", "Your own paper", "Settings, then Design of papers. Put in your logo, a colour, letters and a line for the bottom. The sample changes while you choose."],
+      ["design", "Your own paper", "Settings, then Design of papers. Under Look you put in your logo, a colour, letters and a line for the bottom. Under Columns and Sections you hide, rename or add what a paper prints. The sample changes while you choose."],
       ["paper", "Paper sizes", "Settings, then Paper sizes. A4, A5, letter, a till roll or your own size for each kind of paper. A long bill goes on to a second page with its headings again."],
       ["lang", "Your language", "Settings, then Look and size. The screen can be in English, Tamil, Hindi, Telugu or Kannada. A paper can carry a second language under the English."]
     ]],
     ["file-pen-line", "Quotations", "Make one, send it, turn it into work", [
       ["quotes", "The list", "Eight quotations stand on a page. The arrows, or a swipe, bring the next ones. The red button shows only the sent or the accepted ones. Press a tile to see every button for it."],
-      ["quote", "Fill in a quotation", "Press New quotation. Choose the customer, the title and the section headings. Each line has a supply rate and an erection rate. Items come from your list, with their price."],
+      ["quote", "Fill in a quotation", "Press New quotation. Choose the customer, the title and the section headings. Each line has one rate. When a job needs it, press Supply, Erection or Both above the items. Items come from your list, with their price."],
       ["view", "See it before it goes out", "View stands at the top and at the bottom of every form. It shows the paper as the customer gets it, also before you save."],
       ["share", "Save and share", "Save keeps it. Share saves it first, then gives you PDF, Excel, a download, mail or WhatsApp."],
       ["accepted", "When the customer says yes", "Press Order on the tile, or open the quotation and press Make invoice. The quotation then reads Accepted, and nothing has to be typed again."]
@@ -45,12 +45,12 @@
       ["collect", "Remind a customer", "To collect shows who has not paid and how late it is. Remind opens a ready message for WhatsApp or mail. You read it and send it."]
     ]],
     ["upload", "Old papers", "Bring in what you made before the app", [
-      ["old", "Upload a PDF, a photo or an Excel file", "Press Upload an old one on the page Quotations or Invoices. The number, date, customer, items and prices are read on your own phone or computer, and saved."],
+      ["old", "Upload a paper and choose what it becomes", "Press Upload a paper on the page Quotations or Invoices, for a PDF, a photo, an Excel or a Word file. Then choose: quotation, proforma, tax invoice, bill of supply, challan, order or purchase. Only the content is taken. The new paper gets its own number and today's date, and it is saved when you press Save. Keep it as the old paper saves it with its own number and date."],
       ["check", "Check what was hard to read", "What was not clear is marked: compare it with the paper and correct it. A bill that a supplier made out to you goes to your purchases, not to your sales."],
       ["files", "The file itself is kept as it is", "The PDF, photo or Excel file goes to Old files in your Google Drive, unchanged. Files shows it, and you can download it in its own format again."]
     ]],
     ["boxes", "Items and stock", "Prices, spares and what is on the shelf", [
-      ["items", "Items and prices", "Every item has a supply rate, an erection rate, GST and HSN. Change prices lets you type them one after the other."],
+      ["items", "Items and prices", "Every item has a rate, GST and HSN. An erection price shows where you use one. Change prices lets you type them one after the other."],
       ["stock", "Stock", "Purchases add, invoices and challans take away. Count stock puts the number right. An item that runs low shows on Home."],
       ["list", "Long lists, your way", "On a phone the stock pages scroll down. Sort, Filter and Size stand above the list, and beside them list, small boxes or cards. Each page remembers your choice."],
       ["photos", "Photos", "Items, stock, godowns, visits and projects can keep photos. They are made small first, and go to Google Drive."],
@@ -97,12 +97,14 @@
       ["Can I see a paper before I send it?", "Yes. Press View at the top or the bottom of the form. It also works before you save."],
       ["How do I change a quotation that was already sent?", "Open it, change it and save. The older version is kept, and the paper gets the next version number."],
       ["Where do the numbers come from?", "Each kind of paper counts by itself. Settings, then Numbers and terms, is where you say which number was the last one before this app."],
-      ["How do I put a price for supply and for erection?", "Each line of a quotation or invoice has two rate boxes. Leave one empty if you do not need it."],
+      ["How do I put a price for supply and for erection?", "Above the items of a form stand four buttons: One rate, Supply, Erection and Both. New papers start with one rate. Settings, then Design of papers, then Columns, is where you choose another start. A paper with an erection amount always shows it."],
+      ["Can I change the columns and sections of a paper?", "Yes. Settings, then Design of papers. Take the tick away to hide one, type to rename it, or add your own. A tax invoice keeps what the law asks for: HSN, quantity, unit and the GST table."],
       ["Can the customer get an Excel file?", "Yes. Press Share, then Excel. The sums in it are real formulas."],
       ["A paper shows twice with the same number", "The tile says Number used twice. Open one of them and give it the next free number."]
     ]],
     ["Old papers and files", [
-      ["Which files can the app read?", "PDF, photos (JPG, PNG) and Excel. Take a photo from straight above, in good light, with the whole page in it."],
+      ["Which files can the app read?", "PDF, Excel (xlsx), Word (docx), CSV, text, and photos or scans of printed papers (JPG, PNG). It can not read handwriting, blurred or dark photos, and files with a password. Take a photo from straight above, in good light, with the whole page in it."],
+      ["Can an old invoice become a quotation?", "Yes, any paper can become any other. Upload it and choose. The form shows what was hard to read, and the old total beside the new one."],
       ["Is the old file changed?", "No. It is kept in Google Drive exactly as it came. The app only writes down what it read, next to it."],
       ["Are my papers sent to another company to be read?", "No. The reading is done on your own phone or computer."],
       ["Can I keep a supplier's bill too?", "Yes. Open the purchase or the expense, and press Keep the bill. Any kind of file can be kept."],
