@@ -2,7 +2,7 @@
 /* The version that shows on the login page and at the bottom of the Settings page */
 window.JF_VERSION = "version 1.11, 31 December 2026";
 /* Goes up with every version. The same number stands in the first lines of index.html, behind every file name there, and in sw.js */
-window.JF_BUILD = 1110;
+window.JF_BUILD = 1111;
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. JF_LOGO: the whole logo on black, for the login page and every PDF and Excel file. JF_MARK: the shield alone, for small places. */

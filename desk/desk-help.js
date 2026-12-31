@@ -137,6 +137,7 @@
       ["The letters are too small", "Settings, then Look and size. There are four sizes."],
       ["Can I change what is on Home?", "Yes. Press Edit on Home. On a phone it stands beside the joke, on a computer in the line on top. Everybody has their own Home, so a change shows only for you."],
       ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done."],
+      ["Where do the headlines come from?", "Two boxes show news: Fire safety news and General news. New headlines are found in Indian newspapers by the GDELT Project, once an hour. When there is none on fire safety, or no signal, saved ones show with their day."],
       ["Can I take the joke away?", "Yes. Press Edit, then the cross on Joke of the minute. It stays away until you add it again."],
       ["A tool is missing", "Somebody may have hidden it for the team. All tools, Company, Choose tools shows it again."]
     ]]

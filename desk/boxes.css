@@ -63,7 +63,7 @@
 .ch11 .pl11 > div { z-index: 2; pointer-events: auto; }
 .w9 > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .w9 > header h2 { display: flex; align-items: center; gap: 6px; min-width: 0; font: 600 calc(13px * var(--fs))/1.25 var(--f); letter-spacing: -.01em; } .w9 > header h2 .ic { flex: none; width: 16px; height: 16px; } .w9 > header h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.w9 > header em { flex: none; color: #c4c4c8; font: 550 calc(11.5px * var(--fs))/1.2 var(--f); font-variant-numeric: tabular-nums; } .w9 > header > button { flex: none; min-height: 26px; margin: -5px -4px; padding: 0 4px; border: 0; background: none; color: #d8d8dc; font: 550 calc(11.5px * var(--fs))/1.2 var(--f); text-decoration: underline; text-underline-offset: 3px; }
+.w9 > header em { flex: none; color: #c4c4c8; font: 550 calc(11.5px * var(--fs))/1.2 var(--f); font-variant-numeric: tabular-nums; } .w9 > header > :is(button, a) { flex: none; display: inline-flex; align-items: center; min-height: 26px; margin: -5px -4px; padding: 0 4px; border: 0; background: none; color: #d8d8dc; font: 550 calc(11.5px * var(--fs))/1.2 var(--f); text-decoration: underline; text-underline-offset: 3px; }
 .z-s > header, .z-t > header { flex-wrap: wrap; gap: 1px 8px; } .z-s.ch11 { gap: 4px; }
 .no11 { margin: auto 0; color: #c4c4c8; font-size: calc(12.5px * var(--fs)); line-height: 1.4; }
 /* one figure */
