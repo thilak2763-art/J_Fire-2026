@@ -169,6 +169,29 @@
     return h("section", { class: "time9", "aria-label": "Work by date" }, h("header", null, h("button", { class: "z-date", type: "button", onclick: function () { K.openDay9(t); } }, ic("calendar"), title), h("button", { class: "z-step", type: "button", "aria-label": "Earlier", onclick: step(-1) }, ic("chevron-left")), h("button", { class: "z-step", type: "button", "aria-label": "Later", onclick: step(1) }, ic("chevron-right")), h("div", { class: "z-by" }, [["week", "Week"], ["month", "Month"], ["year", "Year"]].map(function (v) { return h("button", { type: "button", "aria-pressed": String(TV.by === v[0]), onclick: function () { TV.by = v[0]; TV.at = 0; Y.pref("time9", v[0]); again(); } }, v[1]); }))),
       h("div", { class: "z-body", style: "--n:" + n }, now >= 0 ? h("div", { class: "z-now" }, h("i", { style: "left:" + ((now + 0.5) / n * 100).toFixed(2) + "%" })) : null, rows, h("div", { class: "z-row z-foot" }, h("span"), h("div", null, cols.map(function (c, i) { return h("small", { class: i === now ? "now" : "" }, c.t); })))));
   }
+  /* the same line of time on a phone, new in version 1.14. A week as on the computer, a month as a sheet of days, a year by months */
+  function agendaBox(again) {
+    var t = day(), all = K.events9(), step = function (x) { return function () { TV.at += x; again(); }; }, title, body, d, i, mk = { quote: ["file-pen-line", "Quotations"], invoice: ["receipt-indian-rupee", "Invoices"], bill: ["calculator", "Billing"], work: ["wrench", "Other work"], due: ["alarm-clock", "Coming up"] };
+    if (TV.by === "month") {
+      var first = iso(K.addMonths(parse(t.slice(0, 7) + "-01"), TV.at)), ym = first.slice(0, 7), n = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate(), lead = mon(first), has = {}, cells = []; all.forEach(function (e) { (has[e.date] = has[e.date] || []).push(e); });
+      for (i = -lead; i < n || (i + lead) % 7; i++) { d = iso(K.addDays(parse(first), i)); (function (d) { var l = has[d] || []; cells.push(h("button", { type: "button", class: d.slice(0, 7) !== ym ? "o" : d === t ? "now" : null, "aria-label": fmtDate(d) + (l.length ? ", " + plural(l.length, "entry", "entries") : ""), onclick: function () { K.openDay9(d); } }, h("b", null, +d.slice(8)), l.length ? h("i", null, ["due", "invoice", "quote", "bill", "work"].filter(function (k) { return l.some(function (e) { return e.kind === k; }); }).slice(0, 3).map(function (k) { return h("u", { class: k }); })) : null)); })(d); }
+      title = K.monL(ym); body = h("div", { class: "mo14", style: "--r:" + Math.ceil(cells.length / 7) }, TW.map(function (x) { return h("small", null, x); }), cells);
+    } else {
+      var cols = [], year = TV.by === "year", from = K.addDays(parse(t), -mon(t) + 7 * TV.at), y = +t.slice(0, 4) + TV.at;
+      if (year) { for (i = 1; i <= 12; i++) { d = y + "-" + two(i); cols.push({ a: d + "-01", b: d + "-31", t: K.monS(d).charAt(0) }); } title = String(y); }
+      else { for (i = 0; i < 7; i++) { d = iso(K.addDays(from, i)); cols.push({ a: d, b: d, t: h("span", null, TW[i], h("b", null, +d.slice(8))) }); } title = fmtDate(cols[0].a).replace(cols[0].a.slice(0, 7) === cols[6].a.slice(0, 7) ? / .*/ : / \d{4}$/, "") + " to " + fmtDate(cols[6].a).replace(/ \d{4}$/, ""); }
+      var now = cols.findIndex(function (c) { return t >= c.a && t <= c.b; }), N = cols.length;
+      body = h("div", { class: "wk14" + (year ? " yr14" : ""), style: "--n:" + N }, now >= 0 ? h("div", { class: "z-now" }, h("i", { style: "left:" + ((now + 0.5) / N * 100).toFixed(2) + "%" })) : null, ROWS.map(function (r) {
+        var cell = cols.map(function (c) { return all.filter(function (e) { return e.kind === r[0] && e.date >= c.a && e.date <= c.b; }); });
+        return h("div", { class: "z-row" }, h("span", { title: mk[r[0]][1] }, ic(mk[r[0]][0]), h("em", null, mk[r[0]][1])), h("div", null, cell.map(function (l, i) {
+          if (!l.length) return null; var w = 1, at = i; if (!year) { if (i + 1 < N && !cell[i + 1].length) w = 2; else if (i === N - 1 && !cell[i - 1].length && !(i > 1 && cell[i - 2].length)) { w = 2; at = i - 1; } }
+          var who = (l[0].title || l[0].what).charAt(0).toUpperCase();
+          return h("button", { type: "button", class: r[0], style: "left:" + (at / N * 100).toFixed(2) + "%;width:" + (w / N * 100).toFixed(2) + "%", "aria-label": l.length === 1 ? l[0].what + ", " + l[0].title : r[1] + ", " + l.length, onclick: function () { if (l.length === 1) l[0].go(); else K.openDay9(l[0].date, year ? "month" : "week"); } }, w > 1 ? h("b", null, l.length === 1 ? l[0].title || l[0].what : l.length + " entries") : null, year ? h("b", null, l.length) : h("i", null, w === 1 && l.length > 1 ? l.length : who));
+        })));
+      }), h("div", { class: "z-row z-foot" }, h("span"), h("div", null, cols.map(function (c, i) { return h("small", { class: i === now ? "now" : "" }, c.t); }))));
+    }
+    return h("section", { class: "w9 ag14", "aria-label": "Calendar" }, h("header", null, h("button", { class: "z-step", type: "button", "aria-label": "Earlier", onclick: step(-1) }, ic("chevron-left")), h("button", { class: "z-date", type: "button", onclick: function () { K.openDay9(t); } }, title), h("button", { class: "z-step", type: "button", "aria-label": "Later", onclick: step(1) }, ic("chevron-right")), h("div", { class: "z-by" }, [["week", "Week"], ["month", "Month"], ["year", "Year"]].map(function (v) { return h("button", { type: "button", "aria-pressed": String(TV.by === v[0]), onclick: function () { TV.by = v[0]; TV.at = 0; Y.pref("time9", v[0]); again(); } }, v[1]); }))), body);
+  }
   /* ---------- 5. HOME ON A PHONE: WIDGETS ----------
      Two halves, a strip with three sums and the calendar, then eight tools with their names. Everybody can change, move and take out the widgets: press one and hold it. */
   var TW = "MTWTFSS".split(""), clockT = 0, FIRST = ["collect", "todo", "money", "calendar"];
@@ -189,7 +212,7 @@
       return h("section", { class: "w9 todo9", "aria-label": "To-do list" }, l.length ? h("ul", null, l.map(function (x) {
         var c = h("input", { type: "checkbox", "aria-label": "Done: " + x.text }); c.addEventListener("change", function () { tick(x, c.checked); });
         return h("li", null, h("label", null, c), h("button", { type: "button", onclick: x.go }, h("b", null, x.text), x.when ? x.late ? late(x.when) : h("small", null, x.when) : null));
-      })) : h("p", null, "Nothing waits today"), h("button", { class: "more9", type: "button", "aria-label": "View more tasks", onclick: function () { K.nav("today"); } }, K.lang() === "en" ? ["View", h("br"), "more"] : "View more", ic("chevron-right")));
+      })) : h("p", null, "Nothing waits today"), h("button", { class: "more9", type: "button", "aria-label": "View more tasks", onclick: function () { K.nav("today"); } }, K.lang() === "en" ? ["View ", h("br"), "more"] : "View more", ic("chevron-right")));
     }],
     money: ["Received, profit, balance", "banknote", 2, function (N) {
       var f = function (icon, name, v, go) { return h("button", { type: "button", onclick: function () { K.nav(go); } }, h("small", null, ic(icon), name), h("b", null, typeof v === "string" ? v : money(v).length > 10 ? K.short(v) : money(v))); };
@@ -263,7 +286,7 @@
   };
   function eight() {
     var name = {}; EIGHT.forEach(function (x) { name[x[0]] = x[1]; });
-    return h("div", { class: "eight9", id: "often9" }, K.byUse9("home", EIGHT.map(function (x) { return x[0]; })).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
+    return h("div", { class: "eight9", id: "often9", role: "group", "aria-label": "Used most" }, K.byUse9("home", EIGHT.map(function (x) { return x[0]; })).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
   }
   /* the tools this person uses most: the first four, then the next four */
   function often() {
@@ -277,7 +300,9 @@
 
   /* everything desk-boxes.js needs from here */
   K.home11 = { WID: WID, MORE: MORE, numbers: numbers, hold: hold, eight: eight, often: often, today: todayBox, trend: trendBox, red: redBox, last: lastBox, dark: darkBox, news: NEWS, notices: notices, old: function () { var g = function (k) { var w = K.myself()[k]; try { w = w || JSON.parse(Y.pref(k) || "null"); } catch (e) {} return w || null; }; return [g("home9"), g("home10")]; },
-    time: function () { var t = timeBox(function re() { var n = timeBox(re); n.className = t.className; if (t.dataset.n) n.dataset.n = t.dataset.n; if (t.hold11) t.hold11(n); t.replaceWith(n); t = n; }); return t; } };
+    time: function () { return alive(timeBox); }, agenda: function () { return alive(agendaBox); } };
+  /* a box that draws itself again when its buttons are pressed, and stays where it stands */
+  function alive(make) { var t = make(function re() { var n = make(re); n.className = t.className; ["n", "b"].forEach(function (k) { if (t.dataset[k]) n.dataset[k] = t.dataset[k]; }); n.style.cssText = t.style.cssText; if (t.hold11) t.hold11(n); t.replaceWith(n); t = n; }); return t; }
 
   /* ---------- 6. HOME ---------- */
   K.homeView9 = function () {

@@ -77,24 +77,23 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && menuEl && !menuEl.hidden) shut(); });
 
   /* ---------- 3. THE BAR AT THE BOTTOM, WHICH IS THE MENU ON THE LEFT OF A COMPUTER ----------
-     A button opens a full page of icons. The round button beside the bar opens all tools, and becomes a cross that leads home. */
-  var DOCK = [["sales", "Sales", "trending-up"], ["buying", "Buying", "shopping-cart"], ["home", "Home", "house"], ["stock", "Stock", "boxes"], ["money", "Money", "indian-rupee"], ["all", "All tools", "layout-grid"]],
+     A button opens a full page of icons. On a phone All tools stands first and Home in the middle, in the colour of the background. Money stands on the page All tools there. Create stands on the right of the bar. */
+  var DOCK = [["all", "All tools", "layout-grid"], ["sales", "Sales", "trending-up"], ["home", "Home", "house"], ["buying", "Buying", "shopping-cart"], ["stock", "Stock", "boxes"], ["money", "Money", "indian-rupee"]],
     SIDE = [["calendar", "Calendar", "calendar"], ["files", "Files", "folder-open"], ["reports", "Reports", "layout-dashboard"], ["settings", "Settings", "settings"]], KEYS = "123456789abcdefghijklmnopqrstuvwxyz";
   /* the pages of icons. The last four stand on the page All tools */
   var PART = { sales: ["Sales", "trending-up", T.ids("Sales")], buying: ["Buying", "shopping-cart", T.ids("Buying")], stock: ["Stock", "boxes", T.ids("Stock")], money: ["Money", "indian-rupee", T.ids("Money")] };
   [["work", "Work and service"], ["people", "People"], ["office", "Office"], ["company", "Company"]].forEach(function (x) { var g = T.groups.filter(function (y) { return y.title === x[1]; })[0]; PART[x[0]] = [g.title, g.icon, g.ids]; });
   K.mountDock = function () {
-    var b = function (d, more) { return h("button", { type: "button", id: "dock-" + d[0], class: more || d[0] === "all" ? "x9" : null, onclick: function () { K.nav(PART[d[0]] || d[0] === "all" ? "in-" + d[0] : d[0]); } }, ic(d[2]), h("span", null, d[1])); };
-    $("#tabs").replaceChildren(h("button", { class: "s-logo", type: "button", "aria-label": "Home", onclick: function () { K.nav("home"); } }, h("img", { src: window.JF_MARK, alt: "", width: "33", height: "38" }), h("b", null, "J Fire Desk")), h("div", { class: "bar9" }, DOCK.map(function (d) { return b(d); }), SIDE.map(function (d) { return b(d, true); })), h("button", { class: "plus9", type: "button", id: "plus9", onclick: function () { K.nav(K.current() === "in-all" ? "home" : "in-all"); } }, ic("layout-grid")), h("button", { class: "new13", type: "button", id: "new13", onclick: K.createMenu }, ic("plus"), h("span", null, "Create")), h("button", { class: "s-who", type: "button", id: "s-who", "aria-label": "Account", onclick: function () { who.click(); } }));
+    var b = function (d, more) { return h("button", { type: "button", id: "dock-" + d[0], class: more || d[0] === "money" ? "x9" : null, onclick: function () { K.nav(d[0] === "all" && K.small9() && K.current() === "in-all" ? "home" : PART[d[0]] || d[0] === "all" ? "in-" + d[0] : d[0]); } }, ic(d[2]), h("span", null, d[1])); };
+    $("#tabs").replaceChildren(h("button", { class: "s-logo", type: "button", "aria-label": "Home", onclick: function () { K.nav("home"); } }, h("img", { src: window.JF_MARK, alt: "", width: "33", height: "38" }), h("b", null, "J Fire Desk")), h("div", { class: "bar9" }, DOCK.map(function (d) { return b(d); }), SIDE.map(function (d) { return b(d, true); })), h("button", { class: "new13", type: "button", id: "new13", onclick: K.createMenu }, h("i", null, ic("plus")), h("span", null, "Create")), h("button", { class: "s-who", type: "button", id: "s-who", "aria-label": "Account", onclick: function () { who.click(); } }));
     paintDock();
   };
   function partOf(id) { return PART[id.slice(3)] || id === "in-all" ? id.slice(3) : Object.keys(PART).filter(function (p) { return PART[p][2].indexOf(id) >= 0; })[0] || ""; }
   function paintDock() {
     var now = K.current(), id = here(now), p = id === "home" || SIDE.some(function (d) { return d[0] === id; }) ? id : partOf(id);
-    DOCK.concat(SIDE).forEach(function (d) { var b = $("#dock-" + d[0]); if (!b) return; if (d[0] === p || (d[0] === "all" && /^(work|people|office|company)$/.test(p))) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    DOCK.concat(SIDE).forEach(function (d) { var b = $("#dock-" + d[0]); if (!b) return; if (d[0] === p || (d[0] === "all" && (K.small9() ? /^(work|people|office|company|money)$/ : /^(work|people|office|company)$/).test(p))) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.dataset.at = now;
-    var c = $("#plus9"); if (!c) return;
-var on = now === "in-all"; c.replaceChildren(ic(on ? "x" : "layout-grid")); c.setAttribute("aria-label", on ? "Close, back to Home" : "All tools"); c.title = on ? "Close" : "All tools"; if (on || p === "all" || /^(work|people|office|company)$/.test(p)) c.setAttribute("aria-current", "page"); else c.removeAttribute("aria-current");
+    if (!$("#s-who")) return;
     var n = K.nameOf(Y.state().guest ? "guest" : Y.state().email) || "Account"; $("#s-who").replaceChildren(h("span", { class: "ava" }, n.charAt(0).toUpperCase()), h("b", null, n));
   }
   K.paintDock = paintDock;

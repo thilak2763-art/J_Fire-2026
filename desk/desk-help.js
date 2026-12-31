@@ -18,10 +18,10 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "One screen for the whole day", "On top: your logo, a welcome and a clock, then the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
-      ["widget", "Make Home your own", "Press Edit. Pull a box by its arrows to another place, press its shape to make it smaller or larger, or take it out with the cross. Add a box shows all the others. Done keeps it. Your phone and your computer each keep their own."],
-      ["create", "Make something new", "On a phone, press the red Create button in the corner of Home. On a computer it stands on top of every page. Choose a quotation, an invoice, a payment, an item and more."],
-      ["clock", "The logo and the clock", "Press the clock to change it: numbers or hands, 12 or 24 hours, with or without seconds and date. When your papers have a logo of their own, you can show that one here."],
+      ["home", "One screen for the whole day", "On top: your logo, and one tile with a welcome, the time and the weather. Then the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
+      ["widget", "Make Home your own", "Press Edit. Pull a box by its arrows to another place, pull its lower right corner to make it wider, narrower, higher or lower, or take it out with the cross. Add a box shows all the others. Done keeps it. Your phone and your computer each keep their own."],
+      ["create", "Make something new", "On a phone, press the red Create button beside the bar at the bottom. On a computer it stands on top. It is there on every page. Choose a quotation, an invoice, a payment, an item and more."],
+      ["clock", "Clock, weather and logo", "Press the tile to change it: numbers or hands, 12 or 24 hours, seconds, the date, and the place of the weather. Larger tiles also show the next hours. The weather comes from MET Norway. When your papers have a logo of their own, you can show that one here."],
       ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
       ["top", "The small tile on top", "Day or night, saved in Drive, the network with its speed, and what needs attention. Press one to change it or to see more. The search stands beside it."],
       ["alltools", "Find any tool", "The round button at the bottom right opens all tools. The ones you use most stand first. You can also type a name."],
@@ -29,7 +29,7 @@
     ]],
     ["building", "Your company", "Fit the app to your business", [
       ["kinds", "What kind of business", "Settings, then Your business. Ten short questions choose the item details, the units, the headings and the tools. You can change an answer at any time."],
-      ["design", "Your own paper", "Settings, then Design of papers. Under Look you put in your logo, a colour, letters and a line for the bottom. Under Columns and Sections you hide, rename or add what a paper prints. The sample changes while you choose."],
+      ["design", "Your own paper", "Settings, then Design of papers. Under Look you upload a letterhead and pick one of three designs made from it, or choose the logo, colours, shapes and letters yourself. Under Columns and Sections you hide, rename or add what a paper prints. The sample changes while you choose."],
       ["paper", "Paper sizes", "Settings, then Paper sizes. A4, A5, letter, a till roll or your own size for each kind of paper. A long bill goes on to a second page with its headings again."],
       ["lang", "Your language", "Settings, then Look and size. The screen can be in English, Tamil, Hindi, Telugu or Kannada. A paper can carry a second language under the English."]
     ]],
@@ -79,7 +79,7 @@
       ["approve", "Approval before a paper goes out", "It is off until an admin switches it on in Settings, Approvals. A paper without a yes prints DRAFT and cannot be sent."]
     ]],
     ["palette", "Look and size", "Make it yours", [
-      ["look", "Dark, light or your own colour", "Settings, then Look and size. The letters turn white or black by themselves, so you can always read them."],
+      ["look", "Light, dark and any colour", "Settings, then Look and size. Pick one colour, and the liquid glass behind the pages takes it, in light, dark or full colour. Plain switches the glass off. The letters turn white or black by themselves, so you can always read them."],
       ["size", "Bigger letters", "Four sizes for the whole app. Papers and PDFs keep their own size."]
     ]]
   ];
@@ -138,7 +138,10 @@
     ["Look", [
       ["What do the bars and the number on top show?", "How good the connection is and its speed, measured with one small file when you open the app and every ten minutes. The signal bars of the phone itself cannot be read by a web app. Press them to measure again."],
       ["The stock list is too long", "On a phone, press Filter above the list to see only what you need, or the small boxes to see more at once. Size makes them smaller or larger."],
-      ["How do I change the colours?", "Settings, then Look and size. Choose dark, light or any background colour."],
+      ["How do I change the colours?", "Settings, then Look and size. Choose light, dark or full colour, then any background colour."],
+      ["Where is Money on my phone?", "Press All tools, the first button of the bar. Money stands there with its own tools."],
+      ["What is taken from my letterhead?", "Only the design: colours, shapes, the side of the logo and the kind of letters. The words, numbers and bank details on it are not read, and the file is not saved. It works with PDF, Word (docx) and pictures."],
+      ["The weather is not there", "It needs a signal, and it goes away when it is older than three hours. Press the tile and look at the place."],
       ["The letters are too small", "Settings, then Look and size. There are four sizes."],
       ["Can I change what is on Home?", "Yes. Press Edit on Home. On a phone it stands beside the joke, on a computer in the line on top. Everybody has their own Home, so a change shows only for you."],
       ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done."],

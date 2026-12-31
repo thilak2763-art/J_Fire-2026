@@ -1,8 +1,8 @@
 /* J FIRE DESK. What has to be known before anything is drawn: version, logo, Google login, look. Until version 8 this stood in index.html. Created by Trexark, www.trexark.com */
 /* The version that shows on the login page and at the bottom of the Settings page */
-window.JF_VERSION = "version 1.13, 31 December 2026";
+window.JF_VERSION = "version 1.14, 31 December 2026";
 /* Goes up with every version. The same number stands in the first lines of index.html, behind every file name there, and in sw.js */
-window.JF_BUILD = 1113;
+window.JF_BUILD = 1114;
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. JF_LOGO: the whole logo on black, for the login page and every PDF and Excel file. JF_MARK: the shield alone, for small places. */
@@ -20,27 +20,60 @@ window.JF_DEFAULTS = {
 window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.JF_INSTALL = e; window.dispatchEvent(new Event("jfinstall")); });
 /* The installed app and offline use need an address inside the /desk/ folder */
 if (/^\/desk\/?$/.test(location.pathname)) history.replaceState(null, "", "/desk/index.html" + location.search + location.hash);
-/* dark mode, before anything is drawn */
-/* the look before anything is drawn: dark, light or an own background colour. Letters on an own colour are white or black, whichever can be read better */
+/* THE LOOK, before anything is drawn, so no page flashes.
+   Three looks: light, dark, and full colour. One colour, any one, runs through all of them. In the light look it is mixed with much white, in the dark look with much black, and in full colour it stands as it is.
+   The liquid glass behind the pages is one still picture, drawn once here and never again, so scrolling costs nothing.
+   Letters: every tone the picture may have is moved until letters on it reach a contrast of 4.6 to 1 or more, whatever colour is picked. */
 window.JF_LOOK = function () {
-  var r = document.documentElement, s = r.style, m = "", c = "", f = "";
-  try { m = localStorage.getItem("jfmode") || ""; c = localStorage.getItem("jfback") || ""; f = localStorage.getItem("jffont") || ""; } catch (e) {}
-  var own = m === "own" && /^#[0-9a-f]{6}$/i.test(c), dark = m === "dark";
-  if (own) {
-    var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }),
-      lin = function (a) { a = a.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; },
-      con = function (a, b) { return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }, L = lin(v);
-    dark = con(1, L) >= con(0, L);
-    var ink = dark ? 255 : 0, soft = 1;
-    for (var p = 0.72; p < 1; p += 0.07) if (con(lin(v.map(function (x) { return x + (ink - x) * p; })), L) >= 4.6) { soft = p; break; }
-    s.setProperty("--back", c); s.setProperty("--onback", dark ? "#fff" : "#000");
-    s.setProperty("--onback2", "rgb(" + v.map(function (x) { return Math.round(x + (ink - x) * soft); }).join(",") + ")");
-    s.setProperty("--glass9", dark ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.62)");
-  } else ["--back", "--onback", "--onback2", "--glass9"].forEach(function (x) { s.removeProperty(x); });
+  var r = document.documentElement, s = r.style, m = "", c = "", f = "", g = "";
+  try { m = localStorage.getItem("jfmode") || ""; c = localStorage.getItem("jfback") || ""; f = localStorage.getItem("jffont") || ""; g = localStorage.getItem("jfglass") || ""; } catch (e) {}
+  var ok = /^#[0-9a-f]{6}$/i.test(c), glass = g !== "0", own = m === "own" && ok, dark = m === "dark", W = [255, 255, 255], B = [0, 0, 0];
+  if (!ok) c = "#5a6572";
+  var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }),
+    lin = function (a) { a = a.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; },
+    con = function (a, b) { var x = lin(a), y = lin(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); },
+    mix = function (a, b, p) { return a.map(function (x, i) { return x + (b[i] - x) * p; }); }, css = function (a) { return "rgb(" + a.map(Math.round).join(",") + ")"; };
+  if (own) dark = con(v, W) >= con(v, B);
+  var ink = dark ? W : [20, 20, 20], away = dark ? B : W,
+    /* a mix that letters can stand on */
+    tone = function (a, p, need) { var x = mix(a, away, p); for (var i = 0; i < 40 && con(x, ink) < need; i++) x = mix(x, away, 0.08); return x; };
+  ["--back", "--onback", "--onback2", "--glass9", "--bg14"].forEach(function (x) { s.removeProperty(x); });
+  /* the colour itself, for the Home button and other marks, with letters that can be read on it */
+  s.setProperty("--ac", c); var pale0 = con(v, W) < 3.6; s.setProperty("--onac", pale0 ? "#141414" : "#fff"); s.setProperty("--ac2", css(mix(v, pale0 ? W : B, 0.28)));
+  if (own || glass) {
+    var base = own ? v : tone(v, dark ? 0.86 : 0.84, 8), soft = ink;
+    for (var p = 0.3; p <= 1; p += 0.05) { soft = mix(mix(base, v, 0), ink, p); if (con(soft, base) >= 4.7) break; }
+    if (glass && !own) soft = dark ? [222, 222, 226] : [44, 42, 46];
+    s.setProperty("--back", css(base)); s.setProperty("--onback", css(own && !dark ? B : ink)); s.setProperty("--onback2", css(soft));
+    if (own) s.setProperty("--glass9", dark ? "rgba(0,0,0,.3)" : "rgba(255,255,255,.62)");
+  }
+  if (glass) {
+    var need = own ? 4.7 : 6.4, one = own ? tone(v, 0.42, need) : tone(v, dark ? 0.5 : 0.46, need), two = own ? tone(v, 0.2, need) : tone(v, dark ? 0.68 : 0.62, need), pale = own ? tone(v, 0.62, need) : tone(v, dark ? 0.93 : 0.95, need), lit = dark ? 0.2 : 0.75, low = dark ? 0.34 : 0.16,
+      N = 560, soft2 = ink, key = [window.JF_BUILD, own ? "o" : dark ? "d" : "l", c].join(), was = "", cv = null, x = null;
+    /* small letters in full colour: as soft as the strongest tone of the picture allows */
+    if (own) { for (var z = 0.4; z <= 1; z += 0.05) { soft2 = mix(base, ink, z); if (Math.min(con(soft2, base), con(soft2, one), con(soft2, two)) >= 5.5) break; } if (z > 1) soft2 = dark ? W : B; s.setProperty("--onback2", css(soft2)); }
+    /* drawn once for a colour, then kept on the device */
+    try { was = localStorage.getItem("jfpic") || ""; } catch (e) {}
+    if (was.indexOf(key + "|data:image/jpeg") === 0) was = was.slice(key.length + 1); else {
+    was = ""; cv = document.createElement("canvas"); x = cv.getContext("2d", { willReadFrequently: true });
+    cv.width = cv.height = N; x.scale(N / 1000, N / 1000); x.fillStyle = css(base); x.fillRect(0, 0, 1000, 1000);
+    var glow = function (cx, cy, rr) { var q = x.createRadialGradient(cx, cy, 0, cx, cy, rr); q.addColorStop(0, css(two)); q.addColorStop(0.5, css(mix(two, base, 0.35))); q.addColorStop(1, css(base).replace("rgb", "rgba").replace(")", ",0)")); x.fillStyle = q; x.fillRect(0, 0, 1000, 1000); };
+    glow(150, 130, 560); glow(880, 780, 600);
+    /* a drop: a tone that runs from a to b, a soft shadow under it, and a bright rim, made of a few thin lines over each other */
+    [["M-60 420C120 300 260 330 380 430S560 640 760 560 960 330 1080 380V-60H-60Z", pale, one, 200, 560, 720, 40], ["M300 -60C250 90 330 190 450 210S690 170 720 60 660 -60 640 -80Z", one, pale, 340, -40, 640, 230], ["M-60 700C60 610 210 620 330 700S470 900 640 880 880 720 1080 790V1080H-60Z", one, pale, 60, 640, 760, 1040], ["M610 700C610 630 660 590 720 600S820 660 800 730 730 830 670 810 610 770 610 700Z", pale, two, 640, 600, 790, 820], ["M90 520C100 470 150 450 195 470S250 540 225 585 160 630 122 610 82 570 90 520Z", pale, two, 100, 460, 230, 620]].forEach(function (d) {
+      var o = new Path2D(d[0]), q = x.createLinearGradient(d[3], d[4], d[5], d[6]), i; q.addColorStop(0, css(d[1])); q.addColorStop(1, css(d[2]));
+      x.strokeStyle = "rgba(0,0,0," + low / 9 + ")"; for (i = 1; i < 8; i++) { x.lineWidth = i * 7; x.stroke(o); } x.fillStyle = q; x.fill(o);
+      x.strokeStyle = "rgba(255,255,255," + lit / 4 + ")"; for (i = 1; i < 5; i++) { x.lineWidth = i * 1.9; x.stroke(o); }
+    });
+    was = cv.toDataURL("image/jpeg", 0.92); try { localStorage.setItem("jfpic", key + "|" + was); } catch (e) {}
+    }
+    s.setProperty("--bg14", "url(" + was + ")");
+  }
   if (dark) r.setAttribute("data-mode", "dark"); else r.removeAttribute("data-mode");
   if (own) r.setAttribute("data-own", ""); else r.removeAttribute("data-own");
+  if (glass) r.setAttribute("data-glass", ""); else r.removeAttribute("data-glass");
   if (f) r.setAttribute("data-fs", f);
-  var t = document.querySelector('meta[name="theme-color"]'); if (t) t.content = own ? c : dark ? "#0b0b0c" : "#dfdfe2";
+  var t = document.querySelector('meta[name="theme-color"]'); if (t) t.content = own ? c : glass ? css(base) : dark ? "#0b0b0c" : "#dfdfe2";
 };
 window.JF_LOOK();
 /* the helper file that keeps the app for offline use */
