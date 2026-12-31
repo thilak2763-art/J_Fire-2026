@@ -30,7 +30,7 @@
     var n = String(e).split("@")[0].replace(/[._]+/g, " ").replace(/\d+$/, "").trim() || e;
     return n.charAt(0).toUpperCase() + n.slice(1);
   };
-  K.isAdmin = function () { var s = Y.state(); return !!(s.guest || s.owner || (S.desk && S.desk.admins || []).indexOf(String(s.email).toLowerCase()) >= 0); };
+  K.isAdmin = function () { var s = Y.state(); if (s.guest && K.asUser) return false; return !!(s.guest || s.owner || (S.desk && S.desk.admins || []).indexOf(String(s.email).toLowerCase()) >= 0); };
   function face(e, on) { return h("span", { class: "ava" + (on ? " on" : "") }, K.nameOf(e).charAt(0).toUpperCase() || "?"); }
   function when(t) {
     var d = new Date(t), n = K.now(), min = Math.round((n - d) / 6e4), time = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -109,7 +109,7 @@
     var c = path && path.split("/")[0];
     return h("li", null, face(x.b), h("div", null, h("b", null, K.nameOf(x.b)), " " + (DID[x.a] || "changed this"), h("small", { class: "sub" }, " · " + when(x.t)),
       (x.f || []).length && !(x.a === "add" && !path) ? h("ul", null, x.f.map(function (y) { return h("li", null, y); })) : null,
-      x.a === "both" && x.o && path ? h("div", { class: "actions" }, btn("Put this value back", "rotate-ccw", function () { var r = K.byId(S[c] || [], path.split("/")[1]); if (!r) return; return K.write(function () { return K.db.doc(path).set(K.bare(r, x.o)); }, "Put back").then(function (ok) { if (ok) K.closeSheet(); }); }, "small")) : null));
+      x.a === "both" && x.o && path && (c !== "items" || K.mayItems()) ? h("div", { class: "actions" }, btn("Put this value back", "rotate-ccw", function () { var r = K.byId(S[c] || [], path.split("/")[1]); if (!r) return; return K.write(function () { return K.db.doc(path).set(K.bare(r, x.o)); }, "Put back").then(function (ok) { if (ok) K.closeSheet(); }); }, "small")) : null));
   }
   K.pastSheet = function (path) {
     var p = Y.past(path), c = path.split("/")[0], r = K.byId(S[c] || [], path.split("/")[1]);

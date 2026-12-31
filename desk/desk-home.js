@@ -100,11 +100,11 @@
 
   /* ---------- 4. THE BOXES OF HOME ---------- */
   function numbers() {
-    var ym = K.thisMonth(), F = K.flow(), pr = K.profitData().month(ym), p = T.purse(), open = K.pendingBills(), all = 0, late = 0, billed = 0, left = 0, ms = [];
+    var ym = K.thisMonth(), F = K.flow(), pr = K.profitData().month(ym), p = T.purse(), open = K.pendingBills(), all = 0, late = 0, billed = 0, left = 0, ms = [], show = function (x) { return K.profitShow() === "gross" ? x.gross : x.profit; };
     open.forEach(function (x) { all = r2(all + x.p.left); if (x.age > 30) late = r2(late + x.p.left); });
     S.invoices.forEach(function (i) { if (K.isBill(i) && (i.date || "").slice(0, 7) === ym) { var y = K.payInfo(i); billed = r2(billed + y.g); left = r2(left + y.left); } });
     for (var i = -5; i <= 0; i++) { var m = K.addM(ym, i), d = K.profitData().month(m); ms.push({ m: K.monS(m).split(" ")[0], sale: Math.max(0, r2(d.sales - d.credit)), got: Math.max(0, F.get(m)) }); }
-    return { ym: ym, sale: pr.sales - pr.credit, months: ms, open: open, all: all, late: late, billed: billed, paid: r2(billed - left), got: F.get(ym), profit: pr.known ? money(pr.profit) : "Not known", profitN: pr.known ? pr.profit : null, balance: W("moves").some(function (r) { return /start/.test(r.kind); }) ? p.bank + p.cash : null };
+    return { ym: ym, sale: pr.sales - pr.credit, months: ms, open: open, all: all, late: late, billed: billed, paid: r2(billed - left), got: F.get(ym), profit: pr.known ? money(show(pr)) : "Not known", profitN: pr.known ? show(pr) : null, balance: W("moves").some(function (r) { return /start/.test(r.kind); }) ? p.bank + p.cash : null };
   }
   function head(title, icon, go, label) { return h("header", null, h("h2", null, title), go ? h("button", { type: "button", "aria-label": label || "Open " + title, title: label || "Open", onclick: go }, ic(icon || "arrow-up-right")) : null); }
   var NS = "http://www.w3.org/2000/svg";
@@ -189,7 +189,7 @@
       return h("section", { class: "w9 todo9", "aria-label": "To-do list" }, l.length ? h("ul", null, l.map(function (x) {
         var c = h("input", { type: "checkbox", "aria-label": "Done: " + x.text }); c.addEventListener("change", function () { tick(x, c.checked); });
         return h("li", null, h("label", null, c), h("button", { type: "button", onclick: x.go }, h("b", null, x.text), x.when ? x.late ? late(x.when) : h("small", null, x.when) : null));
-      })) : h("p", null, "Nothing waits today"), h("button", { class: "more9", type: "button", "aria-label": "View more tasks", onclick: function () { K.nav("today"); } }, "View", h("br"), "more", ic("chevron-right")));
+      })) : h("p", null, "Nothing waits today"), h("button", { class: "more9", type: "button", "aria-label": "View more tasks", onclick: function () { K.nav("today"); } }, K.lang() === "en" ? ["View", h("br"), "more"] : "View more", ic("chevron-right")));
     }],
     money: ["Received, profit, balance", "banknote", 2, function (N) {
       var f = function (icon, name, v, go) { return h("button", { type: "button", onclick: function () { K.nav(go); } }, h("small", null, ic(icon), name), h("b", null, typeof v === "string" ? v : money(v).length > 10 ? K.short(v) : money(v))); };
@@ -208,6 +208,40 @@
     care: ["Service due", "wrench", 1, function () { return rows3("wrench", "Service due", K.careList(), "No service is due.", "servicedue"); }],
     clock: ["Clock", "alarm-clock", 1, clock]
   };
+  /* new in 1.10, all of them optional. Each gives lines of a name and a value, and the page behind it */
+  var MORE = {
+    lowstock: ["Low stock", "boxes", "stock", "Nothing runs low.", function () { return K.stockData().low.map(function (x) { return [x.i.name, x.qty + " " + (x.i.unit || ""), 1]; }); }],
+    payout: ["Payments due", "hand-coins", "paid", "Nothing is to pay.", function () { return K.toPay().map(function (x) { return [x.p.supplier || "Supplier", x.i.left, x.age > 30]; }); }],
+    stockval: ["Stock value", "warehouse", "stock", "Nothing is counted yet.", function () { var w = K.stockWorth(), n = K.stockData().list.filter(function (x) { return x.qty > 0; }).length; return w.now ? [["In the store", w.now], ["Kinds of goods", String(n)]] : []; }],
+    best: ["Best items", "trophy", "reports", "Nothing is sold yet.", function () { var o = {}, m = K.addM(K.thisMonth(), -2), put = function (l, s) { (l.items || []).forEach(function (i) { var a = K.lineAmt(i); if (i.sec || !a) return; var n = String(i.desc || "Item").split("\n")[0]; o[n] = r2((o[n] || 0) + s * a); }); }; S.invoices.forEach(function (i) { if (K.isBill(i) && (i.date || "").slice(0, 7) >= m) put(i, 1); }); S.creditnotes.forEach(function (i) { if ((i.date || "").slice(0, 7) >= m) put(i, -1); }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).filter(function (n) { return o[n] > 0; }).map(function (n) { return [n, o[n]]; }); }],
+    months: ["Sales by month", "chart-column", "reports", "Nothing is sold yet.", function () { var l = []; for (var i = 0; i < 5; i++) { var m = K.addM(K.thisMonth(), -i), d = K.profitData().month(m); l.push([K.monL(m).split(" ")[0], r2(d.sales - d.credit)]); } return l.some(function (x) { return x[1]; }) ? l : []; }],
+    netprofit: ["Net profit", "chart-line", "profit", "Write down purchases or expenses first.", function () { var P = K.profitData(), l = []; for (var i = 0; i < 5; i++) { var m = K.addM(K.thisMonth(), -i), d = P.month(m); if (d.known) l.push([K.monL(m).split(" ")[0], d.profit, d.profit < 0]); } return l; }],
+    ages: ["To collect by age", "badge-indian-rupee", "collect", "Everything is paid.", function () { var g = [["Up to 30 days", 0], ["31 to 60 days", 0], ["61 to 90 days", 0, 1], ["Over 90 days", 0, 1]]; K.pendingBills().forEach(function (x) { var y = g[x.age > 90 ? 3 : x.age > 60 ? 2 : x.age > 30 ? 1 : 0]; y[1] = r2(y[1] + x.p.left); }); return g.filter(function (y) { return y[1]; }).reverse(); }],
+    waits: ["Waits for approval", "stamp", "approvals", "Nothing waits for approval.", function () { return K.apWaiting().map(function (x) { return [x.r.no || "Paper", x.r.custName || x.r.supplier || ""]; }).concat(T.waiting().map(function (x) { return [x.kind, T.title(x.t, x.r)]; })); }],
+    tools: ["Tools", "layout-grid", "in-all", "", null],
+    news: ["News and notices", "scroll-text", "today", "No news now.", null]
+  };
+  function val(v) { return typeof v === "string" ? v : money(v).length > 10 ? K.short(v) : money(v); }
+  Object.keys(MORE).forEach(function (id) {
+    var m = MORE[id];
+    WID[id] = [m[0], m[1], 1, function () {
+      if (id === "tools") return h("section", { class: "w9 gl9 tools10", "aria-label": "Tools" }, K.often9(4).map(function (t) { return h("button", { type: "button", onclick: function () { K.openTool(t); } }, h("i", null, ic(T.by[t].icon)), h("small", null, K.brief9(t))); }));
+      if (id === "news") { var n = notices()[0], x = n ? [n.name, "Notice"] : K.diffDays(K.today(), parse(NEWS.saved)) <= NEWS.days ? [NEWS.list[0][1], NEWS.list[0][2] + ", " + fmtDate(NEWS.list[0][3])] : null; return h("section", { class: "w9 gl9" }, h("button", { class: "w-go", type: "button", onclick: function () { K.nav("today"); } }, smallHead(m[1], "News"), x ? h("span", { class: "w-l" }, h("span", null, h("b", null, x[0]), h("small", null, x[1]))) : h("small", { class: "w-n" }, m[3]))); }
+      var l = m[4](); return h("section", { class: "w9 gl9 v10" }, h("button", { class: "w-go", type: "button", onclick: function () { K.nav(m[2]); } }, smallHead(m[1], m[0]), l.length ? h("span", { class: "w-l" }, l.slice(0, 2).map(function (x) { return h("span", null, h("b", { class: x[2] ? "r" : "" }, val(x[1])), h("small", null, x[0])); })) : h("small", { class: "w-n" }, m[3])));
+    }];
+  });
+  /* on a computer they stand below the rest of Home, only when somebody asks for them */
+  function wideList() { var w = K.myself().home10; try { w = w || JSON.parse(Y.pref("home10") || "null"); } catch (e) {} return (w || []).filter(function (x) { return MORE[x]; }); }
+  function keepWide(w) { Y.pref("home10", JSON.stringify(w)); if (!Y.guest) K.saveMe({ home10: w }).catch(function () {}); else K.myself().home10 = w; K.refresh(); }
+  function wideRow() {
+    var w = wideList(); return w.length ? h("div", { class: "more10" }, w.map(function (id) { var m = MORE[id]; if (id === "news") { var n = news(); return n ? h("section", { class: "c9 x10 wide10" }, n) : null; }
+      if (id === "tools") return h("section", { class: "c9 x10" }, head(m[0], "arrow-up-right", function () { K.nav("in-all"); }), h("div", { class: "x10t" }, K.often9(8).map(function (t) { return h("button", { type: "button", onclick: function () { K.openTool(t); } }, h("i", { class: K.INK9[t] || null }, ic(T.by[t].icon)), h("span", null, K.brief9(t))); })));
+      var l = m[4](); return h("section", { class: "c9 x10" }, head(m[0], "arrow-up-right", function () { K.nav(m[2]); }), l.length ? h("ul", null, l.slice(0, 5).map(function (x) { return h("li", null, h("span", null, x[0]), h("b", { class: "num" + (x[2] ? " minus" : "") }, typeof x[1] === "string" ? x[1] : money(x[1]))); })) : h("p", { class: "note" }, m[3])); })) : null;
+  }
+  /* what fits a kind of business. Used when the ten questions are answered for the first time */
+  K.widgetsFor = function (kinds) { var by = { shop: ["lowstock", "best"], hard: ["lowstock", "stockval"], food: ["best", "netprofit"], cloth: ["best", "lowstock"], trade: ["ages", "lowstock"], make: ["lowstock", "waits"], build: ["ages", "waits"], repair: ["care", "ages"], agency: ["ages", "netprofit"], rent: ["due", "netprofit"], exports: ["ages", "months"], fire: ["care", "lowstock"] }, o = []; kinds.forEach(function (k) { (by[k] || []).forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); return o.slice(0, 4); };
+  K.widgetNames = function (l) { return l.map(function (x) { return WID[x][0]; }).join(", "); };
+  K.addWidgets = function (l) { var w = mine(), u = wideList(), n = l.filter(function (x) { return w.indexOf(x) < 0; }), m = l.filter(function (x) { return MORE[x] && u.indexOf(x) < 0; }); if (n.length) keepW(w.concat(n)); if (m.length) keepWide(u.concat(m)); };
   function clock() {
     var t = K.now(), hh = t.getHours(), mm = t.getMinutes(), g = "";
     for (var i = 0; i < 12; i++) g += '<path d="M50 ' + (i % 3 ? 7 : 6) + "v" + (i % 3 ? 4 : 8) + '" transform="rotate(' + i * 30 + ' 50 50)"/>';
@@ -217,11 +251,11 @@
   }
   function mine() { var w = K.myself().home9; try { w = w || JSON.parse(Y.pref("home9") || "null"); } catch (e) {} w = (w || FIRST).filter(function (x) { return WID[x]; }); return w; }
   function keepW(w) { Y.pref("home9", JSON.stringify(w)); if (!Y.guest) K.saveMe({ home9: w }).catch(function () {}); else K.myself().home9 = w; K.refresh(); }
-  K.homeWidgets = function () {
+  K.homeWidgets = function (big) {
     var box = h("div", { class: "stack" });
     (function draw() {
-      var w = mine(), all = Object.keys(WID), set = function (v) { keepW(v); draw(); };
-      K.fill(box, h("ul", { class: "wset9" }, w.map(function (id, i) { return h("li", null, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Move up " + WID[id][0], disabled: !i, onclick: function () { var v = w.slice(); v.splice(i, 1); v.splice(i - 1, 0, id); set(v); } }, ic("arrow-up")), h("button", { type: "button", "aria-label": "Take out " + WID[id][0], onclick: function () { set(w.filter(function (x) { return x !== id; })); } }, ic("x"))); }), all.filter(function (id) { return w.indexOf(id) < 0; }).map(function (id) { return h("li", { class: "off" }, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Add " + WID[id][0], onclick: function () { set(w.concat(id)); } }, ic("plus"))); })), h("div", null, btn("Back to the first order", "undo-2", function () { set(FIRST.slice()); }, "small")));
+      var w = big ? wideList() : mine(), all = Object.keys(big ? MORE : WID), set = function (v) { (big ? keepWide : keepW)(v); draw(); };
+      K.fill(box, h("ul", { class: "wset9" }, w.map(function (id, i) { return h("li", null, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Move up " + WID[id][0], disabled: !i, onclick: function () { var v = w.slice(); v.splice(i, 1); v.splice(i - 1, 0, id); set(v); } }, ic("arrow-up")), h("button", { type: "button", "aria-label": "Take out " + WID[id][0], onclick: function () { set(w.filter(function (x) { return x !== id; })); } }, ic("x"))); }), all.filter(function (id) { return w.indexOf(id) < 0; }).map(function (id) { return h("li", { class: "off" }, ic(WID[id][1]), h("b", null, WID[id][0]), h("button", { type: "button", "aria-label": "Add " + WID[id][0], onclick: function () { set(w.concat(id)); } }, ic("plus"))); })), h("div", null, btn("Back to the first order", "undo-2", function () { set(big ? [] : FIRST.slice()); }, "small")));
     })();
     return box;
   };
@@ -233,7 +267,7 @@
       var eat = function (z) { z.stopPropagation(); z.preventDefault(); }, KS = ["click", "mousedown"], end = function () { setTimeout(function () { KS.forEach(function (k) { document.removeEventListener(k, eat, true); }); }, 80); };
       KS.forEach(function (k) { document.addEventListener(k, eat, true); }); ["pointerup", "pointercancel", "touchend"].forEach(function (k) { document.addEventListener(k, end, { capture: true, once: true }); });
       if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
-      K.openSheet(WID[id][0], h("div", { class: "pick9" }, i ? h("button", { type: "button", onclick: function () { var v = w.filter(function (x) { return x !== id; }); v.unshift(id); K.closeSheet(function () { keepW(v); }); } }, ic("pin"), h("span", null, "Move to the top")) : null, other.map(function (x) { return h("button", { type: "button", onclick: put(x) }, ic("replace"), h("span", null, "Change to " + WID[x][0].toLowerCase())); }), h("button", { type: "button", onclick: function () { K.closeSheet(function () { keepW(w.filter(function (x) { return x !== id; })); }); } }, ic("trash-2"), h("span", null, "Take it out")), h("button", { type: "button", onclick: function () { K.closeSheet(function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); }); } }, ic("plus"), h("span", null, "Add or sort widgets"))), { guard: false });
+      K.openSheet(WID[id][0], h("div", { class: "pick9" }, i ? h("button", { type: "button", onclick: function () { var v = w.filter(function (x) { return x !== id; }); v.unshift(id); K.closeSheet(function () { keepW(v); }); } }, ic("pin"), h("span", null, "Move to the top")) : null, other.map(function (x) { return h("button", { type: "button", onclick: put(x) }, ic("replace"), h("span", null, "Change to: " + WID[x][0])); }), h("button", { type: "button", onclick: function () { K.closeSheet(function () { keepW(w.filter(function (x) { return x !== id; })); }); } }, ic("trash-2"), h("span", null, "Take it out")), h("button", { type: "button", onclick: function () { K.closeSheet(function () { K.openSheet("Widgets on Home", K.homeWidgets(), { guard: false }); }); } }, ic("plus"), h("span", null, "Add or sort widgets"))), { guard: false });
     };
     el.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse") return; stop(); t = setTimeout(open, 520); });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { el.addEventListener(n, stop); }); el.addEventListener("pointermove", function (e) { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) stop(); });
@@ -269,12 +303,13 @@
 
   /* ---------- 6. HOME ---------- */
   K.homeView9 = function () {
-    var root = h("div", { class: "home9" }), wide = matchMedia("(min-width: 1000px)"), t = 0;
+    var root = h("div", { class: "home9" }), more = h("div"), wide = matchMedia("(min-width: 1000px)"), t = 0;
     function draw() {
+      if (!K.S.invoices.length && K.firstOpen) K.firstOpen();
       if (wide.matches) {
         var N = numbers(), time = timeBox(function re() { var n = timeBox(re); time.replaceWith(n); time = n; });
-        K.fill(root, todayBox(), time, trendBox(N), redBox(N), lastBox(), often(), darkBox(N));
-      } else phone(root);
+        K.fill(root, todayBox(), time, trendBox(N), redBox(N), lastBox(), often(), darkBox(N)); K.fill(more, wideRow());
+      } else { phone(root); K.fill(more); }
       fit();
     }
     /* as many tasks as there is room for. When even two are too many, the smaller boxes lose a line */
@@ -300,7 +335,7 @@
     var again = function () { clearTimeout(t); t = setTimeout(function () { if (root.isConnected) fit(); }, 60); };
     addEventListener("resize", again); wide.addEventListener("change", function () { if (root.isConnected) draw(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
-    return { title: function () { return "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.small9() ? (Y.guest ? "Sample records, " : "") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(day()).getDay()] + (Y.guest ? " " : ", ") + (Y.guest ? fmtDate(day()) : K.longDate(day()).replace(/ \d{4}$/, "")) : K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: root, refresh: draw };
+    return { title: function () { return "Welcome, " + K.nameOf(Y.state().guest ? "guest" : Y.state().email); }, sub: function () { return K.small9() ? (Y.guest ? "Sample records, " : "") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][parse(day()).getDay()] + (Y.guest ? " " : ", ") + (Y.guest ? fmtDate(day()) : K.longDate(day()).replace(/ \d{4}$/, "")) : K.longDate(day()) + (Y.guest ? ", guest login with sample records" : ""); }, el: h("div", null, root, more), refresh: draw };
   };
 
   /* ---------- 7. THE PAGE TODAY ---------- */

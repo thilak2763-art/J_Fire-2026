@@ -260,12 +260,13 @@
     catch (e) { f.miss = "The paper itself could not be kept. " + Y.explain(e); }
     return f;
   }
+  K.keepFile = keepFile;
   function line(i) { if (i.sec) return { sec: true, desc: String(i.desc).trim() }; var r = { desc: String(i.desc || "").trim(), hsn: i.hsn || "", qty: num(i.qty), unit: i.unit || "", rate: num(i.rate), gst: num(i.gst) }; if (num(i.erate)) r.erate = num(i.erate); if (i.itemId) r.itemId = i.itemId; return r; }
   function same(a, b) { return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase(); }
   /* one file after the other. Each row says what became of it */
   K.uploadOld = function (o) {
     o = o || {};
-    if (o.files) return run(o.files.map(function (f) { return { f: f, n: f.name }; }));
+    if (o.files) return run(o.files.map(function (f) { return { f: f, n: f.name, bill: !!o.bill }; }));
     if (o.drive) return run([{ f: o.drive.blob, n: o.drive.name, id: o.drive.id || "-" }]);
     choose(TYPES, "Choose old quotations or invoices", function (l) { run(l.map(function (f) { return { f: f, n: f.name }; })); });
   };
@@ -303,8 +304,9 @@
     say = function (p) { if (x.bar) x.bar.style.setProperty("--w", Math.max(4, Math.round(p * 100)) + "%"); };
     var got = await K.readOld(x.f, x.n), r = got.rec;
     say = null; x.got = got; x.file = await keepFile(x.f, x.n, x.id);
-    if (!r || !(r.items || []).length) { x.s = "bad"; x.t = got.kind === "Photo" || got.scan ? "No list of items was found on it. Take the photo from straight above, in good light, with the whole page in it." : "No list of items was found on it."; if (r && (r.no || r.custName)) { x.rec = tidy(r); x.s = "ask"; } return; }
+    if (!r || !(r.items || []).length) { x.s = "bad"; x.t = got.kind === "Photo" || got.scan ? "No list of items was found on it. Take the photo from straight above, in good light, with the whole page in it." : "No list of items was found on it."; if (r && (r.no || r.custName)) { x.rec = tidy(r); x.s = "ask"; } if (x.bill) { x.rec = tidy(Object.assign({ items: [] }, r, { items: (r && r.items) || [] })); x.from = (r && r.maker) || {}; x.buy = true; x.s = "ask"; x.t += " You can type it in. The paper stays with it."; } return; }
     x.rec = tidy(r); r = x.rec;
+    if (x.bill && !x.mine) { /* chosen as a bill to pay */ x.s = "ask"; x.buy = true; x.from = got.rec.maker || {}; if (got.rec.whose !== "us" && !x.from.name && r.custName) x.from = { name: r.custName, gstin: r.custGstin }; x.t = "It is read. Compare it with the paper, then save it. Nothing is saved yet."; return; }
     var W9 = got.rec.whose, M9 = got.rec.maker || {}, sale = r.docType !== "QUOTATION";
     if (W9 && !x.mine) {
       x.s = "ask"; x.buy = sale; x.from = M9;

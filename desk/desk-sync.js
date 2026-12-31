@@ -1083,6 +1083,7 @@ window.JF_SEED = {
      (add, change, delete, both), f what changed, in plain words. b on the record itself is who saved it last.
      Version 8 reads such records too. The words come from the app, see setNotes. */
   var KEEPH = 14,
+    guard = null,
     notes = null;
   function me() {
     return GUEST ? "guest" : email || "";
@@ -1113,6 +1114,14 @@ window.JF_SEED = {
   }
   /* several records in one go: all are saved on this device, or none */
   function putMany(list) {
+    /* version 1.10: what may not be written is taken out here, or everything is refused */
+    if (guard)
+      try {
+        list = guard(list);
+        if (!list.length) return Promise.resolve();
+      } catch (e) {
+        return Promise.reject(e);
+      }
     var old = {};
     list.forEach(function (o) {
       var p = o.path,
@@ -1754,14 +1763,14 @@ window.JF_SEED = {
     } catch (e) {}
   }
 
-  /* ===== NEW IN VERSION 9: a copy of the data file as it was before =====
-     Made once, before version 9 writes for the first time. It stands in the shared folder. Without it nothing is written to the file. */
+  /* ===== A COPY BEFORE A NEW VERSION: a copy of the data file as it was before =====
+     Made once, before version 1.10 writes for the first time. It stands in the shared folder. Without it nothing is written to the file. */
   async function firstCopy() {
-    if (ls("copy9") === fileId) return;
-    if (!(await list("trashed=false and appProperties has { key='jfKey' and value='before9' }", "id")).length) {
+    if (ls("copy110") === fileId) return;
+    if (!(await list("trashed=false and appProperties has { key='jfKey' and value='before110' }", "id")).length) {
       var meta = {
-        name: "Copy from before version 9, " + new Date().toISOString().slice(0, 10) + ".json",
-        appProperties: { jfKey: "before9" }
+        name: "Copy from before version 1.10, " + new Date().toISOString().slice(0, 10) + ".json",
+        appProperties: { jfKey: "before110" }
       };
       if (folderOf()) meta.parents = [folderOf()];
       try {
@@ -1778,7 +1787,7 @@ window.JF_SEED = {
         await api(UP + "?uploadType=multipart&fields=id", { method: "POST", headers: { "Content-Type": p.type }, body: p.body });
       }
     }
-    ls("copy9", fileId);
+    ls("copy110", fileId);
   }
 
   /* The code that sends the mails writes a short note into the description of the data file: that it is on, and what it sent last. */
@@ -2117,10 +2126,10 @@ window.JF_SEED = {
   function copies(key, fields) {
     return list("trashed=false and appProperties has { key='jfKey' and value='" + key + "' }", fields);
   }
-  async function putPdf(dir, key, name, blob) {
+  async function putPdf(dir, key, name, blob, type) {
     var folder = await dirId(dir),
       f = (await copies(key, "id,parents"))[0],
-      meta = { name: name, mimeType: "application/pdf" },
+      meta = { name: name, mimeType: type || "application/pdf" },
       url = UP,
       m = "POST",
       move = "";
@@ -2134,7 +2143,7 @@ window.JF_SEED = {
       meta.parents = [folder];
       meta.appProperties = { jfKey: key };
     }
-    var p = part(meta, "application/pdf", blob),
+    var p = part(meta, type || "application/pdf", blob),
       go = function (x) {
         return api(url + "?uploadType=multipart&fields=id" + x, {
           method: m,
@@ -2143,11 +2152,11 @@ window.JF_SEED = {
         });
       };
     try {
-      await go(move);
+      return (await (await go(move)).json()).id;
     } catch (e) {
       /* a team member may not move a file of somebody else: then it is only renewed where it is */
       if (!move || e.status !== 403) throw e;
-      await go("");
+      return (await (await go("")).json()).id;
     }
   }
   /* the record was deleted in the app: keep the PDF, but mark it so nobody sends it by mistake */
@@ -2767,6 +2776,24 @@ window.JF_SEED = {
     db: db,
     openFolder: openFolder,
     addFile: addFile,
+    /* version 1.10, for the full backup: is this file still there, and a new folder */
+    hasFile: async function (id) {
+      try {
+        var f = await (await api(API + "/" + id + "?fields=id,trashed")).json();
+        return !!f.id && !f.trashed;
+      } catch (e) {
+        if (e && e.status === 404) return false;
+        throw e;
+      }
+    },
+    newFolder: async function (parent, name) {
+      return (await api(API + "?fields=id,name", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name, mimeType: DIR, parents: [parent] }) })).json();
+    },
+    /* version 1.10: a photo, in the folder Photos. Gives back its number in Drive */
+    putPhoto: async function (key, name, blob) {
+      if (!live() || !folderOf()) throw new Error("offline");
+      return putPdf("Photos", key, name, blob, blob.type || "image/jpeg");
+    },
     copyOf: copyOf,
     driveLink: driveLink,
     getFile: async function (id) {
@@ -2782,6 +2809,9 @@ window.JF_SEED = {
     },
     /* all records as they are now, for the full backup. Deleted ones and the addresses of the Drive folders are left out. */
     /* version 9 */
+    setGuard: function (f) {
+      guard = f;
+    },
     setNotes: function (f) {
       notes = f;
     },

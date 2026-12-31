@@ -62,7 +62,7 @@
     bell.classList.add("bell9"); who = acct;
     var account = acct.onclick; acct.addEventListener("click", function (e) { if (!K.small9() || acct.dataset.go) return; e.stopImmediatePropagation(); K.me9(function () { acct.dataset.go = "1"; acct.click(); delete acct.dataset.go; }); }, true);
     var mb = h("button", { type: "button", id: "menuBtn", "aria-label": "Menu", title: "Menu", "aria-expanded": "false", onclick: function () { menu(menuEl.hidden); } }, ic("menu"));
-    $("#topbar").replaceChildren(ttl, h("button", { type: "button", class: "make9", id: "make9", onclick: K.createMenu }, h("i", null, ic("plus")), "Create"), h("div", { class: "tacts" }, clockEl, h("button", { type: "button", class: "find9", "aria-label": "Search", title: "Search", onclick: K.searchSheet }, h("i", null, ic("search")), h("span", null, "Type to search")), cloud, bell, K.onButton(), mode, acct, h("div", { class: "corner9" }, mb, menuEl)));
+    $("#topbar").replaceChildren(ttl, h("button", { type: "button", class: "make9", id: "make9", onclick: K.createMenu }, h("i", null, ic("plus")), "Create"), h("div", { class: "tacts" }, K.topTile(cloud, bell), clockEl, h("button", { type: "button", class: "find9", "aria-label": "Search", title: "Search", onclick: K.searchSheet }, h("i", null, ic("search")), h("span", null, "Type to search")), cloud, bell, K.onButton(), mode, acct, h("div", { class: "corner9" }, mb, menuEl)));
     K.paintOn();
   };
   function menu(open) {

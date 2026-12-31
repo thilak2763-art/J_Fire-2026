@@ -29,7 +29,7 @@
   /* ---------- 1. THE ACCOUNT BOOKS ----------
      Nothing here is typed twice: every entry is worked out from an invoice, a payment, a purchase and so on.
      Goods that are bought count as spent when they are bought, the same as on the Profit page. The stock on the shelf is not valued here. */
-  var TYPE = { "Bank": "own", "Cash": "own", "Customers": "own", "GST paid on purchases": "own", "TDS cut by customers": "own", "Equipment and assets": "own", "Suppliers": "owe", "GST charged": "owe", "TDS cut from suppliers": "owe", "PF, ESI and other cuts to pay": "owe", "Loans": "owe", "Money put in by the owner": "owner", "Taken out by the owner": "owner", "Older sales, before these books": "owner", "Sales": "in", "Discount received": "in", "Goods bought": "out", "Discount and rest not paid": "out", "Round off": "out", "Loss of value (depreciation)": "out", "Interest": "out", "PF and ESI, company part": "out" };
+  var TYPE = { "Bank": "own", "Cash": "own", "Customers": "own", "GST paid on purchases": "own", "TDS cut by customers": "own", "Equipment and assets": "own", "Goods in the store": "own", "Advances and deposits given": "own", "Other amounts to pay": "owe", "Suppliers": "owe", "GST charged": "owe", "TDS cut from suppliers": "owe", "PF, ESI and other cuts to pay": "owe", "Loans": "owe", "Money put in by the owner": "owner", "Taken out by the owner": "owner", "Older sales, before these books": "owner", "Sales": "in", "Discount received": "in", "Other income": "in", "Goods bought": "out", "Change of stock": "out", "Discount and rest not paid": "out", "Round off": "out", "Loss of value (depreciation)": "out", "Interest": "out", "PF and ESI, company part": "out" };
   T.ACCOUNTS = Object.keys(TYPE).concat(K.CATS.map(function (c) { return c; }));
   function type(a) { return TYPE[a] || "out"; }
   function purse(mode) { return /cash/i.test(mode || "") ? "Cash" : "Bank"; }
@@ -85,7 +85,8 @@
         put(r.date, "Loan taken", r.name, "work/" + r.id, [["Bank", num(r.amount)], ["Loans", 0, num(r.amount)]]);
         (r.paid || []).forEach(function (x) { put(x.date, "Instalment", r.name, "work/" + r.id, [["Loans", r2(num(x.amount) - num(x.interest))], ["Interest", num(x.interest)], ["Bank", 0, num(x.amount)]]); });
       });
-      W("journal").forEach(function (r) { put(r.date, r.name, r.no, "work/" + r.id, (r.rows || []).map(function (x) { return [x.acc, num(x.dr), num(x.cr)]; })); });
+      W("journal").forEach(function (r) { put(r.date, r.name, r.who || r.no, "work/" + r.id, (r.rows || []).map(function (x) { return [x.acc, num(x.dr), num(x.cr)]; })); });
+      K.stockEntries(put);
       return out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     });
   };
@@ -109,11 +110,11 @@
       sum = function (l) { return l.reduce(function (n, x) { return r2(n + x[1]); }, 0); }, inn = part(b, "in", -1), out = part(b, "out", 1), profit = r2(sum(inn) - sum(out)), led = function (a) { return function () { BK.tab = "ledger"; BK.acc = a; draw(); }; };
     function lines(l, foot) { return l.map(function (x) { return { c: [x[0], m2(x[1])], go: led(x[0]) }; }).concat(foot ? [{ tot: 1, c: foot }] : []); }
     var body;
-    if (BK.tab === "pl") body = h("div", { class: "cols9" }, card("Income", "trending-up", tbl(["Account", "Rs."], lines(inn, ["Total", m2(sum(inn))]), { right: [1] })), card("Costs", "coins", tbl(["Account", "Rs."], lines(out, ["Total", m2(sum(out))]), { right: [1] })), card(profit >= 0 ? "Profit " + money(profit) : "Loss " + money(-profit), "indian-rupee", h("p", { class: "note" }, "Goods bought count as spent in the month of the bill. The stock on the shelf is not counted here, so your accountant adds it at the end of the year.")));
+    if (BK.tab === "pl") body = h("div", { class: "cols9" }, card("Income", "trending-up", tbl(["Account", "Rs."], lines(inn, ["Total", m2(sum(inn))]), { right: [1] })), card("Costs", "coins", tbl(["Account", "Rs."], lines(out, ["Total", m2(sum(out))]), { right: [1] })), card(profit >= 0 ? "Profit " + money(profit) : "Loss " + money(-profit), "indian-rupee", h("p", { class: "note" }, K.costHow() === "sold" ? "Goods count as a cost when they leave the store. The value of the store is worked out at the average price paid." : "Goods bought count as spent in the month of the bill. The stock on the shelf is not counted here, so your accountant adds it at the end of the year. Settings, Money can change that.")));
     else if (BK.tab === "bs") {
       var e2 = Object.assign({}, end), own = part(e2, "own", 1), owe = part(e2, "owe", -1), ow = part(e2, "owner", -1), pr = r2(sum(part(e2, "in", -1)) - sum(part(e2, "out", 1))), L = owe.concat(ow, [["Profit so far", pr]]);
       body = h("div", { class: "cols9" }, card("What the company has", "landmark", tbl(["Account", "Rs."], lines(own, ["Total", m2(sum(own))]), { right: [1] })), card("What it owes, and the owner's part", "handshake", tbl(["Account", "Rs."], lines(L, ["Total", m2(sum(L))]), { right: [1] })), card("", "", h("p", { class: "note" }, sum(own) === sum(L) ? "Both sides are the same, as they should be." : "The two sides differ by " + m2(sum(own) - sum(L)) + ". Look at the accountant's check.")));
-    } else if (BK.tab === "trial") { var A = Object.keys(end).filter(function (a) { return Math.abs(end[a]) > 0.004; }).sort(), dr = 0, cr = 0; A.forEach(function (a) { if (end[a] > 0) dr = r2(dr + end[a]); else cr = r2(cr - end[a]); }); body = card("Trial balance on " + fmtDate(to > day() ? day() : to), "scroll-text", tbl(["Account", "Debit", "Credit"], A.map(function (a) { return { c: [a, end[a] > 0 ? m2(end[a]) : "", end[a] < 0 ? m2(-end[a]) : ""], go: led(a) }; }).concat({ tot: 1, c: ["Total", m2(dr), m2(cr)] }), { right: [1, 2] })); }
+    } else if (BK.tab === "trial") { body = card("Trial balance on " + fmtDate(to > day() ? day() : to), "scroll-text", tbl(["Account", "Debit", "Credit"], K.trialRows(end, led), { right: [1, 2] })); }
     else if (BK.tab === "day") { var d = all.filter(function (e) { return e.date >= from && e.date <= to; }).reverse(), pg = K.paged(d, "bkday", 40, BK.year, draw, root); body = card("Day book", "calendar", [d.length ? tbl(["Date", "What", "Account", "Debit", "Credit"], [].concat.apply([], pg.rows.map(function (e) { return e.rows.map(function (x, n) { return { c: [n ? "" : fmtDate(e.date), n ? "" : [e.what, e.who].filter(Boolean).join(", "), x[0], x[1] ? m2(x[1]) : "", x[2] ? m2(x[2]) : ""], go: function () { K.openRec(e.go); } }; }); })), { right: [3, 4] }) : h("p", { class: "note" }, "No entry in this year."), pg.bar]); }
     else {
       var acc = sel(Object.keys(end).concat(BK.acc in end ? [] : [BK.acc]).sort(), BK.acc, "bk-acc", "Account"), open = T.balance("", K.iso(K.addDays(parse(from), -1)))[BK.acc] || 0, bal = open;
@@ -122,7 +123,7 @@
       body = card(BK.acc, "scroll-text", [fld("Account", acc), tbl(["Date", "What", "Debit", "Credit", "Balance"], [["", "Before", "", "", m2(open)]].concat(rr, [{ tot: 1, c: ["", "Now", "", "", m2(bal)] }]), { right: [2, 3, 4] })]);
     }
     function draw() { P_books(root); }
-    fill(root, h("div", { class: "bar" }, K.seg([["pl", "Profit and loss"], ["bs", "Balance sheet"], ["trial", "Trial balance"], ["day", "Day book"], ["ledger", "Ledger"]], BK.tab, function (v) { BK.tab = v; draw(); }, "Which book")), h("div", { class: "bar" }, ysel, btn("Share", "share", function () { shareBooks(from, to); }, "")), body);
+    fill(root, h("div", { class: "bar" }, K.seg([["pl", "Profit and loss"], ["bs", "Balance sheet"], ["trial", "Trial balance"], ["day", "Day book"], ["ledger", "Ledger"]], BK.tab, function (v) { BK.tab = v; draw(); }, "Which book")), h("div", { class: "bar" }, ysel, btn(K.closedTo() ? "Closed to " + K.monL(K.closedTo()) : "Close a month", "lock", function () { K.closeSheet9(draw); }), btn("Quick entry", "zap", function () { K.nav("vouchers"); }), btn("Share", "share", function () { shareBooks(from, to); }, "")), body);
   });
   var P_books = function (root) { root.__draw(root); };
   (function () { var make = P.books; P.books = function () { var v = make(), r = v.refresh; v.el.__draw = function () { r(); }; return v; }; })();
@@ -145,18 +146,6 @@
     K.shareSheet9({ title: name, pdf: pdf, xls: sheets, name: name, dir: "Reports" });
   }
 
-  page("bank", function (root) {
-    var seen = (S.desk9 && S.desk9.bank) || {}, rows = [];
-    T.entries().forEach(function (e, n) { e.rows.forEach(function (x) { if (x[0] === "Bank") rows.push({ e: e, a: r2(x[1] - x[2]), k: [e.date, e.go.replace("/", "_"), Math.round(100 * (x[1] - x[2]))].join("|") }); }); });
-    rows.reverse();
-    var ok = rows.reduce(function (n, r) { return seen[r.k] ? r2(n + r.a) : n; }, 0), all = rows.reduce(function (n, r) { return r2(n + r.a); }, 0), pg = K.paged(rows, "bankm", 40, "", function () { v.refresh(); }, root), v = K.views.bank;
-    fill(root, K.strip([["In the books", money(all), "All bank entries"], ["Ticked", money(ok), "Found on the statement"], ["Not ticked", money(all - ok), plural(rows.filter(function (r) { return !seen[r.k]; }).length, "entry", "entries")]]),
-      card("Tick what is on your bank statement", "landmark", [h("p", { class: "note" }, "The ticked total should be the same as the balance on the statement."), rowsBox(pg.rows.map(function (r) {
-        var c = h("input", { type: "checkbox", "aria-label": "On the statement" }); c.checked = !!seen[r.k];
-        c.addEventListener("change", function () { var n = Object.assign({}, (S.desk9 && S.desk9.bank) || {}); if (c.checked) n[r.k] = 1; else delete n[r.k]; K.db.doc("settings/desk9").set(Object.assign({}, S.desk9, { bank: n })); });
-        return h("li", null, h("label", { class: "rowlab" }, c, h("span", { class: "grow" }, h("b", null, r.e.what), h("small", null, [fmtDate(r.e.date), r.e.who].filter(Boolean).join(", "))), h("b", { class: "num" + (r.a < 0 ? " minus" : "") }, money(r.a))));
-      }), "No bank entry yet."), pg.bar]));
-  });
 
   page("budgets", function (root) {
     var b = (S.desk9 && S.desk9.budgets) || {}, m = K.thisMonth(), spent = {};
@@ -231,9 +220,13 @@
 
   page("collect", function (root) {
     var l = K.pendingBills(), late = l.filter(function (x) { return x.age > 30; }), sum = function (a) { return a.reduce(function (n, x) { return r2(n + x.p.left); }, 0); }, by = {};
-    l.forEach(function (x) { var k = K.custKey(x.i.custName); (by[k] = by[k] || { name: x.i.custName || "Customer", l: [], n: 0 }).l.push(x); by[k].n = r2(by[k].n + x.p.left); });
-    fill(root, K.strip([["Open", money(sum(l)), plural(l.length, "invoice")], ["Over 30 days", money(sum(late)), plural(late.length, "invoice")], ["Over 90 days", money(sum(l.filter(function (x) { return x.age > 90; }))), "Call these first"]]),
-      l.length ? h("div", { class: "cards" }, Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }).map(function (k) { var c = by[k]; return h("div", { class: "box" }, h("div", { class: "row" }, h("b", null, c.name), h("b", { class: "num" }, money(c.n))), h("ul", { class: "flist" }, c.l.map(function (x) { return K.lineBtn("receipt-text", (x.i.no || "Invoice") + ", " + money(x.p.left), plural(x.age, "day") + " since " + fmtDate(x.i.date), x.age > 30 ? pill("Late", "bad") : null, function () { K.invoiceSheet(x.i); }); })), h("div", { class: "actions" }, btn("Remind", "message-circle", function () { K.msgSheet(c.l[0].i); }, "dark small"), btn("Money came", "banknote", function () { K.paySheet(null, c.l[0].i); }, "small"))); })) : h("div", { class: "empty" }, "Everything is paid."));
+    var out = h("div", { class: "stack" }), q = K.finder("collect", "customer or invoice", cards);
+    function cards() {
+      by = {}; l.filter(function (x) { return K.hits(x.i, K.found("collect")); }).forEach(function (x) { var k = K.custKey(x.i.custName); (by[k] = by[k] || { name: x.i.custName || "Customer", l: [], n: 0, age: 0 }).l.push(x); by[k].n = r2(by[k].n + x.p.left); by[k].age = Math.max(by[k].age, x.age); });
+      var ks = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }); ks = K.order("collect", ks, function (k) { return { d: K.iso(K.addDays(K.today(), -by[k].age)), w: by[k].name, a: by[k].n }; }, "dwa", cards, q, "Highest amount first");
+      fill(out, ks.length ? h("div", { class: "cards" }, ks.map(function (k) { var c = by[k]; return h("div", { class: "box" }, h("div", { class: "row" }, h("b", null, c.name), h("b", { class: "num" }, money(c.n))), h("ul", { class: "flist" }, c.l.map(function (x) { return K.lineBtn("receipt-text", (x.i.no || "Invoice") + ", " + money(x.p.left), plural(x.age, "day") + " since " + fmtDate(x.i.date), x.age > 30 ? pill("Late", "bad") : null, function () { K.invoiceSheet(x.i); }); })), h("div", { class: "actions" }, btn("Remind", "message-circle", function () { K.msgSheet(c.l[0].i); }, "dark small"), btn("Money came", "banknote", function () { K.paySheet(null, c.l[0].i); }, "small"))); })) : h("div", { class: "empty" }, l.length ? "Nothing matches." : "Everything is paid."));
+    }
+    fill(root, K.strip([["Open", money(sum(l)), plural(l.length, "invoice")], ["Over 30 days", money(sum(late)), plural(late.length, "invoice")], ["Over 90 days", money(sum(l.filter(function (x) { return x.age > 90; }))), "Call these first"]]), l.length > 2 ? q : null, out); cards();
   });
 
   page("advances", function (root) {
@@ -244,8 +237,12 @@
 
   page("paid", function (root) {
     var l = []; S.purchases.forEach(function (p) { (p.pays || []).forEach(function (x, n) { l.push({ p: p, x: x, n: n, date: x.date }); }); }); l.sort(K.byDate);
-    var o = K.toPay(), pg = K.paged(l, "paid9", 40, "", function () { K.views.paid.refresh(); }, root);
-    fill(root, h("div", { class: "cols9" }, card("Still to pay", "alarm-clock", rowsBox(o.map(function (x) { return K.lineBtn("package-plus", x.p.supplier, [x.p.no, plural(x.age, "day") + " old"].filter(Boolean).join(", "), h("b", { class: "num" }, money(x.i.left)), function () { K.supplierPay(x.p); }); }), "Nothing is open.")), card("Paid", "banknote", [rowsBox(pg.rows.map(function (r) { return K.lineBtn("banknote", r.p.supplier, [fmtDate(r.x.date), r.x.mode, r.x.note || (r.p.no ? "bill " + r.p.no : "")].filter(Boolean).join(", "), h("b", { class: "num" }, money(r.x.amount)), function () { K.supplierPay(r.p, r.n); }); }), "No payment to a supplier yet."), pg.bar])));
+    var all = l, q = K.finder("paid", "supplier, bill or cheque number", draw), out = h("div", { class: "cols9" }), o = K.toPay(); fill(root, all.length > 2 ? q : null, out); draw();
+    function draw() {
+    var s = K.found("paid"); l = K.order("paid", all.filter(function (r) { return K.hits(r.p, s); }), function (r) { return { d: r.date, n: r.p.no, w: r.p.supplier, a: r.x.amount }; }, "dnwa", draw, q);
+    var pg = K.paged(l, "paid9", 40, s, draw, root);
+    fill(out, card("Still to pay", "alarm-clock", rowsBox(o.map(function (x) { return K.lineBtn("package-plus", x.p.supplier, [x.p.no, plural(x.age, "day") + " old"].filter(Boolean).join(", "), h("b", { class: "num" }, money(x.i.left)), function () { K.supplierPay(x.p); }); }), "Nothing is open.")), card("Paid", "banknote", [rowsBox(pg.rows.map(function (r) { return K.lineBtn("banknote", r.p.supplier, [fmtDate(r.x.date), r.x.mode, r.x.note || (r.p.no ? "bill " + r.p.no : "")].filter(Boolean).join(", "), h("b", { class: "num" }, money(r.x.amount)), function () { K.supplierPay(r.p, r.n); }); }), "No payment to a supplier yet."), pg.bar]));
+    }
   });
 
   /* ---------- 4. PEOPLE AND SERVICE ---------- */
@@ -273,9 +270,13 @@
   /* ---------- 5. COMPANY ---------- */
   page("reports", function (root) {
     var F = K.flow(), months = [], m = K.thisMonth(), y = K.fyOf(m) + "-04-01", by = {}, it = {}; for (var i = 5; i >= 0; i--) months.push(K.addM(m, -i));
-    S.invoices.forEach(function (v) { if (!K.isBill(v) || (v.date || "") < y) return; by[v.custName || "Customer"] = r2((by[v.custName || "Customer"] || 0) + K.sums(v).taxable); (v.items || []).forEach(function (l) { if (!l.sec) { var n = String(l.desc).split("\n")[0]; it[n] = r2((it[n] || 0) + K.lineAmt(l)); } }); });
-    var top = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8); }, q = S.invoices.filter(function (v) { return v.docType === "QUOTATION" && v.date >= y; }), won = q.filter(function (v) { return K.madeFrom(v).length; }), age = [["Up to 30 days", 0, 30], ["31 to 60 days", 31, 60], ["61 to 90 days", 61, 90], ["Over 90 days", 91, 99999]].map(function (a) { return [a[0], K.pendingBills().reduce(function (n, x) { return x.age >= a[1] && x.age <= a[2] ? r2(n + x.p.left) : n; }, 0)]; });
-    fill(root, K.bar(K.takeBtn("invoices"), btn("Cash inflow report", "file-text", function () { K.reportSheet(); })), h("div", { class: "cols9" }, card("Billed, last six months", "trending-up", bars(months.map(function (x) { return [K.monL(x), F.billed[x] || 0]; }))), card("Received, last six months", "banknote", bars(months.map(function (x) { return [K.monL(x), F.get(x)]; }))), card("Best customers this year", "users", top(by).length ? bars(top(by)) : h("p", { class: "note" }, "No invoice this year yet.")), card("Best items this year", "package", top(it).length ? bars(top(it)) : h("p", { class: "note" }, "No invoice this year yet.")), card("Money still open, by age", "alarm-clock", bars(age)), card("Quotations this year", "file-text", [h("dl", { class: "facts9" }, h("dt", null, "Sent"), h("dd", null, q.length), h("dt", null, "Became an invoice"), h("dd", null, won.length + (q.length ? ", " + Math.round(won.length / q.length * 100) + "%" : ""))), q.length ? K.prog(won.length / q.length) : null])));
+    /* what was sold this year, less what came back with a credit note. The same name in other letters counts as one */
+    function sum(o, name, v) { var n = String(name || "").trim().replace(/\s+/g, " "), k = n.toLowerCase(), x = o[k] || (o[k] = { n: n, v: 0 }); x.v = r2(x.v + v); }
+    function sold(v, who, sign) { sum(by, who || "Customer", sign * K.sums(v).taxable); (v.items || []).forEach(function (l) { if (!l.sec && K.lineAmt(l)) sum(it, String(l.desc || "Item").split("\n")[0], sign * K.lineAmt(l)); }); }
+    S.invoices.forEach(function (v) { if (K.isBill(v) && (v.date || "") >= y) sold(v, v.custName, 1); });
+    S.creditnotes.forEach(function (c) { if ((c.date || "") < y) return; var i = K.creditBill(c).i; sold(c, i ? i.custName : c.custName, -1); });
+    var top = function (o) { return Object.keys(o).map(function (k) { return [o[k].n, o[k].v]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8); }, q = S.invoices.filter(function (v) { return v.docType === "QUOTATION" && v.date >= y; }), won = q.filter(function (v) { return K.madeFrom(v).length; }), age = [["Up to 30 days", 0, 30], ["31 to 60 days", 31, 60], ["61 to 90 days", 61, 90], ["Over 90 days", 91, 99999]].map(function (a) { return [a[0], K.pendingBills().reduce(function (n, x) { return x.age >= a[1] && x.age <= a[2] ? r2(n + x.p.left) : n; }, 0)]; });
+    fill(root, K.bar(K.takeBtn("invoices"), btn("Cash inflow report", "file-text", function () { K.reportSheet(); })), h("div", { class: "cols9" }, card("Billed, last six months", "trending-up", bars(months.map(function (x) { return [K.monL(x), F.billed[x] || 0]; }))), card("Received, last six months", "banknote", bars(months.map(function (x) { return [K.monL(x), F.get(x)]; }))), card("Best customers this year, less returns", "users", top(by).length ? bars(top(by)) : h("p", { class: "note" }, "No invoice this year yet.")), card("Best items this year, less returns", "package", top(it).length ? bars(top(it)) : h("p", { class: "note" }, "No invoice this year yet.")), card("Money still open, by age", "alarm-clock", bars(age)), card("Quotations this year", "file-text", [h("dl", { class: "facts9" }, h("dt", null, "Sent"), h("dd", null, q.length), h("dt", null, "Became an invoice"), h("dd", null, won.length + (q.length ? ", " + Math.round(won.length / q.length * 100) + "%" : ""))), q.length ? K.prog(won.length / q.length) : null])));
   });
 
   page("about", function (root) {
@@ -299,7 +300,7 @@
 
   page("choose", function (root) {
     var x = T.hidden(), admin = K.isAdmin();
-    fill(root, h("p", { class: "note" }, admin ? "Untick a tool to hide it for the whole team. Its records stay, and you can show it again any time." : "Only an admin can change this."), T.groups.map(function (g) {
+    fill(root, h("p", { class: "note" }, admin ? "Untick a tool to hide it for the whole team. Its records stay, and you can show it again any time." : "Only an admin can change this."), admin ? K.bar(btn("Choose by my kind of business", "building", function () { K.openSettings("Your business"); })) : null, T.groups.map(function (g) {
       return card(g.title, g.icon, h("div", { class: "toolrow9" }, g.ids.map(function (id) { var t = T.by[id], c = h("input", { type: "checkbox", disabled: !admin || id === "choose" }); c.checked = x.indexOf(id) < 0; c.addEventListener("change", function () { var n = T.hidden().filter(function (i) { return i !== id; }); if (!c.checked) n.push(id); K.write(function () { return K.db.doc("settings/desk").set(Object.assign({}, S.desk, { hidden: n })); }); }); return h("label", null, h("span", { class: "sq" }, ic(t.icon)), h("span", null, h("b", null, t.name), h("small", null, t.hint)), c); })));
     }));
   });
@@ -307,8 +308,8 @@
   page("works", function (root) {
     var g = window.JF_SYNC.state().guest, row = function (ok, t, s) { return h("li", { class: ok ? "" : "no" }, ic(ok ? "circle-check" : "circle-alert"), h("div", null, h("b", null, t), h("small", null, s))); };
     fill(root, h("div", { class: "cols9" }, card("Works now", "circle-check", h("ul", { class: "checks9" }, [
-      ["All tools in the menu", "Each one saves its records in the same Google Drive file, for the whole team"], ["Who is online, and the name on every change", "Needs Google Drive to be connected. The mark is renewed once a minute"], ["Reading old papers", "PDF, photo and Excel, on this device. Nothing is sent to another company"], ["Share", "PDF, Excel, download, mail through your Gmail, WhatsApp with a ready text"], ["View and folders", "Every paper shows on the screen first. Old PDFs, photos, .xlsx, CSV, Word and text files open here. Old .xls files and videos open in Google Drive"], ["Account books, TDS list, GST summary", "Worked out from your records, for your accountant"]].map(function (x) { return row(true, x[0], x[1]); }))),
+      ["All tools in the menu", "Each one saves its records in the same Google Drive file, for the whole team"], ["Who is online, and the name on every change", "Needs Google Drive to be connected. The mark is renewed once a minute"], ["Reading old papers", "PDF, photo and Excel, on this device. Nothing is sent to another company"], ["Share", "PDF, Excel, download, mail through your Gmail, WhatsApp with a ready text"], ["View and folders", "Every paper shows on the screen first. Old PDFs, photos, .xlsx, CSV, Word and text files open here. Old .xls files and videos open in Google Drive"], ["Account books, TDS list, GST file", "Worked out from your records, for your accountant. The GST file is Excel"], ["UPI code on invoices", "Any UPI app can scan it. The money goes to the UPI ID in Settings"], ["Tally files", "Made to be imported in TallyPrime, and read from it. Try them first in a copy of your company"], ["Bank files", "Excel and CSV from your bank. PDF statements are not read"], ["Bar codes", "With the camera, or a USB scanner that types like a keyboard"], ["Languages", "English, Tamil, Hindi, Telugu and Kannada for the names on the screen. Longer explanations are in English"]].map(function (x) { return row(true, x[0], x[1]); }))),
       card("Not done by this app", "circle-alert", h("ul", { class: "checks9" }, [
-        ["E-way bill and e-invoice numbers", "They come from the government site. You type the number in here"], ["GST and TDS returns", "Your accountant files them. The numbers are ready here"], ["Payments through UPI or the bank", "You write down what came in. The app does not touch the bank"], ["WhatsApp by itself", "The chat opens with the text, you press send"], ["Orders from the website or a marketplace", "You type them in under Online orders"], ["Handwriting", "Printed papers are read. Handwritten ones have to be typed"], ["News", "The headlines on Home were saved on one day. An admin can put notices there"]].map(function (x) { return row(false, x[0], x[1]); })))), g ? h("p", { class: "note" }, "This is the guest login. It has made-up records and never talks to Google.") : null);
+        ["E-way bill and e-invoice numbers", "They come from the government site. You type the number in here"], ["GST and TDS returns", "Your accountant files them. The numbers are ready here"], ["Seeing by itself that a payment came", "You write down what came in, or bring in the file of your bank. The app does not touch the bank"], ["WhatsApp by itself", "The chat opens with the text, you press send"], ["Orders from the website or a marketplace", "You type them in under Online orders"], ["Handwriting", "Printed papers are read. Handwritten ones have to be typed"], ["News", "The headlines on Home were saved on one day. An admin can put notices there"]].map(function (x) { return row(false, x[0], x[1]); })))), g ? h("p", { class: "note" }, "This is the guest login. It has made-up records and never talks to Google.") : null);
   });
 });

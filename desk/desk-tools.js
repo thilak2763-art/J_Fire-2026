@@ -172,7 +172,7 @@
       id: "commission", name: "Commission", one: "Commission", icon: "badge-percent", hint: "What a seller or partner earns on a bill",
       f: [["name", "Who earns it", "text", { need: 1 }], ["bill", "On invoice", "bill", { need: 1 }], ["rate", "Percent", "num", { d: 2, need: 1 }], DATE], fixed: true, stages: ["Waiting", "Paid"],
       title: function (r) { return r.name; },
-      ready: function (r) { var i = K.byId(S.invoices, r.bill); r.billNo = i ? i.no : r.billNo || ""; r.amount = i ? r2(K.sums(i).taxable * num(r.rate) / 100) : num(r.amount); },
+      ready: function (r) { var i = K.byId(S.invoices, r.bill); r.billNo = i ? i.no : r.billNo || ""; r.amount = i ? r2(K.netOf(i) * num(r.rate) / 100) : num(r.amount); },
       sub: function (r) { return num(r.rate) + "% of " + (r.billNo || "an invoice"); },
       acts: function (r) { return r.stage === "Paid" ? [] : [["pay", "Paid from the bank", "banknote"]]; },
       run: { pay: function (r, t) { return T.save(Object.assign({}, r, { stage: "Paid" }), [spend(r, t, "Commission", r.amount, r.name, "Commission on " + r.billNo)], "Commission written down as paid"); } }
@@ -182,7 +182,7 @@
   group("Buying", "shopping-cart", [
     {
       id: "suppliers", name: "Suppliers", one: "Supplier", icon: "factory", hint: "Everyone you buy from, with what is still to pay", page: false,
-      f: [["name", "Name", "text", { need: 1 }], ["phone", "Phone", "text"], ["email", "Email", "text"], ["address", "Address", "area"], ["gstin", "GST number", "text"], ["small", "Registered small business", "yesno", { h: "Pay them within 45 days" }], NOTE],
+      f: [["name", "Name", "text", { need: 1 }], ["phone", "Phone", "text"], ["wa", "WhatsApp, if it is another number", "text"], ["email", "Email", "text"], ["address", "Address", "area"], ["gstin", "GST number", "text"], ["small", "Registered small business", "yesno", { h: "Pay them within 45 days" }], NOTE],
       title: function (r) { return r.name; }, sub: function (r) { return [r.phone, r.small === "Yes" ? "small business" : "", T.owed(r.name) ? "to pay" : ""].filter(Boolean).join(", "); },
       amount: function (r) { return T.owed(r.name) || null; },
       extra: function () { return T.typedSuppliers(); },
@@ -302,7 +302,7 @@
       f: [["kind", "What happened", "pick", { o: ["Cash put into the bank", "Cash taken from the bank", "Owner put money in the bank", "Owner put in cash", "Owner took money from the bank", "Owner took cash", "Money in the bank at the start", "Cash at the start"] }], ["amount", "Amount", "money", { need: 1 }], DATE, NOTE],
       title: function (r) { return r.kind; }, sub: function (r) { return r.note || ""; }
     },
-    { id: "bank", name: "Bank matching", one: "Bank match", icon: "landmark", hint: "Tick each line that is on your bank statement", page: true },
+    { id: "bank", name: "Account checks", one: "Account check", icon: "landmark", hint: "Bank file, cash count, customers and suppliers: ours, theirs, difference", page: true },
     {
       id: "cheques", name: "Cheques", one: "Cheque", icon: "pen-line", hint: "Cheques you hold and cheques you gave",
       f: [["kind", "Kind", "pick", { o: ["Received", "Given"] }], ["name", "From or to", "text", { need: 1 }], ["number", "Cheque number", "text", { need: 1 }], ["amount", "Amount", "money", { need: 1 }], ["date", "Date on the cheque", "date", { d: 0 }], NOTE],
@@ -325,6 +325,7 @@
       run: { emi: function (r) { var x = T.loan(r); return T.save(Object.assign({}, r, { paid: (r.paid || []).concat({ date: day(), amount: x.pay, interest: x.interest }) }), [], "Instalment " + (x.done + 1) + " written down"); } }
     },
     { id: "budgets", name: "Budgets", one: "Budget", icon: "chart-pie", hint: "What you planned to spend and what you spent", page: true },
+    { id: "vouchers", name: "Quick entry", one: "Entry", icon: "zap", hint: "Receipt, payment, contra and journal, one after the other", page: true },
     { id: "cashplan", name: "Cash plan", one: "Cash plan", icon: "calendar-range", hint: "Money coming in and going out in the next weeks", page: true }
   ]);
   /* the value of an asset today: it loses the same percentage of what is left, month by month */
@@ -349,6 +350,7 @@
       check: function (r) { var a = 0, b = 0; (r.rows || []).forEach(function (x) { a = r2(a + num(x.dr)); b = r2(b + num(x.cr)); }); if (!a || a !== b) return "Both sides must be the same. Debit " + money(a) + ", credit " + money(b); }
     },
     { id: "gst", name: "GST", one: "GST", icon: "scale", hint: "What you charged, what you paid, what to set aside", view: "gst" },
+    { id: "tally", name: "Tally", one: "File", icon: "file-code", hint: "Files that go to TallyPrime, and records that come from it", page: true },
     { id: "tds", name: "TDS", one: "TDS", icon: "shield-check", hint: "Tax customers cut from you, and tax you cut", page: true },
     { id: "check", name: "Accountant's check", one: "Check", icon: "search-check", hint: "Checks on the books and the numbers, done again each time", page: true }
   ]);
@@ -356,7 +358,7 @@
   group("People", "users", [
     {
       id: "staff", name: "Staff", one: "Person", icon: "id-card", hint: "Everyone who works here, their pay and papers",
-      f: [["name", "Name", "text", { need: 1 }], ["work", "Work", "text", { need: 1 }], ["team", "Team", "pick", { o: ["Field", "Office", "Sales", "Workshop", "Accounts"] }], ["phone", "Phone", "text"], ["date", "Joined on", "date", { d: 0 }], ["basic", "Basic pay a month", "money"], ["extra", "Allowances a month", "money"], ["pf", "Provident fund", "yesno"], ["esi", "Employees' State Insurance", "yesno", { h: "Only for pay up to ₹21,000 a month" }], ["cut", "Other cuts a month", "money", { h: "Professional tax or income tax. Ask your accountant" }]],
+      f: [["name", "Name", "text", { need: 1 }], ["work", "Work", "text", { need: 1 }], ["team", "Team", "pick", { o: ["Field", "Office", "Sales", "Workshop", "Accounts"] }], ["phone", "Phone", "text"], ["wa", "WhatsApp, if it is another number", "text"], ["date", "Joined on", "date", { d: 0 }], ["basic", "Basic pay a month", "money"], ["extra", "Allowances a month", "money"], ["pf", "Provident fund", "yesno"], ["esi", "Employees' State Insurance", "yesno", { h: "Only for pay up to ₹21,000 a month" }], ["cut", "Other cuts a month", "money", { h: "Professional tax or income tax. Ask your accountant" }]],
       stages: ["Active", "Left"], title: function (r) { return r.name; }, sub: function (r) { return r.work + ", " + r.team; }, amount: function (r) { return num(r.basic) + num(r.extra) || null; },
       to: { tasks: ["Give a task", ""], leave: ["Leave", ""] }, give: function (r) { return { person: r.id }; }
     },
@@ -413,9 +415,9 @@
       see: function (r) {
         var bill = 0, hours = 0, mine = {};
         W("orders").forEach(function (o) { if (o.project === r.id) mine[o.id] = 1; });
-        S.invoices.forEach(function (i) { if (K.isBill(i) && i.from9 && (i.from9.id === r.id || mine[i.from9.id])) bill = r2(bill + K.sums(i).taxable); });
+        S.invoices.forEach(function (i) { if (K.isBill(i) && i.from9 && (i.from9.id === r.id || mine[i.from9.id])) bill = r2(bill + K.netOf(i)); });
         W("timesheets").forEach(function (x) { if (x.project === r.id) hours = r2(hours + num(x.hours)); });
-        return [["Billed from here, before GST", money(bill)], ["Agreed value", money(r.amount)], ["Hours worked", String(hours)]];
+        return [["Billed from here, less returns, before GST", money(bill)], ["Agreed value", money(r.amount)], ["Hours worked", String(hours)]];
       }
     },
     {
@@ -437,6 +439,10 @@
     { id: "calendar", name: "Work calendar", one: "Calendar", icon: "calendar-days", hint: "What was done each day, in colours, and what comes up", page: true },
     { id: "visits", name: "Visits and jobs", one: "Visit", icon: "hard-hat", hint: "Site visits with a report the customer can sign", view: "visits", add: function () { K.visitSheet(null); } },
     { id: "amc", name: "Service contracts (AMC)", one: "AMC", icon: "wrench", hint: "Yearly contracts, their visits and renewals", view: "amc", add: function () { K.amcSheet(null); } },
+    {
+      id: "units", name: "Extinguisher cards", one: "Unit", icon: "qr-code", hint: "One card for each extinguisher, lift, AC or machine, with its history",
+      f: [["name", "What it is", "text", { need: 1, h: "For example: ABC powder, 6 kg" }], ["kind", "Kind", "pick", { o: ["Fire extinguisher", "Hose reel or hydrant", "Alarm or detector", "Pump", "Lift", "AC unit", "Machine", "Vehicle", "Other"] }], ["custName", "Customer", "customer", { need: 1 }], ["number", "Number on the unit", "text"], ["place", "Where it stands", "text"], ["date", "Installed on", "date"], ["refilled", "Last refill or service", "date"], ["refillM", "Every (months)", "num", { d: 12 }], ["tested", "Last pressure test", "date"], ["testM", "Test every (months)", "num", { d: 36, h: "As your standard asks for this kind" }], ["out", "Taken out of use", "yesno"], NOTE]
+    },
     { id: "servicedue", name: "Service due", one: "Service due", icon: "bell-ring", hint: "Contracts, warranties, refills and maintenance that come up", page: true },
     {
       id: "helpdesk", name: "Help desk", one: "Request", icon: "headset", mark: "HD", hint: "Complaints and questions until they are solved",
@@ -468,7 +474,7 @@
     { id: "files", name: "Files", one: "File", icon: "folder-open", hint: "Folders with every paper, and your old files", view: "files" },
     { id: "approvals", name: "Approvals", one: "Request", icon: "stamp", hint: "Everything that waits for a yes",
       f: [["name", "What needs a yes", "text", { need: 1 }], ["person", "Asked by", "person"], ["amount", "Amount", "money"], ["note", "Why", "area"], DATE], stages: ["Waiting", "Approved", "Refused"], title: function (r) { return r.name; }, sub: function (r) { return r.person ? "asked by " + person(r.person) : ""; },
-      top: function () { return T.waitBox(); }, n: function () { return T.waiting().length; } },
+      top: function () { return T.waitBox(); }, n: function () { return T.waiting().length + K.apCount(); } },
     { id: "notices", name: "Notices", one: "Notice", icon: "pin", hint: "News for the whole team, shown on Home", f: [["name", "Heading", "text", { need: 1 }], ["text", "Notice", "area", { need: 1 }], ["until", "Show until", "date", { d: 7 }], ["link", "Web address (optional)", "text"], DATE], title: function (r) { return r.name; }, sub: function (r) { return r.text; }, admin: true },
     { id: "texts", name: "Message texts", one: "Message text", icon: "message-circle", hint: "Ready words for WhatsApp and mail", go: function () { K.textsSheet(); } },
     { id: "billing", name: "All documents", one: "Document", icon: "layers", hint: "Quotations, invoices, credit notes and challans in one list", view: "billing" },
@@ -627,6 +633,7 @@
         tb ? h("div", { class: "table-wrap" }, h("table", { class: "t9" }, h("tbody", null, tb[1].map(function (x) { return h("tr", null, h("td", null, x[0]), h("td", { class: "num" }, x[1])); })))) : null,
         acts.length || Object.keys(to).length ? h("div", { class: "actions" }, acts.map(function (a, n) { return btn(a[1], a[2], async function () { var y1 = now(), res = t.run[a[0]](y1, t); if (res && res.then) { await res; again(); } }, n ? "small" : "dark small"); }), Object.keys(to).map(function (k) { return btn(to[k][0], (T.by[k === "invoices" ? "bills" : k] || {}).icon || "arrow-right", function () { go(k, to[k]); }, "small"); })) : null,
         y.from ? h("button", { class: "by9", type: "button", onclick: function () { K.openRec(y.from.c + "/" + y.from.id); } }, ic("link"), "Made from " + y.from.t) : null,
+        t.below && y.id ? t.below(y) : null,
         made.length ? [h("h4", null, "Made from this"), h("ul", { class: "flist" }, made.map(function (m) { return K.lineBtn(m[0], m[1], m[2], null, m[3]); }))] : null);
     }
     fillIt();
@@ -650,9 +657,11 @@
       var all = W(t.id).concat(t.extra ? t.extra() : []), F = (t.stages || t.filters || []).filter(function (x) { return all.some(function (r) { return T.stage(t, r) === x; }); }), w = s.trim().toLowerCase();
       if (F.indexOf(f) < 0) f = "All";
       K.fill(chips, F.length > 1 ? K.chipRow(["All"].concat(F), f, function (v) { f = v; rows(); }) : null);
-      var r = all.filter(function (x) { return (f === "All" || T.stage(t, x) === f) && (!w || [T.title(t, x), T.sub(t, x), T.who(x), x.note, x.phone].join(" ").toLowerCase().indexOf(w) >= 0); })
-        .sort(function (a, b) { return String(b.date || b.due || "").localeCompare(String(a.date || a.due || "")) || String(b.created || "").localeCompare(String(a.created || "")); }), p = K.paged(r, "w-" + t.id, 24, f + "|" + w, rows, list);
-      q.hidden = all.length < 6;
+      var r = all.filter(function (x) { return (f === "All" || T.stage(t, x) === f) && (!w || K.hits(x, w, [T.title(t, x), T.sub(t, x), T.who(x)].join(" "))); })
+        .sort(function (a, b) { return String(b.date || b.due || "").localeCompare(String(a.date || a.due || "")) || String(b.created || "").localeCompare(String(a.created || "")); }), p;
+      r = K.order("w-" + t.id, r, function (x) { return { d: x.date || x.created, n: x.no, w: T.title(t, x), a: T.amount(t, x), u: x.due }; }, "dnwa" + (t.f.some(function (x) { return x[0] === "due"; }) ? "u" : ""), rows, q);
+      p = K.paged(r, "w-" + t.id, 24, f + "|" + w, rows, list);
+      q.hidden = all.length < 3; q.sort10.hidden = q.hidden;
       K.fill(list, r.length ? h("div", { class: "cards" }, p.rows.map(function (x) {
         var am = T.amount(t, x), acts = t.acts ? t.acts(x) : [];
         return h("div", { class: "box rec9" }, h("button", { type: "button", onclick: function () { T.open(x); } }, h("b", null, T.title(t, x)), am != null ? h("b", { class: "num" }, money(am)) : h("span"), h("small", null, T.sub(t, x)), T.pill(T.stage(t, x)) || h("span")),
@@ -699,12 +708,13 @@
   };
   T.waitBox = function () {
     var l = T.waiting().filter(function (x) { return x.t.id !== "approvals"; });
-    return l.length ? h("section", { class: "box" }, h("h2", { class: "head9" }, ic("stamp"), "From other tools"), h("ul", { class: "flist" }, l.map(function (x) { return K.lineBtn(x.t.icon, T.title(x.t, x.r), x.kind + ", " + T.sub(x.t, x.r), null, function () { T.open(x.r); }); }))) : null;
+    return h("div", { class: "stack" }, K.apTop(), !l.length ? null : h("section", { class: "box" }, h("h2", { class: "head9" }, ic("stamp"), "From other tools"), h("ul", { class: "flist" }, l.map(function (x) { return K.lineBtn(x.t.icon, T.title(x.t, x.r), x.kind + ", " + T.sub(x.t, x.r), null, function () { T.open(x.r); }); }))));
   };
   /* dates of the new tools. kind: in money comes, out money goes, care maintenance, work something to do */
   T.dates = function () {
     return K.once("dates9", function () {
       var out = [], put = function (kind, d, text, r) { if (d) out.push({ kind: kind, date: d, text: text, r: r, go: function () { T.open(r); } }); };
+      out = out.concat(K.unitDates(), K.saleDates());
       W("orders").forEach(function (r) { if (/Open|Packed/.test(r.stage)) put("work", r.due, "Deliver to " + r.custName, r); });
       W("repeats").forEach(function (r) { if (r.stage === "Active") put("in", r.next, "Bill " + r.custName, r); });
       W("rfq").forEach(function (r) { if (r.stage === "Sent") put("work", r.due, "Prices from " + r.supplier, r); });

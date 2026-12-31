@@ -45,7 +45,7 @@
   --press: inset 0 3px 7px rgba(70, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.22);
   --bad: #a3200f;
   --badbg: #f8dfda;
-  --f: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --f: "Inter", "JF Tamil", "JF Hindi", "JF Telugu", "JF Kannada", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --art: linear-gradient(45deg, #cfcfcf, #e4e4e4 50%, #f8f8f8);
   --gl: max(16px, env(safe-area-inset-left, 0px));
   --gr: max(16px, env(safe-area-inset-right, 0px));

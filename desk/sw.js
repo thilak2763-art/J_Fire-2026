@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 9, 30 December 2026
+  Version 1.10, 31 December 2026
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -10,7 +10,7 @@
 /* The number that stands behind every file name in index.html (?v=...). Change it there and here together, for every version.
    All files of one number belong together: they are kept when the helper is set up, and used at once from then on. So the app starts without waiting for the internet,
    and never mixes files of two versions. The copies of older versions are removed. */
-var V = "901", KEEP = "jfdesk-9-" + V;
+var V = "1100", KEEP = "jfdesk-" + V;
 
 /* What is kept */
 var FILES = [
@@ -21,7 +21,23 @@ var FILES = [
   "desk-app.js",
   "desk-base.css",
   "look9.css",
+  "desk-letters.js",
+  "desk-words.js",
   "desk-tools.js",
+  "desk-ten.js",
+  "desk-bank.js",
+  "desk-sizes.js",
+  "desk-work.js",
+  "desk-site.js",
+  "desk-scan.js",
+  "desk-units.js",
+  "desk-books.js",
+  "desk-kinds.js",
+  "desk-tally.js",
+  "desk-design.js",
+  "desk-lang.js",
+  "zxing.min.js",
+  "ten.css",
   "desk-papers.js",
   "desk-pages.js",
   "desk-people.js",
@@ -33,6 +49,8 @@ var FILES = [
   "desk-look.js",
   "desk-help.js",
   "desk-phone.js",
+  "desk-stock.js",
+  "desk-top.js",
   "desk-twoscreens.js",
   "home9.css",
   "phone9.css",
@@ -48,7 +66,7 @@ var FILES = [
 ];
 
 /* These never change, so the kept copy is used at once. The files in pdfjs and ocr read old PDFs and photos. They are kept after they were needed once. */
-var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs|ocr\/[a-z.-]+|guide\/[a-z0-9-]+\.webp)$/;
+var SAME = /(jspdf\.umd\.min\.js|inter\.woff2|icon-[a-z0-9-]+\.png|apple-touch-icon[a-z0-9-]*\.png|pdf(\.worker)?\.min\.mjs|ocr\/[a-z.-]+|guide\/[a-z0-9-]+\.webp|fonts\/[a-z]+\.woff2)$/;
 
 /* How long to wait for a slow internet before the kept copy opens the app */
 var PATIENCE = 1500;
@@ -120,10 +138,21 @@ function newest(request) {
   });
 }
 
+/* A file that another app hands over on an Android phone, such as a bill from WhatsApp. It stays on this phone, in a box of its own, until somebody has looked at it in the desk. */
+function takeIn(request) {
+  return request.formData().then(function (f) {
+    var l = f.getAll("files").filter(function (x) { return x && x.size && x.size < 31457280; }).slice(0, 10);
+    return caches.delete("jf-in").then(function () { return caches.open("jf-in"); }).then(function (box) {
+      return Promise.all(l.map(function (x, n) { return box.put("in-" + n, new Response(x, { headers: { "Content-Type": x.type || "application/octet-stream", "x-name": encodeURIComponent(x.name || "file " + (n + 1)) } })); }));
+    });
+  }).catch(function () {}).then(function () { return Response.redirect("index.html?do=received", 303); });
+}
+
 self.addEventListener("fetch", function (e) {
   var url = new URL(e.request.url);
+  if (e.request.method === "POST" && url.origin === location.origin && /\/received$/.test(url.pathname)) { e.respondWith(takeIn(e.request)); return; }
   /* Google Drive and everything else outside this website goes straight through */
-  if (e.request.method !== "GET" || url.origin !== location.origin || e.request.headers.has("range")) return;
+  if (e.request.method !== "GET" || url.origin !== location.origin || e.request.headers.has("range") || url.searchParams.has("speed")) return;
   if (SAME.test(url.pathname) || url.searchParams.get("v") === V) {
     e.respondWith(kept(e.request).then(function (copy) { return copy || online(e.request); }));
     return;

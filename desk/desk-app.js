@@ -21,7 +21,9 @@
     LINEC = [205, 205, 205],
     INK = [20, 20, 20],
     MUT = [102, 102, 102],
-    PINK = [240, 160, 170];
+    PINK = [240, 160, 170],
+    /* the design of the company writes its own colours into these */
+    PAPERCOLOR = { main: RED, dark: DARK, sub: PINK };
   var STAGES = ["New", "Contacted", "Site survey", "Quoted", "Negotiation", "Won", "Lost"];
   var SOURCES = [
     "Google",
@@ -80,7 +82,6 @@
     "Site survey",
     "Other"
   ];
-  var UNITS = ["Nos", "No.", "Set", "Job", "Mtr", "Kg", "Ltr", "Lot", "Month", "Year"];
   var SERIES = {
     "TAX INVOICE": "JF/1",
     QUOTATION: "QT/1",
@@ -280,6 +281,18 @@
   var $ = function (s, r) {
     return (r || document).querySelector(s);
   };
+  /* the language of the screen, see desk-lang.js. Without one the words stay as they are */
+  var SAY = null;
+  function translate(f) {
+    SAY = f;
+  }
+  function english(e) {
+    var o = "",
+      w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT),
+      n;
+    while ((n = w.nextNode())) o += n.en || n.data;
+    return o;
+  }
   function h(tag, attrs) {
     var e = document.createElement(tag),
       val = null,
@@ -296,9 +309,19 @@
       l.forEach(function (c) {
         if (c == null || c === false) return;
         if (Array.isArray(c)) return add(c);
-        e.append(c.nodeType ? c : document.createTextNode(String(c)));
+        if (c.nodeType) return e.append(c);
+        var s = String(c),
+          t = SAY ? SAY(s) : s,
+          n = document.createTextNode(t);
+        /* the English word stays with the letters, for the parts of the app that read a button */
+        if (t !== s) {
+          n.en = s;
+          if (tag === "option" && !e.hasAttribute("value") && val == null) e.setAttribute("value", s);
+        }
+        e.append(n);
       });
     })(kids);
+    if (SAY && e.placeholder) e.placeholder = SAY(e.placeholder);
     if (val != null) e.value = val;
     return e;
   }
@@ -321,8 +344,11 @@
           (d.getFullYear() !== today().getFullYear() ? " " + d.getFullYear() : "");
   }
   var inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+  var inr2 = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  /* rupees. Paise are shown only when there are some */
   function money(n) {
-    return inr.format(Math.round(n || 0) || 0);
+    n = r2(n || 0);
+    return n % 1 ? inr2.format(n) : inr.format(n || 0);
   }
   function trim0(n, d) {
     return String(Number(n.toFixed(d)));
@@ -341,7 +367,7 @@
     );
   }
   function fitMoney(n) {
-    return Math.abs(n) < 1e7 ? money(n) : short(n);
+    return Math.abs(n) < 1e7 ? inr.format(Math.round(n || 0) || 0) : short(n);
   }
   function m2(n) {
     return Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -425,7 +451,7 @@
   }
   function toast(msg, err) {
     var t = $("#toast");
-    t.textContent = msg;
+    t.textContent = SAY ? SAY(msg) : msg;
     t.className = "toast" + (err ? " err" : "");
     t.hidden = false;
     clearTimeout(toast.t);
@@ -442,6 +468,7 @@
       if (ok) toast(ok);
       return true;
     } catch (e) {
+      if (e && e.code === "told") return false; /* the reason has been shown already */
       toast(
         e && e.code === "quota_exceeded"
           ? "This device is out of storage. Free some space, then save again."
@@ -544,7 +571,26 @@
   var PW = 210,
     MX = 15.2,
     CW = 179.6,
-    BOT = 283;
+    BOT = 283,
+    /* the size of the paper that is being made: w and h in real millimetres. The layout is always 210 wide and is made smaller or larger as a whole, so a small page looks like the big one */
+    PG = { w: 210, h: 297 },
+    PH = 297;
+  function setPage(g) {
+    PG = g || { w: 210, h: 297 };
+    PH = Math.max(130, (PG.h * 210) / PG.w);
+    BOT = PH - 14;
+  }
+  /* makes a paper in the size that Settings gives for its kind. Afterwards everything is A4 again */
+  function inSize(kind, make, roll) {
+    var g = K.sizeOf(kind);
+    if (g && g.roll) return roll ? roll(g.w) : make();
+    setPage(g);
+    try {
+      return make();
+    } finally {
+      setPage();
+    }
+  }
   function T(s) {
     return String(s == null ? "" : s)
       .replace(/[\u2018\u2019]/g, "'")
@@ -552,9 +598,13 @@
       .replace(/[\u2013\u2014]/g, "-")
       .replace(/\u2022/g, "-")
       .replace(/\u2026/g, "...")
-      .replace(/\u20B9/g, "Rs.")
+      .replace(/\bRs\.\s*(?=[\d(-])/g, "\u20B9 ")
+      .replace(/\bRs\.(?=\))/g, "\u20B9")
+      .replace(/\u20B9(?=\d)/g, "\u20B9 ")
+      .replace(/\u2212/g, "-")
       .replace(/\u00D7/g, "x")
-      .replace(/[^\x00-\xFF]/g, "?");
+      /* Tamil, Hindi, Telugu and Kannada are drawn in desk-design.js */
+      .replace(/[^\x00-\xFF\u20B9\u0900-\u0D7F\u200C\u200D]/g, "?");
   }
   function lh(size) {
     return size * 0.3528 * 1.28;
@@ -567,6 +617,13 @@
   function txt(d, s, x, y, o) {
     o = o || {};
     fnt(d, o);
+    if (!o.one && K.second(s)) {
+      /* under a line for a signature it goes below, everywhere else beside the word */
+      if (/Signatory$|signature$/.test(s)) {
+        txt(d, K.second(s), x, y + 4.2, Object.assign({}, o, { one: true, size: (o.size || 9) - 1.2 }));
+        fnt(d, o);
+      } else s = K.both(s);
+    }
     var op = {};
     if (o.align) op.align = o.align;
     if (o.cs) op.charSpace = o.cs;
@@ -583,9 +640,10 @@
     return d.splitTextToSize(T(s) || " ", w);
   }
   function frame(d) {
+    if (K.dress().line === false) return;
     d.setDrawColor.apply(d, RED);
     d.setLineWidth(0.6);
-    d.rect(5, 5, 200, 287);
+    d.rect(5, 5, 200, PH - 10);
   }
   function rect(d, x, y, w, hh, fill, line) {
     if (fill) {
@@ -598,7 +656,20 @@
     d.rect(x, y, w, hh, fill && line ? "FD" : fill ? "F" : "S");
   }
   function newPdf() {
-    var d = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true });
+    var k = PG.w / 210,
+      a4 = PG.w === 210 && PG.h === 297,
+      d = new window.jspdf.jsPDF(a4 ? { unit: "mm", format: "a4", compress: true } : { unit: (72 / 25.4) * k, format: [210, PH], orientation: PH < 210 ? "landscape" : "portrait", compress: true });
+    if (!a4) {
+      /* letters get smaller or larger with the page */
+      var size = d.setFontSize,
+        got = d.getFontSize;
+      d.setFontSize = function (n) {
+        return size.call(d, n * k);
+      };
+      d.getFontSize = function () {
+        return got.call(d) / k;
+      };
+    }
     frame(d);
     return { d: d, y: 15 };
   }
@@ -622,7 +693,16 @@
         fnt(d, Object.assign({ size: size }, o));
         return Math.min(size, (size * room) / (d.getTextWidth(T(t)) + (o && o.cs ? o.cs * String(t).length : 0) || 1));
       };
-    d.addImage(LOGO, "JPEG", MX, 14, 52, 27.4, "jflogo", "FAST");
+    var g = K.dress();
+    if (g.head === "center") return headMid(d, b);
+    var used = K.paperLogo(d, g.head === "right" ? MX + CW - 52 : MX, 14, 52, 27.4, g.head);
+    if (g.head === "right") {
+      x = MX;
+      room = CW - used - 4;
+    } else {
+      x = MX + used + 5;
+      room = MX + CW - x;
+    }
     txt(d, b.name, x, 20.6, { size: fit(b.name, 22, { bold: true, cs: 0.5 }), bold: true, color: RED, cs: 0.5 });
     txt(d, b.tagline, x, 25.7, { size: fit(b.tagline, 9.5, { bold: true }), bold: true });
     txt(d, b.address, x, 30, { size: fit(b.address, 9) });
@@ -633,15 +713,35 @@
     txt(d, "GSTIN: " + b.gstin, x + w, 38.4, { size: 9, bold: true });
     rect(d, MX, 43.2, CW, 0.8, RED);
   }
+  /* logo and name in the middle */
+  function headMid(d, b) {
+    var fit = function (t, size, bold) {
+        fnt(d, { size: size, bold: bold });
+        return Math.min(size, (size * CW) / (d.getTextWidth(T(t)) || 1));
+      },
+      m = MX + CW / 2,
+      l2 = "Ph: " + b.phone + "   |   Email: " + b.email,
+      l3 = "Web: " + b.web + "   |   GSTIN: " + b.gstin;
+    K.paperLogo(d, m - 26, 7.5, 52, 12.6, "center");
+    txt(d, b.name, m, 26, { size: fit(b.name, 18, true), bold: true, color: RED, align: "center" });
+    txt(d, b.tagline, m, 30, { size: fit(b.tagline, 8.6, true), bold: true, align: "center" });
+    txt(d, b.address, m, 33.9, { size: fit(b.address, 8.6), align: "center" });
+    txt(d, l2, m, 37.7, { size: fit(l2, 8.6), align: "center" });
+    txt(d, l3, m, 41.5, { size: fit(l3, 8.6), align: "center" });
+    rect(d, MX, 43.2, CW, 0.8, RED);
+  }
   /* the same, with the title of the document in a dark band */
   function letterhead(c, b, title, sub) {
-    var d = c.d;
+    var d = c.d,
+      light = K.dress().band === "light";
     headTop(d, b);
-    rect(d, MX, 45.4, CW, 15.6, DARK);
+    if (!light) rect(d, MX, 45.4, CW, 15.6, DARK);
     rect(d, MX, 45.4, CW, 0.9, RED);
     rect(d, MX, 60.3, CW, 0.9, RED);
-    spaced(d, title, PW / 2, sub ? 54 : 55.7, { size: 18, bold: true, color: [255, 255, 255], cs: 1.5 });
-    if (sub) spaced(d, sub, PW / 2, 58.4, { size: 8, color: PINK, cs: 0.9 });
+    var two = K.second(title);
+    spaced(d, title, PW / 2, two ? (sub ? 52 : 53) : sub ? 54 : 55.7, { size: two ? 15 : 18, bold: true, color: light ? RED : [255, 255, 255], cs: 1.5 });
+    if (two) txt(d, two + (sub ? "   " + sub : ""), PW / 2, 57.9, { size: 9, bold: true, color: light ? INK : [255, 255, 255], align: "center" });
+    else if (sub) spaced(d, sub, PW / 2, 58.4, { size: 8, color: light ? MUT : PINK, cs: 0.9 });
     c.y = 67;
   }
   function secHead(c, s) {
@@ -652,10 +752,12 @@
   }
   function labelCell(d, x, y, w, hh, s, o) {
     rect(d, x, y, w, hh, GREY, LINEC);
-    var ls = wrap(d, s, w - 4, { size: 8.2, bold: true, color: MUT });
-    var ty = y + (hh - ls.length * lh(8.2)) / 2 + lh(8.2) * 0.78;
+    var t2 = K.both(s),
+      z = t2 === s ? 8.2 : 6.7;
+    var ls = wrap(d, t2, w - 4, { size: z, bold: true, color: MUT });
+    var ty = y + (hh - ls.length * lh(z)) / 2 + lh(z) * 0.78;
     ls.forEach(function (l, i) {
-      txt(d, l, x + 2, ty + i * lh(8.2), { size: 8.2, bold: true, color: MUT });
+      txt(d, l, x + 2, ty + i * lh(z), { size: z, bold: true, color: MUT, one: true });
     });
   }
   function valCell(d, x, y, w, hh, s, o) {
@@ -694,6 +796,7 @@
               size: hs,
               bold: true,
               color: white,
+              one: true,
               align: "center"
             });
           });
@@ -703,7 +806,7 @@
         var g = o.group.filter(function (y) {
           return i >= y[0] && i <= y[1];
         })[0];
-        if (!g) cell(head[i], at[i], c.y, col.w, h1 + h2);
+        if (!g) cell(K.both(head[i], "\n"), at[i], c.y, col.w, h1 + h2);
         else {
           if (g[0] === i) cell(g[2], at[i], c.y, at[g[1]] + cols[g[1]].w - at[i], h1);
           cell(head[i], at[i], c.y + h1, col.w, h2);
@@ -717,7 +820,7 @@
         return;
       }
       var ls = head.map(function (t, i) {
-          return wrap(d, t, cols[i].w - 2 * pad, { size: hs, bold: true });
+          return wrap(d, K.both(t, "\n"), cols[i].w - 2 * pad, { size: hs, bold: true });
         }),
         hh =
           Math.max.apply(
@@ -736,13 +839,40 @@
         var ty = c.y + (hh - ls[i].length * lh(hs)) / 2 + lh(hs) * 0.78;
         ls[i].forEach(function (l, k) {
           var tx = x + col.w / 2;
-          txt(d, l, tx, ty + k * lh(hs), { size: hs, bold: true, color: [255, 255, 255], align: "center" });
+          txt(d, l, tx, ty + k * lh(hs), { size: hs, bold: true, color: [255, 255, 255], align: "center", one: true });
         });
         x += col.w;
       });
       c.y += hh;
     }
     drawHead();
+    /* a text that is longer than one page goes on in the next row, so that no line is cut off */
+    var most = Math.floor((BOT - 15 - 22 - 2 * pad) / lh(size));
+    rows = [].concat.apply(
+      [],
+      rows.map(function (r) {
+        if (r.sec) return [r];
+        var cells = r.cells || r,
+          ls = cells.map(function (t, i) {
+            return cols[i].a === "r" ? [t] : wrap(d, t, cols[i].w - 2 * pad, { size: size, bold: r.bold });
+          }),
+          n = Math.max.apply(
+            null,
+            ls.map(function (l) {
+              return l.length;
+            })
+          );
+        if (n <= most) return [r];
+        var out = [];
+        for (var a = 0; a < n; a += most)
+          out.push(
+            ls.map(function (l, i) {
+              return cols[i].a === "r" ? (a ? "" : l[0]) : l.slice(a, a + most).join("\n");
+            })
+          );
+        return out;
+      })
+    );
     rows.forEach(function (r) {
       /* a heading between the lines */
       if (r.sec) {
@@ -807,12 +937,12 @@
     d.saveGraphicsState();
     d.setGState(new d.GState({ opacity: 0.13 }));
     fnt(d, { size: 110, bold: true, color: [90, 90, 90] });
-    d.text("SAMPLE", 48, 232, { angle: 52 });
+    d.text("SAMPLE", 48, Math.min(232, PH - 20), { angle: 52 });
     d.restoreGraphicsState();
   }
   /* the width of a word as it is printed. The library's own measure moves some letters closer together, printing does not */
   function wordW(d, t) {
-    return (d.getStringUnitWidth(t, { doKerning: false }) * d.getFontSize()) / d.internal.scaleFactor;
+    return (d.getStringUnitWidth(t, { doKerning: false }) * d.getFontSize()) / (72 / 25.4);
   }
   /* paragraph with optional bold lead, returns nothing; advances c.y */
   function para(c, s, o) {
@@ -863,15 +993,16 @@
     var d = c.d,
       n = d.getNumberOfPages(),
       guest = window.JF_SYNC.state().guest;
+    if (K.footLine()) note = K.footLine();
     if (guest) note = "Sample for checking. Not a real document.";
     for (var i = 1; i <= n; i++) {
       d.setPage(i);
       if (guest) sampleMark(d);
       d.setDrawColor.apply(d, RED);
       d.setLineWidth(0.3);
-      d.line(MX, 285.2, MX + CW, 285.2);
-      if (note) txt(d, note, PW / 2, 288.6, { size: 8, italic: true, color: MUT, align: "center" });
-      if (n > 1) txt(d, "Page " + i + " of " + n, MX + CW, 288.6, { size: 8, color: MUT, align: "right" });
+      d.line(MX, PH - 11.8, MX + CW, PH - 11.8);
+      if (note) txt(d, note, PW / 2, PH - 8.4, { size: 8, italic: true, color: MUT, align: "center" });
+      if (n > 1) txt(d, "Page " + i + " of " + n, MX + CW, PH - 8.4, { size: 8, color: MUT, align: "right" });
     }
   }
   function safeName(s) {
@@ -964,7 +1095,8 @@
         ["Customer PO No.", inv.po],
         ["PO Date", dmy(inv.poDate)],
         ["Dispatched Through", inv.dispatched],
-        ["Payment Terms", inv.terms]
+        ["Payment Terms", inv.terms],
+        ["Pay By", inv.payBy ? dmy(inv.payBy) : ""]
       ]).filter(function (x, i) {
         return i < 2 || x[1];
       });
@@ -1144,7 +1276,11 @@
     });
     var gy = top + tr.length * 6.2;
     rect(d, MX + 100, gy, CW - 100, 8.5, RED, null);
-    txt(d, isC ? "TOTAL CREDIT (Rs.)" : "GRAND TOTAL (Rs.)", MX + 102, gy + 5.6, {
+    var gt = isC ? "TOTAL CREDIT (Rs.)" : "GRAND TOTAL (Rs.)",
+      gt2 = K.second(gt);
+    if (gt2) txt(d, gt2, MX + 102, gy + 7.3, { size: 7.4, bold: true, color: [255, 255, 255] });
+    txt(d, gt, MX + 102, gy + (gt2 ? 3.9 : 5.6), {
+      one: true,
       size: 9.5,
       bold: true,
       color: [255, 255, 255]
@@ -1188,6 +1324,8 @@
     }
     putTerms(c, inv.tc);
     var own = W && W.noBank /* a paper for a supplier: our bank account and declaration have no place on it */,
+      upi = own || W || isC || isQ ? null : K.upiFor(inv),
+      dw = own ? CW : upi ? 60 : 92 /* how wide the declaration is */,
       dt = wrap(
         d,
         own
@@ -1197,10 +1335,10 @@
           : W
             ? String(b.declaration || "").replace(/\binvoice\b/gi, W.nm.toLowerCase())
             : declare(inv.docType, b),
-        own ? CW - 4 : 88,
+        dw - 4,
         { size: 8.5 }
       ),
-      dh = Math.max(26, dt.length * lh(8.5) + 4);
+      dh = Math.max(upi ? 34 : 26, dt.length * lh(8.5) + 4);
     need(c, dh + 6 + 28);
     var top2 = c.y,
       bl = isC
@@ -1217,9 +1355,18 @@
       dh = dt.length * lh(8.5) + 4;
       bl = [];
     }
-    rect(d, MX, top2, own ? CW : 92, 6, GREY, LINEC);
+    rect(d, MX, top2, dw, 6, GREY, LINEC);
     txt(d, own ? "PLEASE NOTE" : "DECLARATION", MX + 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT });
-    rect(d, MX, top2 + 6, own ? CW : 92, dh, null, LINEC);
+    rect(d, MX, top2 + 6, dw, dh, null, LINEC);
+    if (upi) {
+      /* the code to pay by UPI: payee, the amount that is open, and the number of this paper */
+      rect(d, MX + dw, top2, 92 - dw, 6, GREY, LINEC);
+      txt(d, "SCAN TO PAY", MX + dw + (92 - dw) / 2, top2 + 4.2, { size: 8.2, bold: true, color: MUT, align: "center" });
+      rect(d, MX + dw, top2 + 6, 92 - dw, dh, null, LINEC);
+      K.qrPdf(d, upi.link, MX + dw + (92 - dw - 24.5) / 2, top2 + 6 + (dh - 34) / 2 + 1.6, 24.5);
+      txt(d, "Rs. " + m2(upi.left), MX + dw + (92 - dw) / 2, top2 + 6 + (dh - 34) / 2 + 29.4, { size: 8, bold: true, align: "center" });
+      txt(d, upi.id, MX + dw + (92 - dw) / 2, top2 + 6 + (dh - 34) / 2 + 32.5, { size: upi.id.length > 24 ? 5 : 6.5, align: "center" });
+    }
     var dy = top2 + 7;
     dt.forEach(function (l) {
       txt(d, l, MX + 2, dy + lh(8.5) * 0.78, { size: 8.5 });
@@ -2087,6 +2234,9 @@
     var seen = {},
       list = [],
       strings = function (s) {
+        s = String(s)
+          .replace(/\bRs\.\s*(?=[\d(-])/g, "\u20B9 ")
+          .replace(/\bRs\.(?=\))/g, "\u20B9");
         if (!(s in seen)) {
           seen[s] = list.length;
           list.push(s);
@@ -2247,7 +2397,10 @@
     ]);
     if (logo) {
       var A = "http://schemas.openxmlformats.org/drawingml/2006/",
-        sz = 'cx="1500000" cy="790000"';
+        own = K.hasOwnLogo(),
+        rt = own ? own.ratio || 1 : 52 / 27.4,
+        cx = Math.round(Math.min(1500000, 790000 * rt)),
+        sz = 'cx="' + cx + '" cy="' + Math.round(cx / rt) + '"';
       f.push(
         [
           "xl/drawings/drawing1.xml",
@@ -2258,7 +2411,7 @@
             A +
             'main"><xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>60000</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>70000</xdr:rowOff></xdr:from><xdr:ext ' +
             sz +
-            '/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo" descr="J Fire logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="' +
+            '/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Logo" descr="Logo"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip xmlns:r="' +
             REL +
             '" r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ' +
             sz +
@@ -2275,7 +2428,7 @@
         ],
         [
           "xl/media/image1.jpeg",
-          Uint8Array.from(atob(LOGO.split(",")[1]), function (c) {
+          Uint8Array.from(atob((K.hasOwnLogo() || { logo: LOGO }).logo.split(",")[1]), function (c) {
             return c.charCodeAt(0);
           })
         ]
@@ -2604,6 +2757,12 @@
       g.put(r + 1 + i, 6, isC ? x[1] : x[1] || "", isC ? "nb" : "vb", 7);
       g.high[r + 1 + i] = Math.max(17, xhigh(dec, 70) / 4);
     });
+    var upi = isC || isQ || W ? null : K.upiFor(inv);
+    if (upi) {
+      r++;
+      g.put(r + 4, 4, "UPI ID", "lab", 5);
+      g.put(r + 4, 6, upi.id, "vb", 7);
+    }
     r += 6;
     g.put(r, 5, "For " + b.name, "right", 7);
     g.high[r + 1] = 34;
@@ -2991,7 +3150,9 @@
   }
 
   /* ===== profit, month by month =====
-   Sales minus purchases minus expenses. Sales and purchases are taken without GST. What was bought counts as spent in the month it was bought.
+   Sales, less what came back (credit notes) = net sales.
+   Net sales, less goods bought (goods sent back to a supplier taken off) = gross profit.
+   Gross profit, less expenses = net profit. Sales and purchases are taken without GST. What was bought counts as spent in the month it was bought.
    It starts in the month of the first purchase or expense. Before that nobody knows what was spent, so no profit is shown. */
   function profitData() {
     return once("profit", function () {
@@ -3001,7 +3162,7 @@
         get = function (d) {
           var m = d.slice(0, 7);
           if (!first || m < first) first = m;
-          return by[m] || (by[m] = { m: m, sales: 0, credit: 0, buy: 0, spend: 0, n: 0, cats: {} });
+          return by[m] || (by[m] = { m: m, sales: 0, credit: 0, buy: 0, back: 0, spend: 0, n: 0, cats: {} });
         };
       S.invoices.forEach(function (i) {
         if (!isBill(i) || !i.date) return;
@@ -3019,6 +3180,12 @@
         var x = get(p.date);
         x.buy = r2(x.buy + sums(p).taxable);
         if (!from || x.m < from) from = x.m;
+        /* goods that went back to the supplier, in the month they went back */
+        (p.pays || []).forEach(function (y) {
+          if (y.mode !== "Goods returned" || !(y.date || p.date)) return;
+          var z = get(y.date || p.date);
+          z.back = r2(z.back + (y.taxable == null ? num(y.amount) : num(y.taxable)));
+        });
       });
       S.expenses.forEach(function (e) {
         if (!e.date || !num(e.amount)) return;
@@ -3028,11 +3195,17 @@
         x.cats[c] = r2((x.cats[c] || 0) + num(e.amount));
         if (!from || x.m < from) from = x.m;
       });
-      var none = { sales: 0, credit: 0, buy: 0, spend: 0, n: 0, cats: {} },
+      var none = { sales: 0, credit: 0, buy: 0, back: 0, spend: 0, n: 0, cats: {} },
         month = function (m) {
           var x = Object.assign({}, none, by[m], { m: m });
           x.known = !!from && m >= from;
-          x.profit = x.known ? r2(x.sales - x.credit - x.buy - x.spend) : null;
+          x.net = r2(x.sales - x.credit);
+          /* goods count when they are sold: what the store gained is taken off, what it lost is added */
+          var w = K.costHow() === "sold" ? K.stockWorth().by[m] : null;
+          x.store = w ? r2(w.chg - w.had) : 0;
+          x.cost = r2(x.buy - x.back - x.store);
+          x.gross = x.known ? r2(x.net - x.cost) : null;
+          x.profit = x.known ? r2(x.gross - x.spend) : null;
           return x;
         };
       return {
@@ -3040,12 +3213,12 @@
         first: first,
         month: month,
         span: function (a, b) {
-          var t = Object.assign({}, none, { cats: {}, profit: from ? 0 : null, known: false });
+          var t = Object.assign({}, none, { cats: {}, net: 0, cost: 0, store: 0, gross: from ? 0 : null, profit: from ? 0 : null, known: false });
           monthSpan(a, b).forEach(function (m) {
             var x = month(m);
             if (!x.known) return;
             t.known = true;
-            ["sales", "credit", "buy", "spend", "profit"].forEach(function (k) {
+            ["sales", "credit", "net", "buy", "back", "store", "cost", "gross", "spend", "profit", "n"].forEach(function (k) {
               t[k] = r2(t[k] + x[k]);
             });
             for (var c in x.cats) t.cats[c] = r2((t.cats[c] || 0) + x.cats[c]);
@@ -3515,6 +3688,28 @@
           x.d < 0 ? "bad" : "warn"
         );
     });
+    K.ewayMissing().forEach(function (i) {
+      put("eway", i.id, 0, i.custName || "Customer", "Goods of " + (i.no || "an invoice") + " need an e-way bill", "warn");
+    });
+    K.apMine()
+      .slice(0, 6)
+      .forEach(function (x) {
+        put(
+          x.kind === "invoices" ? "apinv" : "apbuy",
+          x.r.id,
+          0,
+          x.r.custName || x.r.supplier || "Paper",
+          { made: "To check: ", checked: "To approve: ", back: "Sent back: " }[x.s] +
+            (x.kind === "invoices" ? DOCNAME[x.r.docType || "TAX INVOICE"] : "Bill") +
+            " " +
+            (x.r.no || ""),
+          "warn"
+        );
+      });
+    if (K.mayItems())
+      K.itemAsks().forEach(function (r) {
+        put("itemask", r.id, 0, r.name, (r.change ? "Change of an item, asked by " : "New item, asked by ") + K.nameOf(r.by), "warn");
+      });
     return out.sort(function (a, b) {
       return a.d - b.d;
     });
@@ -3755,6 +3950,34 @@
       function (r) {
         visitSheet(r);
       }
+    ],
+    eway: [
+      "scroll-text",
+      "invoices",
+      function (r) {
+        ewaySheet(null, r);
+      }
+    ],
+    apinv: [
+      "clipboard-check",
+      "invoices",
+      function (r) {
+        K.apSheet("invoices", r);
+      }
+    ],
+    apbuy: [
+      "clipboard-check",
+      "purchases",
+      function (r) {
+        K.apSheet("purchases", r);
+      }
+    ],
+    itemask: [
+      "package-plus",
+      "work",
+      function (r) {
+        K.askOpen(r);
+      }
     ]
   };
   function followUps() {
@@ -3776,6 +3999,52 @@
    ========================================================== */
   /* ===== UI helpers ===== */
   var ICON = {
+    "cloud-check":
+      "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/><path d='m8.7 14 2.1 2.1 3.9-3.9'/>",
+    "cloud-alert":
+      "<path d='M12 12v4'/><path d='M12 20h.01'/><path d='M8.128 16.949A7 7 0 1 1 15.71 8h1.79a1 1 0 0 1 0 9h-1.642'/>",
+    "grid-3x3":
+      "<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M3 9h18'/><path d='M3 15h18'/><path d='M9 3v18'/><path d='M15 3v18'/>",
+    "a-large-small":
+      "<path d='m15 16 2.536-7.328a1.02 1.02 1 0 1 1.928 0L22 16'/><path d='M15.697 14h5.606'/><path d='m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16'/><path d='M3.304 13h6.392'/>",
+    "rocket":
+      "<path d='M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5'/><path d='M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09'/><path d='M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z'/><path d='M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05'/>",
+    "trophy":
+      "<path d='M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2'/><path d='M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2'/><path d='M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3'/><path d='M4 22h16'/><path d='M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z'/><path d='M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3'/>",
+    "store":
+      "<path d='M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5'/><path d='M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244'/><path d='M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'/>",
+    "shirt":
+      "<path d='M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23'/>",
+    "ship":
+      "<path d='M12 2v2'/><path d='M12 9.189V13'/><path d='M19 12V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6'/><path d='M19.38 19A11.6 11.6 0 0 0 21 13l-8.188-3.639a2 2 0 0 0-1.624 0L3 13.001a11.6 11.6 0 0 0 2.81 7.76'/><path d='M2 20c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1s1.2 1 2.5 1c2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1'/>",
+    "armchair":
+      "<path d='M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3'/><path d='M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z'/><path d='M5 18v2'/><path d='M19 18v2'/>",
+    "snowflake":
+      "<path d='m10 20-1.25-2.5L6 18'/><path d='M10 4 8.75 6.5 6 6'/><path d='m14 20 1.25-2.5L18 18'/><path d='m14 4 1.25 2.5L18 6'/><path d='m17 21-3-6h-4'/><path d='m17 3-3 6 1.5 3'/><path d='M2 12h6.5L10 9'/><path d='m20 10-1.5 2 1.5 2'/><path d='M22 12h-6.5L14 15'/><path d='m4 10 1.5 2L4 14'/><path d='m7 21 3-6-1.5-3'/><path d='m7 3 3 6h4'/>",
+    "utensils":
+      "<path d='M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2'/><path d='M7 2v20'/><path d='M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7'/>",
+    "briefcase":
+      "<path d='M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16'/><rect width='20' height='14' x='2' y='6' rx='2'/>",
+    "flame":
+      "<path d='M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'/>",
+    "languages":
+      "<path d='m5 8 6 6'/><path d='m4 14 6-6 2-3'/><path d='M2 5h12'/><path d='M7 2h1'/><path d='m22 22-5-10-5 10'/><path d='M14 18h6'/>",
+    "file-code":
+      "<path d='M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z'/><path d='M14 2v5a1 1 0 0 0 1 1h5'/><path d='M10 12.5 8 15l2 2.5'/><path d='m14 12.5 2 2.5-2 2.5'/>",
+    "newspaper":
+      "<path d='M15 18h-5'/><path d='M18 14h-8'/><path d='M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2'/><rect width='8' height='4' x='10' y='6' rx='1'/>",
+    "folder-archive":
+      "<circle cx='15' cy='19' r='2'/><path d='M20.9 19.8A2 2 0 0 0 22 18V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h5.1'/><path d='M15 11v-1'/><path d='M15 17v-2'/>",
+    "qr-code":
+      "<rect width='5' height='5' x='3' y='3' rx='1'/><rect width='5' height='5' x='16' y='3' rx='1'/><rect width='5' height='5' x='3' y='16' rx='1'/><path d='M21 16h-3a2 2 0 0 0-2 2v3'/><path d='M21 21v.01'/><path d='M12 7v3a2 2 0 0 1-2 2H7'/><path d='M3 12h.01'/><path d='M12 3h.01'/><path d='M12 16v.01'/><path d='M16 12h1'/><path d='M21 12v.01'/><path d='M12 21v-1'/>",
+    "scan-barcode":
+      "<path d='M3 7V5a2 2 0 0 1 2-2h2'/><path d='M17 3h2a2 2 0 0 1 2 2v2'/><path d='M21 17v2a2 2 0 0 1-2 2h-2'/><path d='M7 21H5a2 2 0 0 1-2-2v-2'/><path d='M8 7v10'/><path d='M12 7v10'/><path d='M17 7v10'/>",
+    "signature":
+      "<path d='m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284'/><path d='M3 21h18'/>",
+    "zap":
+      "<path d='M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z'/>",
+    "copy-plus":
+      "<line x1='15' x2='15' y1='12' y2='18'/><line x1='12' x2='18' y1='15' y2='15'/><rect width='14' height='14' x='8' y='8' rx='2' ry='2'/><path d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/>",
     "file-pen-line":
       "<path d='M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z'/><path d='M14.487 7.858A1 1 0 0 1 14 7V2'/><path d='M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516'/><path d='M8 18h1'/>",
     "file-clock":
@@ -3925,6 +4194,7 @@
     "minus": "<path d='M5 12h14'/>",
     "camera": "<path d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z'/><circle cx='12' cy='13' r='3'/>",
     "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "arrow-up-down": '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
     "arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
     house:
       '<path d="M3 10.500 12 3l9 7.500V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
@@ -4307,6 +4577,10 @@
   /* cuts a long list into pages. key: where the open page is kept, what: a text that changes when the search or filter changes (then it starts at page 1 again) */
   function paged(rows, key, per, what, redraw, top) {
     var small = K.small9();
+    if (small && K.scrolls(current)) {
+      VS.lastPaged = null;
+      return K.longList(rows, key, what, redraw);
+    }
     per = Math.min(small ? 8 : per, (VS.per && VS.per[key]) || per);
     VS.lastPaged = { name: current, key: key, redraw: redraw };
     var P = VS.pages || (VS.pages = {}),
@@ -4393,7 +4667,7 @@
       m = null,
       ul;
     /* on a phone the tiles stand beside each other, whatever the month is. The date stands on each */
-    if (K.small9()) return rows.length ? [h("ul", { class: "flist" }, rows.map(line))] : [];
+    if (K.small9() || !K.byDay("spend")) return rows.length ? [h("ul", { class: "flist" + (K.small9() ? "" : " box") }, rows.map(line))] : [];
     rows.forEach(function (r) {
       var k = (r.date || "").slice(0, 7);
       if (k !== m) {
@@ -5424,6 +5698,10 @@
       },
       files: function () {
         nav("files");
+      },
+      /* a file came in from another app, such as WhatsApp on an Android phone */
+      received: function () {
+        K.takeShared();
       }
     },
     todo = new URLSearchParams(location.search).get("do");
@@ -5451,7 +5729,7 @@
   /* ---- a new version was uploaded while the app is open ---- */
   var ubar = h("div", { class: "note-bar", hidden: true, role: "status" }),
     lastLook = 0,
-    MYV = +(/\d+/.exec(window.JF_VERSION || "") || [0])[0];
+    MYV = window.JF_BUILD || 0; /* the same number stands in the first lines of index.html */
   async function lookVersion() {
     if (document.hidden || navigator.onLine === false || Date.now() - lastLook < 6e5) return;
     lastLook = Date.now();
@@ -6096,8 +6374,8 @@
                 "ul",
                 { class: "kv" },
                 [
-                  ["Sales", pm.sales - pm.credit],
-                  ["Purchases", pm.buy],
+                  ["Sales", pm.net],
+                  ["Purchases", pm.cost],
                   ["Expenses", pm.spend]
                 ].map(function (x) {
                   return h("li", null, h("span", null, x[0]), h("b", { class: "num" }, money(x[1])));
@@ -6564,7 +6842,7 @@
   function receiptSub(r) {
     return r.kind === "month"
       ? "Added for the whole month"
-      : [fmtDate(r.date), r.mode, r.invoiceNo ? "for " + r.invoiceNo : "", r.note, K.byWho("receipts/" + r.id)].filter(Boolean).join(" · ");
+      : [fmtDate(r.date), r.mode, K.refText(r), r.invoiceNo ? "for " + r.invoiceNo : "", r.note, K.byWho("receipts/" + r.id)].filter(Boolean).join(" · ");
   }
   function openReceipt(r) {
     if (r.kind === "month") olderSheet(fyOf(r.date.slice(0, 7)));
@@ -6626,11 +6904,12 @@
       var s = VS.cashQ.trim().toLowerCase(),
         rows = S.receipts
           .filter(function (r) {
-            return (
-              !s || [receiptName(r), r.invoiceNo, r.note, r.mode, r.amount].join(" ").toLowerCase().indexOf(s) >= 0
-            );
+            return K.hits(r, s, receiptName(r));
           })
           .sort(byDate);
+      rows = K.order("cash", rows, function (r) {
+        return { d: r.date, n: r.invoiceNo, w: r.from, a: r.amount };
+      }, "dnwa", pays, q);
       if (!rows.length) {
         list.replaceChildren(
           emptyMsg(
@@ -6649,7 +6928,7 @@
         p = paged(rows, "cash", 40, s, pays, list);
       p.rows.forEach(function (r) {
         var k = (r.date || "").slice(0, 7);
-        if (K.small9()) {
+        if (K.small9() || !K.byDay("cash")) {
           if (!ul) out.push((ul = h("ul", { class: "flist" })));
         } else if (k !== m) {
           m = k;
@@ -6873,6 +7152,7 @@
 
   /* one payment. rec: edit this one, inv: money for this invoice */
   function paySheet(rec, inv, month) {
+    if (!rec) return K.payNew(inv, month); /* a new payment can have several parts: desk-ten.js */
     var isNew = !rec,
       d = rec || {},
       now = iso(today()),
@@ -6895,10 +7175,12 @@
       date: inp("p-date", "date", dt, { max: now }),
       mode: sel(MODES, d.mode || "UPI", "p-mode"),
       from: inp("p-from", "text", d.from || (cur ? cur.custName : ""), { list: "p-cust", autocomplete: "off" }),
-      note: inp("p-note", "text", d.note, { placeholder: "Optional, for example cheque number" }),
+      note: inp("p-note", "text", d.note, { placeholder: "Optional" }),
       /* what the customer kept back and paid to the tax office for J Fire. It is no money in the bank, but it closes the bill */
       tds: inp("p-tds", "number", num(d.tds) || "", { inputmode: "decimal", min: "0", step: "any", placeholder: "0" })
     };
+    f.ref = K.refBox("p", f.mode, d);
+    var parts = K.partsOf(rec);
     var choices = pendingBills()
       .map(function (x) {
         return x.i;
@@ -6973,6 +7255,8 @@
         },
         id = isNew ? newId("receipts") : rec.id,
         done = !fullRow.hidden && full.checked;
+      Object.assign(o, f.ref.get());
+      if (d.group) o.group = d.group;
       if (num(f.tds.value) > 0) o.tds = r2(num(f.tds.value));
       if (d.from9) o.from9 = d.from9;
       var ops = [{ path: "receipts/" + id, d: o }];
@@ -6993,7 +7277,30 @@
         { class: "stack" },
         custList("p-cust"),
         fld("Amount received (₹)", f.amt),
+        parts.length > 1
+          ? h(
+              "p",
+              { class: "note" },
+              "This is one part of a payment of " +
+                money(
+                  parts.reduce(function (s, x) {
+                    return r2(s + num(x.amount));
+                  }, 0)
+                ) +
+                ". The other parts: " +
+                parts
+                  .filter(function (x) {
+                    return x.id !== rec.id;
+                  })
+                  .map(function (x) {
+                    return money(x.amount) + " by " + x.mode + (x.invoiceNo ? " for " + x.invoiceNo : "");
+                  })
+                  .join(", ") +
+                "."
+            )
+          : null,
         h("div", { class: "grid2" }, fld("Date received", f.date), fld("How it was paid", f.mode)),
+        f.ref.el,
         fld("For invoice", f.inv),
         fld("Tax cut by the customer, TDS (₹)", f.tds),
         fullRow,
@@ -7004,6 +7311,13 @@
       {
         rec: rec && rec.id && !isNew ? "receipts/" + rec.id : null, foot: [
           btn("Save payment", null, save, "primary grow"),
+          btn("Receipt", "share", function () {
+            if (top1().dirty) {
+              toast("Save your changes first", true);
+              return;
+            }
+            K.receiptShare(byId(S.receipts, rec.id) || rec);
+          }),
           !isNew
             ? delBtn(async function () {
                 var ok = await write(function () {
@@ -7512,11 +7826,15 @@
           .filter(function (p) {
             return (
               (f === "All" || purInfo(p).left > 0) &&
-              (!s || [p.supplier, p.no, p.gstin, whatItems(p.items)].join(" ").toLowerCase().indexOf(s) >= 0)
+              K.hits(p, s)
             );
           })
           .sort(byDate),
-        P = paged(r, "buys", 24, f + "|" + s, buys, list);
+        P;
+      r = K.order("buys", r, function (p) {
+        return { d: p.date, n: p.no, w: p.supplier, a: grandOf(p) };
+      }, "dnwa", buys, q);
+      P = paged(r, "buys", 24, f + "|" + s, buys, list);
       fill(
         list,
         r.length
@@ -7592,10 +7910,14 @@
           .toLowerCase(),
         r = S.expenses
           .filter(function (e) {
-            return !s || [e.cat, e.to, e.note, e.mode, e.amount].join(" ").toLowerCase().indexOf(s) >= 0;
+            return K.hits(e, s);
           })
           .sort(byDate),
-        P = paged(r, "spend", 40, s, costs, elist);
+        P;
+      r = K.order("spend", r, function (e) {
+        return { d: e.date, w: e.to || e.cat, a: e.amount };
+      }, "dwa", costs, eq);
+      P = paged(r, "spend", 40, s, costs, elist);
       if (!r.length) {
         elist.replaceChildren(
           emptyMsg(
@@ -7676,6 +7998,7 @@
             },
             buy ? "primary" : ""
           ),
+          buy ? btn("Add received bill", "file-text", K.addReceived) : null,
           btn(
             "Add expense",
             "plus",
@@ -7767,6 +8090,7 @@
       gotDate: inp("b-gotd", "date", iso(today()), { max: iso(today()) }),
       gotMode: sel(MODES, "Bank transfer", "b-gotm")
     };
+    f.gotRef = K.refBox("b-got", f.gotMode, null, true);
     /* suppliers from earlier bills: choosing one fills in the GSTIN and phone */
     var known = {};
     S.purchases
@@ -7877,6 +8201,7 @@
             fld("Date paid", f.gotDate),
             fld("How it was paid", f.gotMode)
           ),
+          f.gotRef.el,
           h("p", { class: "note" }, "Leave it at 0 if the bill is not paid yet. You can add payments later.")
         );
         return;
@@ -7893,7 +8218,7 @@
                 return lineBtn(
                   "indian-rupee",
                   money(x.amount),
-                  [fmtDate(x.date), x.mode, x.note].filter(Boolean).join(" · "),
+                  [fmtDate(x.date), x.mode, K.refText(x), x.note].filter(Boolean).join(" · "),
                   null,
                   function () {
                     over(supplierPay(now, n), drawPay);
@@ -7994,7 +8319,7 @@
           files: f.kept.list()
         });
       if (got > 0)
-        rec.pays = [{ date: f.gotDate.value, amount: got, mode: f.gotMode.value, note: "", by: who(), at: stamp() }];
+        rec.pays = [Object.assign({ date: f.gotDate.value, amount: got, mode: f.gotMode.value, note: "", by: who(), at: stamp() }, f.gotRef.get())];
       var pid = isNew ? newId("purchases") : p0.id;
       ops.push({ path: "purchases/" + pid, d: rec });
       var ok = await write(
@@ -8023,6 +8348,7 @@
             return h("option", { value: known[k].supplier });
           })
         ),
+        isNew ? null : K.apBar("purchases", byId(S.purchases, p0.id) || p0),
         h(
           "div",
           { class: "grid2 one" },
@@ -8060,6 +8386,26 @@
             },
             "dark"
           ),
+        K.scanBtn({
+          mode: "buy",
+          items: function () {
+            return items;
+          },
+          add: function (l) {
+            items = items
+              .filter(function (i) {
+                return (i.desc || "").trim() || num(i.rate);
+              })
+              .concat(l);
+            markDirty();
+            ed.draw();
+            sum();
+          },
+          draw: function () {
+            ed.draw();
+            sum();
+          }
+        }),
           btn("Blank line", "plus", function () {
             items.push(blankItem(18));
             markDirty();
@@ -8099,27 +8445,38 @@
   }
 
   /* one payment to a supplier. n: change this one */
-  function supplierPay(p0, n) {
+  function supplierPay(p0, n, start) {
+    if (
+      n == null &&
+      K.apStop("purchases", p0, function () {
+        supplierPay(p0, n, start);
+      })
+    )
+      return;
     var p = byId(S.purchases, p0.id) || p0,
       x = n == null ? null : p.pays[n],
       i = purInfo(p),
       left = r2(i.left + (x ? num(x.amount) : 0)),
       f = {
-        amt: inp("sp-amt", "number", x ? x.amount : left || "", {
+        amt: inp("sp-amt", "number", x ? x.amount : start ? start.amt : left || "", {
           inputmode: "decimal",
           min: "0",
           step: "any",
           class: "huge",
           placeholder: "0"
         }),
-        date: inp("sp-date", "date", x ? x.date : iso(today()), { max: iso(today()) }),
+        date: inp("sp-date", "date", x ? x.date : start ? start.date : iso(today()), { max: iso(today()) }),
         mode: sel(
           MODES.concat("TDS cut", x && MODES.concat("TDS cut").indexOf(x.mode) < 0 ? [x.mode] : []),
-          x ? x.mode : "Bank transfer",
+          x ? x.mode : start ? start.mode : "Bank transfer",
           "sp-mode"
         ),
-        note: inp("sp-note", "text", x ? x.note : "", { placeholder: "Optional, for example cheque number" })
-      };
+        note: inp("sp-note", "text", x ? x.note : "", { placeholder: "Optional" })
+      },
+      back = x && x.ret && K.T9.get("returns", x.ret);
+    /* goods that went back: they are changed in the return itself, so that bill, stock and return stay the same */
+    if (back) return K.T9.open(back);
+    f.ref = K.refBox("sp", f.mode, x || (start && start.ref), true);
     var full = h("input", { type: "checkbox", id: "sp-full" }),
       fullRow = h(
         "label",
@@ -8152,14 +8509,18 @@
         toast("Pick today or an earlier date", true);
         return;
       }
-      var y = {
+      var was = Object.assign({}, x);
+      K.REFS.forEach(function (k) {
+        delete was[k];
+      });
+      var y = Object.assign(was, {
           date: f.date.value,
           amount: a,
           mode: f.mode.value,
           note: f.note.value.trim(),
           by: (x && x.by) || who(),
           at: (x && x.at) || stamp()
-        },
+        }, f.ref.get()),
         l = (p.pays || []).slice();
       if (x) l[n] = y;
       else l.push(y);
@@ -8178,6 +8539,7 @@
         ),
         fld("Amount paid (₹)", f.amt),
         h("div", { class: "grid2" }, fld("Date paid", f.date), fld("How it was paid", f.mode)),
+        f.ref.el,
         fullRow,
         fld("Note", f.note)
       ),
@@ -8220,13 +8582,14 @@
         class: "huge",
         placeholder: "0"
       }),
-      date: inp("e-date", "date", isNew ? iso(today()) : d.date, { max: iso(today()) }),
+      date: inp("e-date", "date", isNew ? d.day10 || iso(today()) : d.date, { max: iso(today()) }),
       cat: sel(CATS.concat(own), d.cat, "e-cat"),
       mode: sel(MODES, d.mode || "UPI", "e-mode"),
       to: inp("e-to", "text", d.to, { list: "e-names", autocomplete: "off", placeholder: "Person or shop" }),
       note: inp("e-note", "text", d.note, { placeholder: "Optional" }),
       kept: K.keepBox(copy ? [] : d.files, markDirty)
     };
+    f.ref = K.refBox("e", f.mode, copy && !d.day10 ? null : d, true);
     async function save() {
       var a = r2(num(f.amt.value));
       if (a <= 0) {
@@ -8242,7 +8605,7 @@
         return db
           .collection("expenses")
           .doc(isNew ? newId("expenses") : e0.id)
-          .set({
+          .set(Object.assign(!isNew && d.from9 ? { from9: d.from9 } : {}, f.ref.get(), {
             date: f.date.value,
             amount: a,
             cat: f.cat.value,
@@ -8252,7 +8615,7 @@
             files: f.kept.list(),
             by: (!isNew && d.by) || who(),
             created: (!isNew && d.created) || stamp()
-          });
+          }));
       }, "Expense saved");
       if (ok) {
         VS.lastCat = f.cat.value;
@@ -8275,6 +8638,7 @@
         fld("Amount paid (₹)", f.amt),
         fld("What for", f.cat),
         h("div", { class: "grid2" }, fld("Date", f.date), fld("How it was paid", f.mode)),
+        f.ref.el,
         fld("Paid to", f.to),
         fld("Note", f.note),
         f.kept.el,
@@ -8316,7 +8680,55 @@
     return n == null ? "\u2013" : n < 0 ? "\u2212" + fitMoney(-n) : fitMoney(n);
   }
   function profitHow() {
-    return "Profit is sales minus purchases minus expenses. Sales and purchases are counted without GST, and credit notes are taken off the sales. Goods count as spent in the month you buy them, also when they are still in your store.";
+    return "Net sales are your sales less what customers sent back (credit notes). Gross profit is net sales less the goods you bought, and goods you sent back to a supplier are taken off. Net profit is gross profit less your expenses. Everything is without GST. " + (K.costHow() === "sold" ? "Goods count as a cost when they leave the store. What is still in the store is taken at the average price you paid. Settings, Money changes this." : "Goods count as spent in the month you buy them, also when they are still in your store, so a month with a big purchase looks low. Settings, Money changes this to the time they are sold.");
+  }
+  /* what the profit page and its lists show: gross, net or both. Chosen in Settings, Money */
+  function profitShow() {
+    var x = (S.desk9.money || {}).profit;
+    return x === "net" || x === "gross" ? x : "both";
+  }
+  /* the sum, line by line, from sales to profit */
+  function profitLines(x, bills) {
+    var show = profitShow(),
+      line = function (t, v, cls) {
+        return h("div", cls ? { class: cls } : null, h("span", null, t), h("span", { class: "num" }, v));
+      };
+    return h(
+      "div",
+      { class: "totals pf10" },
+      line("Sales" + (bills ? ", " + bills + (bills === 1 ? " invoice" : " invoices") : ""), money(x.sales)),
+      line("Less returns (credit notes)", x.credit ? "\u2212" + money(x.credit) : money(0)),
+      line("Net sales", signed(x.net), "mid10"),
+      line("Less goods bought", "\u2212" + money(x.buy)),
+      x.back ? line("Goods sent back to suppliers", "+" + money(x.back)) : null,
+      x.store ? line(x.store > 0 ? "Of this still in the store" : "Used from the store", (x.store > 0 ? "+" : "\u2212") + money(Math.abs(x.store))) : null,
+      show === "net" ? null : line("Gross profit", signed(x.gross), show === "gross" ? "big" : "mid10"),
+      show === "gross" ? null : line("Less expenses", "\u2212" + money(x.spend)),
+      show === "gross" ? null : line("Net profit", signed(x.profit), "big")
+    );
+  }
+  function profitTop(m, y, all, now, fy, P) {
+    var g = profitShow() === "gross",
+      big = function (x) {
+        return g ? x.gross : x.profit;
+      },
+      box = function (t, s, x) {
+        return h(
+          "section",
+          { class: "box" },
+          h("div", { class: "boxhd" }, h("h2", null, t), h("small", { class: "sub" }, s)),
+          h("b", { class: "big" + (big(x) < 0 ? " minus" : "") }, fitSigned(big(x))),
+          h("p", { class: "sub" }, g ? "Gross profit" : "Net profit"),
+          profitLines(x, x.n)
+        );
+      };
+    return h(
+      "div",
+      { class: "cols9 pfs10" },
+      box("This month", monL(now), m),
+      box("This financial year", fyName(fy) + (P.from > fy + "-04" ? ", since " + monL(P.from) : ""), y),
+      box("Overall", "since " + monL(P.from), all)
+    );
   }
   function profitView() {
     var root = h("div", { class: "stack" });
@@ -8326,6 +8738,7 @@
         fy = fyOf(now),
         m = P.month(now),
         y = P.span(fy + "-04", now),
+        show = profitShow(),
         D = stockData();
       if (!P.from) {
         root.replaceChildren(
@@ -8369,15 +8782,7 @@
       root.replaceChildren.apply(
         root,
         [
-          strip([
-            ["This month", fitSigned(m.profit), monL(now)],
-            [
-              "This financial year",
-              fitSigned(y.profit),
-              fyName(fy) + (P.from > fy + "-04" ? ", since " + monL(P.from) : "")
-            ],
-            ["Overall", fitSigned(all.profit), "since " + monL(P.from)]
-          ]),
+          profitTop(m, y, all, now, fy, P),
           bar(
             btn(
               "Add purchase",
@@ -8407,7 +8812,7 @@
                   "div",
                   { class: "boxhd" },
                   h("h2", null, "April " + a + " to March " + (a + 1)),
-                  h("b", { class: "num" }, signed(t.profit))
+                  h("b", { class: "num" }, signed(show === "gross" ? t.gross : t.profit))
                 ),
                 h(
                   "div",
@@ -8422,11 +8827,11 @@
                         "tr",
                         null,
                         h("th", null, "Month"),
-                        h("th", { class: "r" }, "Sales"),
-                        h("th", { class: "r lg" }, "Purchases"),
-                        h("th", { class: "r lg" }, "Expenses"),
-                        h("th", { class: "r sm" }, "Spent"),
-                        h("th", { class: "r" }, "Profit")
+                        h("th", { class: "r" }, "Net sales"),
+                        h("th", { class: "r lg" }, "Goods bought"),
+                        show !== "net" ? h("th", { class: "r" + (show === "both" ? " lg" : "") }, "Gross profit") : null,
+                        show !== "gross" ? h("th", { class: "r lg" }, "Expenses") : null,
+                        show !== "gross" ? h("th", { class: "r" }, "Net profit") : null
                       )
                     ),
                     h(
@@ -8446,11 +8851,11 @@
                             null,
                             h("button", { class: "link", type: "button", "aria-label": "Open " + monL(k) }, monS(k))
                           ),
-                          h("td", { class: "r num" }, money(x.sales - x.credit)),
-                          h("td", { class: "r num lg" }, money(x.buy)),
-                          h("td", { class: "r num lg" }, money(x.spend)),
-                          h("td", { class: "r num sm" }, money(x.buy + x.spend)),
-                          h("td", { class: "r num" }, h("b", { class: x.profit < 0 ? "minus" : "" }, signed(x.profit)))
+                          h("td", { class: "r num" }, signed(x.net)),
+                          h("td", { class: "r num lg" }, signed(x.cost)),
+                          show !== "net" ? h("td", { class: "r num" + (show === "both" ? " lg" : "") }, h("b", { class: x.gross < 0 ? "minus" : "" }, signed(x.gross))) : null,
+                          show !== "gross" ? h("td", { class: "r num lg" }, money(x.spend)) : null,
+                          show !== "gross" ? h("td", { class: "r num" }, h("b", { class: x.profit < 0 ? "minus" : "" }, signed(x.profit))) : null
                         );
                       })
                     )
@@ -8505,7 +8910,7 @@
         return "Profit";
       },
       sub: function () {
-        return "Sales minus purchases and expenses";
+        return "Sales, less returns, goods and expenses";
       },
       el: root,
       refresh: draw
@@ -8513,9 +8918,6 @@
   }
   function profitMonth(k) {
     var x = profitData().month(k),
-      line = function (t, v, big) {
-        return h("div", big ? { class: "big" } : null, h("span", null, t), h("span", { class: "num" }, v));
-      },
       cats = Object.keys(x.cats).sort(function (a, b) {
         return x.cats[b] - x.cats[a];
       });
@@ -8524,15 +8926,7 @@
       h(
         "div",
         { class: "stack" },
-        h(
-          "div",
-          { class: "totals" },
-          line("Sales, " + x.n + (x.n === 1 ? " invoice" : " invoices"), money(x.sales)),
-          x.credit ? line("Credit notes", "\u2212" + money(x.credit)) : null,
-          line("Purchases", "\u2212" + money(x.buy)),
-          line("Expenses", "\u2212" + money(x.spend)),
-          line("Profit", signed(x.profit), true)
-        ),
+        profitLines(x, x.n),
         cats.length
           ? [
               h("h4", null, "Expenses"),
@@ -8641,7 +9035,7 @@
       .filter(function (i) {
         return (
           (kind === "All" || (i.kind || "Equipment") === kind) &&
-          (!q || [i.name, i.spec, i.hsn].join(" ").toLowerCase().indexOf(q) >= 0)
+          K.hits(i, q, i.spec)
         );
       })
       .sort(byName);
@@ -8711,8 +9105,12 @@
       );
     }
     function draw() {
+      if (!K.mayItems()) VS.priceEdit = false;
       top.replaceChildren(
-        bar(
+        !K.mayItems() ? bar(btn("Ask for an item", "plus", function () {
+              K.askItem();
+            }, "primary"),
+            takeBtn("items")) : bar(
           btn(
             "Add item",
             "plus",
@@ -8732,20 +9130,30 @@
             K.uploadItems();
           }),
           btn("Paste a list", "clipboard-check", importItems),
+          btn("Scan", "scan-barcode", function () {
+            K.scanAny();
+          }),
+          btn("Print labels", "barcode", function () {
+            K.labelSheet("items");
+          }),
           VS.priceEdit ? null : takeBtn("items")
         )
       );
       chips.replaceChildren(
-        chipRow(["All"].concat(KINDS), VS.itemKind, function (v) {
+        K.small9() ? "" : chipRow(["All"].concat(KINDS), VS.itemKind, function (v) {
           VS.itemKind = v;
           draw();
         })
       );
-      var rows = filterItems(VS.itemQ, VS.itemKind),
+      var rows = K.small9() ? K.stockWay("items", filterItems(VS.itemQ, "All"), function (i) {
+          return i;
+        }, draw, q) : K.order("items", filterItems(VS.itemQ, VS.itemKind), function (i) {
+          return { w: i.name, a: i.rate, n: i.hsn, d: i.created };
+        }, "wa", draw, q, "Name, A to Z"),
         no = S.items.filter(function (i) {
           return !hasPrice(i);
         }).length,
-        p = K.small9() ? paged(rows, "items" + (VS.priceEdit ? "e" : ""), 8, VS.itemKind + "|" + VS.itemQ, draw, list) : null;
+        p = K.small9() ? paged(rows, "items" + (VS.priceEdit ? "e" : ""), 8, K.stockKey("items") + "|" + VS.itemQ, draw, list) : null;
       if (p) rows = p.rows;
       list.replaceChildren.apply(
         list,
@@ -8805,7 +9213,7 @@
                   }
                   return h(
                     "li",
-                    null,
+                    { "data-item": i.id },
                     h(
                       "button",
                       {
@@ -8818,7 +9226,7 @@
                       h("span", { class: "grow" }, h("b", null, i.name), h("small", null, [itemSub(i), K.byWho("items/" + i.id)].filter(Boolean).join(" · "))),
                       hasPrice(i)
                         ? h("b", { class: "num" }, "₹" + m2(i.rate).replace(/\.00$/, ""))
-                        : h("span", { class: "sub" }, "No price")
+                        : h(K.small9() ? "b" : "span", { class: K.small9() ? "num none10" : "sub" }, "No price")
                     )
                   );
                 })
@@ -8846,16 +9254,25 @@
       gst: num(o.gst),
       updated: iso(today())
     };
+    /* what other pages keep with an item stays: its barcode, how long it lasts */
+    var was = byId(S.items, id) || {};
+    ["code", "life", "x"].forEach(function (k) {
+      var v = o[k] === undefined ? was[k] : o[k];
+      if (v !== undefined && v !== null && v !== "") r[k] = v;
+    });
     if (String(o.spec || "").trim()) r.spec = String(o.spec).trim();
     if (num(o.erate)) r.erate = num(o.erate);
     return { path: "items/" + id, d: r };
   }
-  function saveItem(id, o) {
-    return db.batch([itemOp(id, o)]);
+  function saveItem(id, o, more) {
+    return db.batch([itemOp(id, o)].concat(more || []));
   }
-  function itemSheet(i) {
+  /* o: from (values for a new item), id (the number it gets), saved (what goes on afterwards) */
+  function itemSheet(i, o) {
+    o = o || {};
+    if (!K.mayItems()) return i ? K.itemLook(i) : K.askItem(o.from);
     var isNew = !i,
-      d = i || { kind: "Equipment", unit: "Nos", gst: 18 };
+      d = i || Object.assign({ kind: "Equipment", unit: "Nos", gst: 18 }, o.from);
     var f = {
       name: inp("it-name", "text", d.name),
       kind: sel(KINDS, d.kind || "Equipment", "it-kind"),
@@ -8867,12 +9284,27 @@
       }),
       spec: area("it-spec", d.spec, 3),
       erate: inp("it-erate", "number", d.erate, { inputmode: "decimal", min: "0", step: "any", placeholder: "None" }),
-      unit: inp("it-unit", "text", d.unit, { list: "it-units" }),
+      life: inp("it-life", "number", d.life, { inputmode: "numeric", min: "0", max: "240", step: "1", placeholder: "None" }),
+      unit: K.unitIn("it-unit", d.unit),
       hsn: inp("it-hsn", "text", d.hsn, { inputmode: "numeric" }),
-      gst: sel(gstOpts(d.gst), String(num(d.gst)), "it-gst")
+      gst: sel(gstOpts(d.gst), String(num(d.gst)), "it-gst"),
+      code: K.codeField("it-code", d.code)
     };
+    var more = K.itemMore(d);
+    var shots = K.photos(isNew ? "" : "items/" + i.id, {
+      name: function () {
+        return f.name.value.trim() || "Item";
+      }
+    });
     async function save() {
       var n = f.name.value.trim();
+      var c = f.code.input.value.trim(),
+        twin = c && K.itemByCode(c);
+      if (twin && (!i || twin.id !== i.id)) {
+        toast("The code " + c + " belongs to " + twin.name, true);
+        f.code.input.focus();
+        return;
+      }
       if (!n) {
         toast("Type the item name", true);
         f.name.focus();
@@ -8883,8 +9315,9 @@
         toast("This name is already in your list", true);
         return;
       }
+      var id = isNew ? o.id || newId("items") : i.id;
       var ok = await write(function () {
-        return saveItem(isNew ? newId("items") : i.id, {
+        return saveItem(id, {
           name: n,
           kind: f.kind.value,
           hsn: f.hsn.value,
@@ -8892,9 +9325,13 @@
           rate: f.rate.value,
           spec: f.spec.value,
           erate: f.erate.value,
-          gst: f.gst.value
-        });
+          gst: f.gst.value,
+          code: c,
+          life: num(f.life.value) || "",
+          x: more.get()
+        }, shots.ops("items/" + id));
       }, "Item saved");
+      if (ok && o.saved) await o.saved(id);
       if (ok) closeSheet();
     }
     return openSheet(
@@ -8902,7 +9339,6 @@
       h(
         "div",
         { class: "stack" },
-        h("datalist", { id: "it-units" }, opts(UNITS)),
         fld("Name, as it should print on the quotation", f.name),
         fld("Technical text under the name (optional)", f.spec),
         h(
@@ -8913,6 +9349,10 @@
           fld("Erection price (₹, optional)", f.erate)
         ),
         h("div", { class: "grid3" }, fld("Unit", f.unit), fld("HSN / SAC", f.hsn), fld("GST", f.gst)),
+        fld("Service due again after (months)", f.life, "A sale of this item then shows in Service due by itself"),
+        more.el,
+        f.code.el,
+        shots.el,
         isNew
           ? null
           : h(
@@ -9255,11 +9695,7 @@
   /* the quantities offered, and the units: the usual ones first, then those of the item list */
   var QTYS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 75, 100];
   function unitList() {
-    var l = UNITS.slice();
-    S.items.forEach(function (i) {
-      if (i.unit && l.indexOf(i.unit) < 0) l.push(i.unit);
-    });
-    return l;
+    return K.unitNames();
   }
 
   /* the lines of a document. Used by quotations, invoices, credit notes, challans, purchases and visits.
@@ -9307,7 +9743,7 @@
         });
       });
     return out
-      .concat(sec ? SECTIONS : TITLES)
+      .concat(K.heads10(sec ? SECTIONS : TITLES))
       .filter(function (x, n, l) {
         return l.indexOf(x) === n;
       })
@@ -10558,6 +10994,14 @@
       has: function (n) {
         return !!files[n];
       },
+      bytes: async function (n) {
+        var f = files[n],
+          s = f.off + 30 + v.getUint16(f.off + 26, true) + v.getUint16(f.off + 28, true),
+          b = new Uint8Array(buf, s, f.cs);
+        if (f.m === 0) return b;
+        if (f.m !== 8 || !window.DecompressionStream) throw new Error("nozip");
+        return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+      },
       text: async function (n) {
         var f = files[n];
         if (!f) return "";
@@ -10763,6 +11207,7 @@
     var rows = [],
       head = true,
       map = {},
+      heads = "",
       out = h("div", { class: "stack" }),
       ta = h("textarea", { id: "im-text", rows: 5, placeholder: cfg.sample, "aria-label": "Paste your list" }),
       file = h("input", {
@@ -10863,6 +11308,13 @@
           }
         }
       });
+      /* the same headings as last time: the columns that were chosen then */
+      heads = head ? cfg.memo + ":" + H.join("|").toLowerCase().slice(0, 300) : "";
+      var was = cfg.memo && heads && window.JF_SYNC.pref("cols." + heads);
+      if (was)
+        try {
+          map = JSON.parse(was);
+        } catch (e) {}
       show(W, H);
     }
     function show(W, H) {
@@ -11003,6 +11455,7 @@
       go.disabled = true;
       var msg = await cfg.save(recs);
       if (msg) {
+        if (cfg.memo && heads) window.JF_SYNC.pref("cols." + heads, JSON.stringify(map));
         toast(msg);
         closeSheet();
       } else go.disabled = false;
@@ -11308,7 +11761,7 @@
   function stockRow(x) {
     return h(
       "li",
-      null,
+      { "data-item": x.id },
       h(
         "button",
         {
@@ -11337,7 +11790,7 @@
         ),
         x.known
           ? h("b", { class: "num" }, qtyT(x.qty) + (x.i.unit ? " " + x.i.unit : ""))
-          : h("span", { class: "sub" }, "Not counted")
+          : h(K.small9() ? "b" : "span", { class: K.small9() ? "num none10" : "sub" }, "Not counted")
       )
     );
   }
@@ -11376,19 +11829,28 @@
                   : f === "Spares"
                     ? x.i.kind === "Spare"
                     : x.i.kind !== "Spare")) &&
-              (!s || [x.i.name, x.i.hsn].join(" ").toLowerCase().indexOf(s) >= 0)
+              K.hits(x.i, s, x.i.spec)
             );
           })
           .sort(function (a, b) {
             return byName(a.i, b.i);
           }),
-        yes = L.filter(function (x) {
+        yes = (L = K.order("stock", L, function (x) {
+          return { w: x.i.name, a: x.known ? x.qty : 0 };
+        }, "wa", rows, q, "Name, A to Z")).filter(function (x) {
           return x.known;
         }),
         no = L.filter(function (x) {
           return !x.known;
         });
-      chips.replaceChildren(
+      if (K.small9()) {
+        chips.replaceChildren();
+        L = K.stockWay("stock", stockData().list.filter(function (x) {
+          return K.hits(x.i, s, x.i.spec);
+        }), function (x) {
+          return x.i;
+        }, rows, q);
+      } else chips.replaceChildren(
         chipRow(["All", "Low", "Equipment", "Spares"], f, function (v) {
           VS.stockFilter = v;
           rows();
@@ -11411,7 +11873,7 @@
         return;
       }
       if (K.small9()) {
-        var p = paged(yes.concat(no), "stock", 8, f + "|" + s, rows, list);
+        var p = paged(L, "stock", 8, K.stockKey("stock") + "|" + s, rows, list);
         fill(list, h("ul", { class: "flist box" }, p.rows.map(stockRow)), p.bar);
         return;
       }
@@ -11456,6 +11918,7 @@
             moveSheet();
           }),
           btn("Add spares", "cog", sparesSheet),
+          btn("Photos", "camera", K.storePhotos),
           takeBtn("stock")
         ),
         D.known.length
@@ -11604,6 +12067,16 @@
       );
       if (ok) closeSheet();
     }
+    /* every scan of a piece counts one more */
+    function counted(c) {
+      var i = K.itemByCode(c);
+      if (!i) return { bad: "Not in the item list yet: " + c };
+      if (!forStock(i)) return { bad: i.name + " is a service" };
+      vals[i.id] = String(num(vals[i.id]) + 1);
+      markDirty();
+      draw();
+      return { ok: i.name };
+    }
     draw();
     return openSheet(
       only ? "Count " + only.name : "Count stock",
@@ -11617,13 +12090,27 @@
         ),
         only ? null : s,
         list,
+        only ? null : K.photoBox("count/" + iso(today()), { title: "Photos of this count", name: function () {
+              return "Stock count";
+            } }),
         only
           ? null
           : h(
               "div",
               { class: "actions" },
+              K.takeCodes(
+                btn(
+                  "Scan and count",
+                  "scan-barcode",
+                  function () {
+                    K.scan({ title: "Scan each piece", on: counted });
+                  },
+                  "small"
+                ),
+                counted
+              ),
               btn(
-                "Item is missing? Add it",
+                K.mayItems() ? "Item is missing? Add it" : "Item is missing? Ask for it",
                 "plus",
                 function () {
                   over(itemSheet(null), draw);
@@ -12168,7 +12655,7 @@
       var i = r.invoiceId ? mine[r.invoiceId] || byId(S.invoices, r.invoiceId) : null;
       if (i ? custKey(i.custName) !== k : custKey(r.from) !== k) return;
       var a = num(r.amount),
-        how = [r.mode, i ? "for " + (i.no || "") : "", r.note].filter(Boolean).join(", ");
+        how = [r.mode, K.refText(r), i ? "for " + (i.no || "") : "", r.note].filter(Boolean).join(", ");
       if (a > 0) put(r.date, "Received" + (how ? ", " + how : ""), 0, a, 2);
       else put(r.date, "Paid back" + (how ? ", " + how : ""), -a, 0, 3);
     });
@@ -12248,9 +12735,13 @@
       var due = dues(),
         s = VS.custQ.trim().toLowerCase(),
         rows = everyCustomer().filter(function (c) {
-          return !s || [c.name, c.gstin, c.phone, c.email, c.address].join(" ").toLowerCase().indexOf(s) >= 0;
+          return K.hits(c, s);
         }),
-        p = paged(rows, "custs", 40, s, draw, list);
+        p;
+      rows = K.order("custs", rows, function (c) {
+        return { w: c.name, a: due[custKey(c.name)] || 0 };
+      }, "wa", draw, q, "Name, A to Z");
+      p = paged(rows, "custs", 40, s, draw, list);
       fill(
         list,
         rows.length
@@ -12341,6 +12832,7 @@
         address: area("c-addr", d.address, 3),
         gstin: inp("c-gstin", "text", d.gstin, { autocapitalize: "characters" }),
         phone: inp("c-phone", "text", d.phone),
+        wa: inp("c-wa", "tel", d.wa, { placeholder: "Only if it is another number" }),
         email: inp("c-email", "text", d.email, { inputmode: "email", autocapitalize: "none", spellcheck: "false" })
       },
       note = h("p", { class: "note" });
@@ -12375,13 +12867,14 @@
         return db
           .collection("customers")
           .doc(id)
-          .set({
+          .set(Object.assign(isNew ? {} : bare(byId(S.customers, id) || {}), {
             name: f.name.value.trim(),
             address: f.address.value.trim(),
             gstin: f.gstin.value.trim().toUpperCase(),
             phone: f.phone.value.trim(),
+            wa: f.wa.value.trim(),
             email: f.email.value.trim()
-          });
+          }));
       }, "Customer saved");
       if (ok) closeSheet();
     }
@@ -12595,7 +13088,7 @@
                   });
                 },
                 wa: function () {
-                  waSheet({ title: "Statement on WhatsApp", phone: c.phone, text: say(), file: asPdf });
+                  waSheet({ title: "Statement on WhatsApp", phone: c.wa || c.phone, text: say(), file: asPdf });
                 }
               });
             },
@@ -12825,7 +13318,7 @@
         class: "search",
         type: "search",
         id: "lkSearch",
-        placeholder: "Search customer or number",
+        placeholder: "Search name, number, item, phone or GSTIN",
         "aria-label": "Search documents"
       });
     list = list.slice().sort(function (a, b) {
@@ -12905,7 +13398,7 @@
    of (which document), n (version number), date (the date on the paper), at and by (when and who changed it), rec (the whole paper).
    The document itself is always the newest version. */
   var FACE = [
-    "docType", "no", "ref", "date", "validTill", "subject", "heading", "layout", "copy", "po", "poDate", "dispatched", "terms", "gstMode",
+    "docType", "no", "ref", "date", "validTill", "payBy", "subject", "heading", "layout", "copy", "po", "poDate", "dispatched", "terms", "gstMode",
     "custName", "custAddress", "custGstin", "custPhone", "custEmail", "notes", "tc", "esign", "seal", "items"
   ];
   function face(r) {
@@ -13091,6 +13584,7 @@
             "span",
             { class: "pills" },
             state,
+            K.apPill("invoices", i),
             bill
               ? payPill(i)
               : made.length
@@ -13144,7 +13638,7 @@
           : null,
         quote && !made.length && !i.closed && !orderOf(i)
           ? btn(
-              "Make order",
+              K.small9() ? "Order" : "Make order",
               "clipboard-check",
               function () {
                 makeOrder(i);
@@ -13331,7 +13825,7 @@
       class: "search",
       type: "search",
       id: only ? "billSearch" + only : "billSearch",
-      placeholder: "Search customer or number",
+      placeholder: "Search name, number, item, phone or GSTIN",
       "aria-label": "Search documents",
       oninput: typed(
         function (v) {
@@ -13358,7 +13852,7 @@
           );
         },
         hit = function (x, word) {
-          return !s || [x.custName, x.no, word, x.custPhone].join(" ").toLowerCase().indexOf(s) >= 0;
+          return K.hits(x, s, word);
         };
       S.invoices.forEach(function (i) {
         cnt[key(i)] = (cnt[key(i)] || 0) + 1;
@@ -13460,7 +13954,7 @@
                   },
                   line: function () {
                     var bill = isBill(i);
-                    return lineBtn(
+                    return K.withWa(lineBtn(
                       i.docType === "QUOTATION" ? "file-text" : "receipt-text",
                       i.custName || "Customer",
                       [
@@ -13479,7 +13973,7 @@
                       function () {
                         invoiceSheet(i);
                       }
-                    );
+                    ), "invoices", i);
                   }
                 };
               });
@@ -13556,6 +14050,9 @@
       r.sort(function (a, c) {
         return (c.r.date || "").localeCompare(a.r.date || "") || noUp(c.r.no || "", a.r.no || "");
       });
+      r = K.order(pageKey, r, function (x) {
+        return { d: x.r.date, n: x.r.no, w: x.r.custName, a: x.r.items ? grandOf(x.r) : 0, u: x.r.payBy || x.r.validTill };
+      }, "dnwau", rows, q);
       var p = paged(r, pageKey, 24, f + "|" + (V.part || "") + "|" + s, rows, list);
       look.replaceChildren(viewSwitch("bills", "cards", rows));
       fill(
@@ -13711,7 +14208,7 @@
       ? clone(inv0)
       : Object.assign(
           {
-            docType: o.type || "TAX INVOICE",
+            docType: K.noGst() && (!o.type || o.type === "TAX INVOICE") ? "BILL OF SUPPLY" : o.type || "TAX INVOICE",
             copy: COPIES[0],
             date: iso(today()),
             terms: o.type === "QUOTATION" ? "" : "CREDIT BILL",
@@ -13804,8 +14301,11 @@
       tc: area("i-tc", d.tc, 9),
       got: inp("i-got", "number", "", { inputmode: "decimal", min: "0", step: "any", placeholder: "0" }),
       gotDate: inp("i-gotd", "date", iso(today()), { max: iso(today()) }),
-      gotMode: sel(MODES, "UPI", "i-gotm")
+      gotMode: sel(MODES, "UPI", "i-gotm"),
+      payBy: inp("i-payby", "date", d.payBy)
     };
+    f.gotRef = K.refBox("i-got", f.gotMode);
+    var askUpi = K.upiAsk();
     /* new quotations and invoices always have a title, sections, and both rates. Papers from before version 9 and papers read from a file keep their own form */
     var must = isNew && !d.seen,
       ask = d.ask || [];
@@ -13841,6 +14341,7 @@
       linkBox = h("div", { class: "stack" }),
       showQ = h("input", { type: "checkbox", id: "i-showq" }),
       fV = fld("Valid until", f.valid),
+      fPay = fld("Pay by", f.payBy),
       fC = fld("Copy", f.copy),
       fPo = fld("Customer PO no.", f.po),
       poLab = fPo.querySelector("span"),
@@ -13921,6 +14422,7 @@
         f.tc.value = lastTc;
       }
     }
+    var wayBill = h("p", { class: "note warn", hidden: true });
     function drawTotals() {
       var k = calcInv(cur(), b),
         r = [[supply() && !k.tax ? "Total" : "Taxable value", k.taxable]];
@@ -13941,6 +14443,9 @@
       );
       words.textContent =
         rupeeWords(k.grand) + (stateOf(f.gstin.value) ? " · Supply to " + stateOf(f.gstin.value) : "");
+      var W = K.ewayNeed(Object.assign({ id: isNew ? "" : inv0.id }, cur(), { docType: t() }));
+      wayBill.hidden = !W || !!W.has;
+      if (W && !W.has) wayBill.textContent = "Goods of " + money(W.value) + " need an e-way bill before they leave. The limit is " + money(W.limit) + ". Fill it in from this invoice with E-way challan.";
       warn.hidden = !(supply() && k.tax);
       warn.textContent = "A bill of supply must not charge GST. Set GST to 0% on every item, or choose Tax invoice.";
     }
@@ -14045,6 +14550,7 @@
             fld("Date received", f.gotDate),
             fld("How it was paid", f.gotMode)
           ),
+          f.gotRef.el,
           h(
             "p",
             { class: "note" },
@@ -14069,7 +14575,7 @@
                 return lineBtn(
                   num(r.amount) < 0 ? "undo-2" : "indian-rupee",
                   num(r.amount) < 0 ? "Paid back " + money(-num(r.amount)) : money(r.amount),
-                  [fmtDate(r.date), r.mode, r.note].filter(Boolean).join(" · "),
+                  [fmtDate(r.date), r.mode, K.refText(r), r.note].filter(Boolean).join(" · "),
                   null,
                   function () {
                     over(num(r.amount) < 0 ? refundSheet(r) : paySheet(r), drawPay);
@@ -14095,6 +14601,16 @@
             },
             "small"
           ),
+          K.upiFor(now)
+            ? btn(
+                "Show the UPI code",
+                "smartphone",
+                function () {
+                  K.upiSheet(now);
+                },
+                "small"
+              )
+            : null,
           p.over
             ? btn(
                 "Pay back " + money(p.over),
@@ -14457,6 +14973,8 @@
       fRef.hidden = !isQ();
       fSub.hidden = !isQ();
       fV.hidden = !isQ();
+      fPay.hidden = isQ();
+      if (askUpi) askUpi.hidden = isQ();
       fC.hidden = isQ();
       fPd.hidden = isQ();
       fDi.hidden = isQ();
@@ -14503,6 +15021,7 @@
         no: f.no.value.trim(),
         date: f.date.value || iso(today()),
         validTill: isQ() ? f.valid.value || null : null,
+        payBy: isQ() ? null : f.payBy.value || null,
         po: f.po.value.trim(),
         poDate: f.poDate.value || null,
         dispatched: f.disp.value.trim(),
@@ -14622,7 +15141,7 @@
         rec.quoteOnPdf = showQ.checked;
       }
       if (isNew && d.file) rec.file = d.file;
-      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
+      if (look) return Object.assign(isNew ? { got10: got } : { id: id }, rec);
       var ops = [{ path: "invoices/" + id, d: rec }],
         was = isNew ? null : byId(S.invoices, id) || inv0,
         oldVer = "";
@@ -14688,7 +15207,7 @@
       if (got > 0)
         ops.push({
           path: "receipts/" + newId("receipts"),
-          d: {
+          d: Object.assign({
             date: f.gotDate.value,
             amount: got,
             from: s.custName,
@@ -14698,7 +15217,7 @@
             invoiceNo: s.no,
             by: who(),
             created: new Date().toISOString()
-          }
+          }, f.gotRef.get())
         });
       var ok = await write(
         function () {
@@ -14853,7 +15372,7 @@
           ]
         : isNew
           ? linkBox
-          : null,
+          : K.apBar("invoices", byId(S.invoices, inv0.id) || inv0),
       o.from
         ? h(
             "p",
@@ -14861,7 +15380,7 @@
             (o.from.n ? "Filled from version " + o.from.n + ". " : "") + "Saving makes it the newest version."
           )
         : null,
-      h("div", { class: "grid3" }, fld("Document", f.type), fld("Number", f.no), fld("Date", f.date), fV, fRef),
+      h("div", { class: "grid3" }, fld("Document", f.type), fld("Number", f.no), fld("Date", f.date), fV, fPay, fRef),
       fSub,
       h("h4", null, "Customer"),
       cp,
@@ -14904,6 +15423,26 @@
           },
           "dark"
         ),
+        K.scanBtn({
+          mode: "sell", noGst: supply,
+          items: function () {
+            return items;
+          },
+          add: function (l) {
+            items = items
+              .filter(function (i) {
+                return i.sec || (i.desc || "").trim() || num(i.rate);
+              })
+              .concat(l);
+            markDirty();
+            ed.draw();
+            drawTotals();
+          },
+          draw: function () {
+            ed.draw();
+            drawTotals();
+          }
+        }),
         btn("Blank line", "plus", function () {
           items.push(blankItem(supply() ? 0 : 18));
           markDirty();
@@ -14916,13 +15455,15 @@
           ed.draw();
           ed.focus();
         }),
-        btn("Save these prices to my list", "tag", toList, "small")
+        K.mayItems() ? btn("Save these prices to my list", "tag", toList, "small") : null
       ),
       warn,
       totals,
       words,
+      wayBill,
       tcBox,
       tick.el,
+      askUpi,
       payBox,
       isNew ? null : linkBox,
       verBox,
@@ -15599,6 +16140,7 @@
   }
   function ewaySheet(e0, inv) {
     var isNew = !e0,
+      known = null /* what was filled in from earlier challans */,
       b = biz();
     if (isNew && inv && ewaysOf(inv).length) {
       e0 = ewaysOf(inv)[0];
@@ -15617,6 +16159,7 @@
               toAddr: inv.custAddress || "",
               vehFrom: b.place || ""
             },
+            (known = K.ewayLast(inv)),
             ewayFrom(inv)
           ),
       I = byId(S.invoices, d.invoiceId) || inv || null,
@@ -15631,7 +16174,7 @@
       f = {
         no: inp("e-no", "text", d.no),
         date: inp("e-date", "date", d.date),
-        ewb: inp("e-ewb", "text", d.ewb ? ewayNo(d) : "", { inputmode: "numeric", placeholder: "12 digits, from the official site" }),
+        ewb: inp("e-ewb", "text", d.ewb ? ewayNo(d) : "", { inputmode: "numeric", placeholder: "The number from the official site" }),
         gen: inp("e-gen", "datetime-local", d.gen),
         till: inp("e-till", "datetime-local", d.till),
         irn: inp("e-irn", "text", d.irn, { autocapitalize: "none", spellcheck: "false", placeholder: "Only with an e-invoice" }),
@@ -15642,6 +16185,8 @@
         supply: sel(ESUPPLY, d.supply, "e-supply"),
         trans: sel(ETRANS, d.trans, "e-trans"),
         fromAddr: area("e-from", d.fromAddr, 2),
+        fromPin: inp("e-fpin", "text", d.fromPin || (isNew ? "" : K.pinOf(d.fromAddr)), { inputmode: "numeric", maxlength: "7", placeholder: "6 digits" }),
+        toPin: inp("e-tpin", "text", d.toPin || (isNew ? "" : K.pinOf(d.toAddr)), { inputmode: "numeric", maxlength: "7", placeholder: "6 digits" }),
         name: inp("e-name", "text", d.custName),
         gstin: inp("e-gstin", "text", d.custGstin, { autocapitalize: "characters", placeholder: "URP when not registered" }),
         toState: inp("e-state", "text", d.toState),
@@ -15798,6 +16343,18 @@
         f.no.value = nx;
         return null;
       }
+      var pins = [f.fromPin, f.toPin].map(function (x) {
+          return x.value.replace(/\s/g, "");
+        }),
+        wrong = pins.findIndex(function (x) {
+          return x && !/^[1-9]\d{5}$/.test(x);
+        });
+      if (!look && wrong >= 0) {
+        toast("A PIN code has 6 digits", true);
+        [f.fromPin, f.toPin][wrong].focus();
+        return null;
+      }
+      delete d.from;
       var id = isNew ? newId("eways") : e0.id,
         rec = Object.assign(isNew ? { made: stamp(), by: who() } : bare(byId(S.eways, id) || e0), d, {
           no: no,
@@ -15817,6 +16374,8 @@
           custGstin: f.gstin.value.trim().toUpperCase(),
           toState: f.toState.value.trim(),
           toAddr: f.toAddr.value.trim(),
+          fromPin: pins[0],
+          toPin: pins[1],
           tid: f.tid.value.trim().toUpperCase(),
           tname: f.tname.value.trim(),
           tdoc: f.tdoc.value.trim(),
@@ -15850,7 +16409,7 @@
       h(
         "div",
         { class: "stack" },
-        h("p", { class: "note" }, "For " + (DOCNAME[d.docType] || "Tax invoice").toLowerCase() + " " + d.docNo + " of " + dmy(d.docDate) + ". Goods and amounts come from it."),
+        h("p", { class: "note" }, "For " + (DOCNAME[d.docType] || "Tax invoice").toLowerCase() + " " + d.docNo + " of " + dmy(d.docDate) + ". Goods and amounts come from it." + (known && known.from.length ? " Also filled in: " + known.from.join(", and ") + "." : "")),
         h("div", { class: "grid2" }, fld("Challan number", f.no), fld("Date", f.date)),
         h("h4", null, "Official e-way bill"),
         state,
@@ -15865,8 +16424,8 @@
         h(
           "div",
           { class: "grid2 one" },
-          fld("Dispatch from", f.fromAddr),
-          fld("Ship to", f.toAddr),
+          h("div", { class: "stack" }, fld("Dispatch from", f.fromAddr), fld("PIN code", f.fromPin)),
+          h("div", { class: "stack" }, fld("Ship to", f.toAddr), fld("PIN code", f.toPin)),
           fld("Customer", f.name),
           h("div", { class: "grid2" }, fld("GSTIN", f.gstin), fld("State", f.toState))
         ),
@@ -15874,7 +16433,7 @@
         sumBox,
         h(
           "details",
-          { class: "more-box" },
+          { class: "more-box", open: !!(d.tid || d.tname) },
           h("summary", null, "Transporter"),
           h(
             "div",
@@ -15991,6 +16550,9 @@
     c.y = Math.max(s, a1, a2, a3) + 2;
     secHead(c, "2. ADDRESS DETAILS");
     var hw = CW / 2,
+      withPin = function (t, p) {
+        return p && String(t || "").replace(/\s/g, "").indexOf(p) < 0 ? String(t || "").replace(/[,\s]+$/, "") + "\nPIN " + p : t;
+      },
       side = function (x, t1, name, gst, state, t2, adr) {
         var y = c.y,
           put = function (t, o) {
@@ -16009,8 +16571,8 @@
         return y;
       },
       z = Math.max(
-        side(MX, "From", e.fromName, e.fromGstin, e.fromState, "Dispatch from", e.fromAddr),
-        side(MX + hw, "To", e.custName, e.custGstin, e.toState, "Ship to", e.toAddr)
+        side(MX, "From", e.fromName, e.fromGstin, e.fromState, "Dispatch from", withPin(e.fromAddr, e.fromPin)),
+        side(MX + hw, "To", e.custName, e.custGstin, e.toState, "Ship to", withPin(e.toAddr, e.toPin))
       );
     rect(d, MX, c.y - 1, hw, z - c.y + 3, null, LINEC);
     rect(d, MX + hw, c.y - 1, hw, z - c.y + 3, null, LINEC);
@@ -16434,6 +16996,7 @@
         mode: sel(MODES, d.mode || "Bank transfer", "rf-mode"),
         note: inp("rf-note", "text", d.note, { placeholder: "Optional" })
       };
+    f.ref = K.refBox("rf", f.mode, d, true);
     async function save() {
       var a = r2(num(f.amt.value));
       if (a <= 0) {
@@ -16449,7 +17012,7 @@
         return db
           .collection("receipts")
           .doc(isNew ? newId("receipts") : r0.id)
-          .set({
+          .set(Object.assign(f.ref.get(), {
             kind: "refund",
             date: f.date.value,
             amount: -a,
@@ -16460,7 +17023,7 @@
             invoiceNo: I ? I.no || "" : d.invoiceNo || "",
             by: d.by || who(),
             created: d.created || stamp()
-          });
+          }));
       }, "Saved. It is taken off your cash inflow.");
       if (ok) closeSheet();
     }
@@ -16483,6 +17046,7 @@
           : null,
         fld("Amount paid back (₹)", f.amt),
         h("div", { class: "grid2" }, fld("Date", f.date), fld("How it was paid", f.mode)),
+        f.ref.el,
         fld("Note", f.note)
       ),
       {
@@ -16883,6 +17447,26 @@
             },
             "dark"
           ),
+        K.scanBtn({
+          mode: "count",
+          items: function () {
+            return items;
+          },
+          add: function (l) {
+            items = items
+              .filter(function (i) {
+                return (i.desc || "").trim();
+              })
+              .concat(l);
+            markDirty();
+            ed.draw();
+            sum();
+          },
+          draw: function () {
+            ed.draw();
+            sum();
+          }
+        }),
           btn("Blank line", "plus", function () {
             items.push(blankItem(18));
             markDirty();
@@ -17381,6 +17965,31 @@
       }
     }
   };
+  /* the kind of a paper, as Settings, Paper sizes calls it */
+  function paperKind(kind, r) {
+    if (kind === "invoices") return r.counter ? "Counter sale bills" : { QUOTATION: "Quotations", "PROFORMA INVOICE": "Proforma invoices", "BILL OF SUPPLY": "Bills of supply" }[r.docType] || "Tax invoices";
+    if (kind === "versions") return paperKind("invoices", r.rec || {});
+    return { creditnotes: "Credit notes", challans: "Delivery challans", eways: "E-way challans", warranties: "Warranty certificates", visits: "Service reports", letters: "Letters", mous: "MOU" }[kind] || "Other papers";
+  }
+  Object.keys(PAPER).forEach(function (kind) {
+    var make = PAPER[kind].pdf;
+    PAPER[kind].pdf = function (r) {
+      var c = inSize(
+        paperKind(kind, r),
+        function () {
+          return make(r);
+        },
+        K.rollOf(kind, r)
+      );
+      return K.isDraft(kind, r) ? K.draftMark(c) : c;
+    };
+    if (kind === "invoices" && PAPER[kind].xls) {
+      var sheet = PAPER[kind].xls;
+      PAPER[kind].xls = function (r) {
+        return sheet(K.isDraft(kind, r) ? Object.assign({}, r, { copy: "DRAFT, NOT APPROVED" }) : r);
+      };
+    }
+  });
   /* the PDF of one document as a file, with the folder it belongs in */
   function pdfOf(kind, r) {
     return {
@@ -17416,6 +18025,7 @@
       name: n,
       saved: c,
       phone: ph.filter(waNumber)[0] || ph[0] || "",
+      wa: K.waOf(kind, r, c) /* a number that is only for WhatsApp. Without one, the phone number is used */,
       mail: mailsIn([r.custEmail, r.email, c && c.email, r.custPhone, r.contact, c && c.phone].join(" "))[0] || ""
     };
   }
@@ -17814,8 +18424,15 @@
           rel: "noopener",
           onclick: function () {
             if (o.file && !PHONE) {
-              toDownloads(o.file());
-              toast("The PDF is in Downloads. Drag it into the chat.");
+              var f = o.file();
+              K.pdfFull(f).then(function (ok) {
+                if (!ok) {
+                  toast("The PDF could not be made. Open the paper with View, then try again.", true);
+                  return;
+                }
+                toDownloads(f);
+                toast("The PDF is in Downloads. Drag it into the chat.");
+              });
             }
           }
         },
@@ -17837,7 +18454,12 @@
     });
     set();
     async function give() {
-      var f = asFiles([o.file()]);
+      var f = o.file();
+      if (!(await K.pdfFull(f))) {
+        toast("The PDF could not be made. Open the paper with View, then try again.", true);
+        return;
+      }
+      f = asFiles([f]);
       try {
         await navigator.share({ files: f, text: ta.value });
         closeSheet();
@@ -17866,11 +18488,17 @@
     );
   }
   function waDoc(kind, r) {
+    if (
+      K.apStop(kind, r, function () {
+        waDoc(kind, r);
+      })
+    )
+      return;
     var w = custOf(kind, r);
     return waSheet({
       title: PAPER[kind].label(r).trim() + " on WhatsApp",
       text: docText(kind, r),
-      phone: w.phone,
+      phone: w.wa || w.phone,
       file: function () {
         return pdfOf(kind, r);
       },
@@ -17900,7 +18528,7 @@
     );
     b.setAttribute("aria-label", "Share " + PAPER[kind].label(r).trim());
     v.setAttribute("aria-label", "View " + PAPER[kind].label(r).trim());
-    return [v, b];
+    return [v, b, K.waBtn(kind, r)];
   }
   function sendRows(kind, r, go) {
     return choiceRow(
@@ -17941,6 +18569,20 @@
     );
   }
   function shareSheet(kind, r) {
+    if (
+      kind === "visits" &&
+      r.id &&
+      !K.photosReady("visits/" + r.id, function () {
+        shareSheet(kind, r);
+      })
+    )
+      return;
+    if (
+      K.apStop(kind, r, function () {
+        shareSheet(kind, r);
+      })
+    )
+      return;
     var P = PAPER[kind],
       e = byId(S[kind] || [], r.id) || r;
     return shareSheet9({
@@ -18239,7 +18881,7 @@
     return waSheet({
       title: t,
       text: askText(i),
-      phone: w.phone,
+      phone: w.wa || w.phone,
       file: function () {
         return pdfOf("invoices", i);
       },
@@ -18554,6 +19196,10 @@
       key: kind + "/" + r.id + (x ? "/xlsx" : ""),
       icon: x ? "file-spreadsheet" : "file-text",
       make: async function () {
+        if (K.isDraft(kind, byId(S[kind] || [], r.id) || r)) {
+          toast(P.label(r).trim() + " is not approved yet. It can not be sent.", true);
+          throw new Error("not approved");
+        }
         return x ? await xlsx(P.xls(r)) : P.pdf(r).d.output("blob");
       }
     };
@@ -19390,6 +20036,12 @@
     return openSheet(o.title || "New mail", m.el, { wide: true, foot: m.foot });
   }
   function mailDoc(kind, r) {
+    if (
+      K.apStop(kind, r, function () {
+        mailDoc(kind, r);
+      })
+    )
+      return;
     var w = custOf(kind, r);
     return mailSheet({
       title: PAPER[kind].label(r).trim() + " by mail",
@@ -19410,7 +20062,7 @@
         class: "search",
         type: "search",
         id: "mp-search",
-        placeholder: "Search customer or number",
+        placeholder: "Search name, number, item, phone or GSTIN",
         "aria-label": "Search documents"
       }),
       all = madeHere();
@@ -19818,7 +20470,11 @@
           .sort(function (a, b) {
             return String(b.at).localeCompare(String(a.at));
           }),
-        p = paged(r, "sent", 25, s, rows, list);
+        p;
+      r = K.order("sent", r, function (m) {
+        return { d: m.at, w: m.cust || m.to };
+      }, "dw", rows, q);
+      p = paged(r, "sent", 25, s, rows, list);
       if (!r.length) {
         list.replaceChildren(
           emptyMsg(
@@ -20093,7 +20749,8 @@
           { class: "note" },
           "Only tax invoices and their credit notes are counted. The net figure is a simple difference. IGST credit can be set off against CGST and SGST in a fixed order, so confirm with your CA before paying."
         )
-      )
+      ),
+      K.gstBox(m)
     );
   }
 
@@ -20116,12 +20773,16 @@
         ),
         list
       );
+    var q = null;
     function draw() {
       var ends = {};
       warrantyEnds().forEach(function (x) {
         if (x.d >= -30 && ends[x.w.id] === undefined) ends[x.w.id] = x;
       });
-      var rows = S.warranties.slice().sort(function (a, b) {
+      q = q || K.putFinder("warr", "certificates", list, draw);
+      var rows = S.warranties.filter(function (w) {
+          return K.hits(w, K.found("warr"), [w.certNo, w.site, w.contact].join(" "));
+        }).sort(function (a, b) {
         return (b.issueDate || "").localeCompare(a.issueDate || "");
       });
       list.replaceChildren.apply(
@@ -20563,8 +21224,12 @@
         ),
         list
       );
+    var q = null;
     function draw() {
-      var rows = S.mous.slice().sort(function (a, b) {
+      q = q || K.putFinder("mou", "MOU", list, draw);
+      var rows = S.mous.filter(function (m) {
+          return K.hits(m, K.found("mou"), [m.title, m.fields && m.fields.p2Name].join(" "));
+        }).sort(function (a, b) {
         return (b.updated || "").localeCompare(a.updated || "");
       });
       list.replaceChildren.apply(
@@ -20822,14 +21487,22 @@
         ),
         list
       );
+    var q = null;
     function draw() {
+      q = q || K.putFinder("amc", "AMC", list, draw);
       var rows = S.amc
+        .filter(function (a) {
+          return K.hits(a, K.found("amc"), [a.client, a.site, a.equipment].join(" "));
+        })
         .map(function (a) {
           return { a: a, i: amcInfo(a) };
         })
         .sort(function (x, y) {
           return (x.i.days == null ? 9e6 : x.i.days) - (y.i.days == null ? 9e6 : y.i.days);
         });
+      rows = K.order("amc", rows, function (x) {
+        return { w: x.a.client, d: x.a.start || x.a.last, u: x.i.next };
+      }, "w", draw, q, "Next service first");
       list.replaceChildren.apply(
         list,
         rows.length
@@ -21347,6 +22020,9 @@
         );
         return;
       }
+      rows = K.order("leads", rows, function (l) {
+        return { d: l.created, w: leadName(l), a: l.value, u: l.followup };
+      }, "dwau", draw, q, "Next call first");
       var p = paged(rows, "leads", 24, f + "|" + s, draw, list);
       fill(
         list,
@@ -22051,8 +22727,7 @@
           .filter(function (v) {
             return (
               (f === "All" || (f === "Done") === (v.status === "Done")) &&
-              (!s ||
-                [v.custName, v.no, v.tech, v.site, v.work, v.found, v.kind].join(" ").toLowerCase().indexOf(s) >= 0)
+              K.hits(v, s, [v.tech, v.site, v.work, v.found, v.kind].join(" "))
             );
           })
           .sort(function (a, b) {
@@ -22060,7 +22735,11 @@
               y = b.status === "Done";
             return x !== y ? (x ? 1 : -1) : x ? byDate(a, b) : dateUp(a, b);
           }),
-        p = paged(r, "visits", 24, f + "|" + s, rows, list);
+        p;
+      r = K.order("visits", r, function (v) {
+        return { d: v.date, n: v.no, w: v.custName };
+      }, "dnw", rows, q, "Planned first");
+      p = paged(r, "visits", 24, f + "|" + s, rows, list);
       fill(
         list,
         r.length
@@ -22222,6 +22901,25 @@
       notes: area("v-notes", d.notes, 2)
     };
     f.key.value = visitFor(d.forKey) ? d.forKey : "";
+    var ext = K.visitExtras(d, isNew, function () {
+      return {
+        custName: f.name.value.trim(),
+        date: f.date.value,
+        kind: f.kind.value,
+        found: f.found.value.trim(),
+        work: f.work.value.trim(),
+        met: f.met.value.trim(),
+        items: cleanLines(
+          items.filter(function (i) {
+            return (i.desc || "").trim();
+          }),
+          false
+        )
+      };
+    });
+    [f.name, f.work, f.found, f.date, f.kind].forEach(function (x) {
+      x.addEventListener("change", ext.again);
+    });
     var ed = lineEditor({
       pre: "v",
       items: function () {
@@ -22346,9 +23044,10 @@
           notes: f.notes.value.trim(),
           items: lines
         }),
-        ops = [{ path: "visits/" + id, d: rec }],
+        ops = [{ path: "visits/" + id, d: rec }].concat(ext.ops("visits/" + id)),
         more = "";
-      if (look) return Object.assign(isNew ? {} : { id: id }, rec);
+      if (state === "Done") ext.put(rec);
+      if (look) return Object.assign(isNew ? { photos10: ext.list() } : { id: id }, rec);
       if (state === "Done" && (isNew || (byId(S.visits, id) || v0).status !== "Done"))
         rec.created = stamp(); /* the spares leave the stock now */
       if (
@@ -22399,6 +23098,7 @@
       }, "Visit saved" + more);
       if (ok && o.saved) o.saved(id);
       if (!ok) return null;
+      ext.done("visits/" + id);
       if (state === "Done") window.JF_SYNC.queuePdf("visits/" + id);
       return Object.assign({ id: id }, rec);
     }
@@ -22449,6 +23149,26 @@
           },
           "dark"
         ),
+        K.scanBtn({
+          mode: "count",
+          items: function () {
+            return items;
+          },
+          add: function (l) {
+            items = items
+              .filter(function (i) {
+                return (i.desc || "").trim();
+              })
+              .concat(l);
+            markDirty();
+            ed.draw();
+            
+          },
+          draw: function () {
+            ed.draw();
+            
+          }
+        }),
         btn("Blank line", "plus", function () {
           items.push(blankItem(0));
           markDirty();
@@ -22456,7 +23176,8 @@
           ed.focus();
         })
       ),
-      h("div", { class: "grid2" }, fld("Customer’s person", f.met), fld("Next visit", f.next))
+      h("div", { class: "grid2" }, fld("Customer’s person", f.met), fld("Next visit", f.next)),
+      ext.el
     );
     lay();
     return openSheet(
@@ -22486,6 +23207,7 @@
           f.name.value = c.name || "";
           f.site.value = c.address || "";
           f.phone.value = c.phone || "";
+          ext.again();
         }),
         h(
           "div",
@@ -22599,6 +23321,7 @@
       );
       c.y += 5;
     }
+    K.visitPaper(c, v);
     if (v.next) {
       need(c, 12);
       labelCell(d, MX, c.y, 40.6, 8, "NEXT VISIT");
@@ -22607,7 +23330,12 @@
     }
     need(c, 40);
     var y = c.y + 2;
-    txt(d, "Please check the work before you sign.", MX, y + 3, { size: 8.8, color: MUT });
+    var sg = K.signOf(v);
+    if (sg) {
+      var sw = Math.min(60, 20 * sg.r);
+      d.addImage(sg.pic, "PNG", MX + 2, y + 26 - sw / sg.r, sw, sw / sg.r, undefined, "FAST");
+      txt(d, K.signWords(sg), MX, y + 36.4, { size: 8.4, color: MUT });
+    } else txt(d, "Please check the work before you sign.", MX, y + 3, { size: 8.8, color: MUT });
     d.setDrawColor(0, 0, 0);
     d.setLineWidth(0.3);
     d.line(MX, y + 27, MX + 66, y + 27);
@@ -23077,7 +23805,7 @@
           27,
           16,
           function (x) {
-            return x.r.mode;
+            return [x.r.mode, K.refText(x.r)].filter(Boolean).join(", ");
           }
         ],
         [
@@ -23342,7 +24070,7 @@
         [
           "Month",
           "t",
-          37,
+          25,
           18,
           function (x) {
             return monL(x.p.m);
@@ -23351,7 +24079,7 @@
         [
           "Sales",
           "n",
-          29,
+          23,
           16,
           function (x) {
             return x.p.sales;
@@ -23359,9 +24087,9 @@
           1
         ],
         [
-          "Credit notes",
+          "Less returns",
           "n",
-          26,
+          18,
           14,
           function (x) {
             return x.p.credit;
@@ -23369,19 +24097,39 @@
           1
         ],
         [
-          "Purchases",
+          "Net sales",
           "n",
-          29,
+          23,
           16,
           function (x) {
-            return x.p.buy;
+            return x.p.net;
+          },
+          1
+        ],
+        [
+          "Goods bought",
+          "n",
+          23,
+          16,
+          function (x) {
+            return x.p.cost;
+          },
+          1
+        ],
+        [
+          "Gross profit",
+          "n",
+          23,
+          16,
+          function (x) {
+            return x.p.gross;
           },
           1
         ],
         [
           "Expenses",
           "n",
-          28,
+          21,
           16,
           function (x) {
             return x.p.spend;
@@ -23389,9 +24137,9 @@
           1
         ],
         [
-          "Profit",
+          "Net profit",
           "n",
-          30.6,
+          23.6,
           16,
           function (x) {
             return x.p.profit;
@@ -25191,6 +25939,7 @@
   function letterPage(blank) {
     var b = biz(),
       H = headSet(),
+      g = K.dress(),
       d = new window.jspdf.jsPDF({ unit: "mm", format: "a4", compress: true }),
       c = { d: d, y: 15 },
       pic = H.kind === "picture" && H.img;
@@ -25205,10 +25954,10 @@
       c.line = true;
     } else {
       c.page = function () {
-        if (pic) d.addImage(H.img, "JPEG", 0, 0, 210, 297, "letterhead", "FAST");
+        if (pic) d.addImage(H.img, "JPEG", 0, 0, 210, PH, "letterhead", "FAST");
       };
       c.top = Math.max(10, num(H.top));
-      c.bot = 297 - Math.max(10, num(H.bottom));
+      c.bot = PH - Math.max(10, num(H.bottom));
       c.page();
       c.y = c.top;
     }
@@ -25226,10 +25975,11 @@
       if (c.line) {
         d.setDrawColor.apply(d, RED);
         d.setLineWidth(0.3);
-        d.line(MX, 285.2, MX + CW, 285.2);
+        d.line(MX, PH - 11.8, MX + CW, PH - 11.8);
+        if (!guest && K.footLine()) txt(d, K.footLine(), PW / 2, PH - 8.4, { size: 8, italic: true, color: MUT, align: "center" });
       }
       if (n > 1)
-        txt(d, "Page " + i + " of " + n, MX + CW, c.line ? 288.6 : Math.min(292, (c.bot || BOT) + 6), {
+        txt(d, "Page " + i + " of " + n, MX + CW, c.line ? PH - 8.4 : Math.min(PH - 5, (c.bot || BOT) + 6), {
           size: 8,
           color: MUT,
           align: "right"
@@ -25492,10 +26242,14 @@
         h0 = headSet(),
         rows = S.letters
           .filter(function (l) {
-            return !s || [l.to, l.no, l.subject, l.body, l.address].join(" ").toLowerCase().indexOf(s) >= 0;
+            return K.hits(l, s, l.body);
           })
           .sort(byDate),
-        p = paged(rows, "letters", 24, s, draw, list);
+        p;
+      rows = K.order("letters", rows, function (l) {
+        return { d: l.date, n: l.no, w: l.to };
+      }, "dnw", draw, q);
+      p = paged(rows, "letters", 24, s, draw, list);
       look.replaceChildren(viewSwitch("letters", "cards", draw));
       H.replaceChildren(
         h(
@@ -26212,7 +26966,7 @@
         class: "search",
         type: "search",
         id: "fileSearch",
-        placeholder: "Search customer or number",
+        placeholder: "Search name, number, item, phone or GSTIN",
         "aria-label": "Search documents",
         oninput: typed(
           function (v) {
@@ -26463,17 +27217,21 @@
             (!s || [x.cust, x.no, x.name].join(" ").toLowerCase().indexOf(s) >= 0)
           );
         }),
-        p = paged(r, "files", 40, f + "|" + s + "|" + VS.fileYear, drawDocs, list),
-        cards = viewOf("files", "list") === "cards",
+        p;
+      r = K.order("files", r, function (x) {
+        return { d: x.d, n: x.no, w: x.cust };
+      }, "dnw", drawDocs, q);
+      p = paged(r, "files", 40, f + "|" + s + "|" + VS.fileYear, drawDocs, list);
+      var cards = viewOf("files", "list") === "cards",
         out = [],
         m = null,
         ul;
       p.rows.forEach(function (x) {
         var k = x.d.slice(0, 7);
-        if (K.small9() ? !ul : k !== m) {
+        if (K.small9() || !K.byDay("files") ? !ul : k !== m) {
           m = k;
           ul = h(cards ? "div" : "ul", { class: cards ? "cards" : "flist box" });
-          out.push(K.small9() ? "" : h("h4", { class: "mon" }, k ? monL(k) : "No date"), ul);
+          out.push(K.small9() || !K.byDay("files") ? "" : h("h4", { class: "mon" }, k ? monL(k) : "No date"), ul);
         }
         ul.append(
           cards
@@ -27001,7 +27759,10 @@
       settings: "Business details, letterhead and texts",
       letters: "Letters",
       sent: "Mails sent",
-      mous: "MOU"
+      mous: "MOU",
+      /* from version 1.10. Before, these were in the file but were not brought back */
+      work: "Records of all other tools",
+      people: "Names of the team"
     };
   /* every document that has a PDF */
   function pdfKeys() {
@@ -27044,7 +27805,7 @@
     return new Uint8Array(await blob.arrayBuffer());
   }
   /* one zip file: the records, the Excel file, how to use it, and the PDFs if wanted */
-  async function makeBackup(pdfs, tell) {
+  async function makeBackup(pdfs, tell, withFiles) {
     var rec = window.JF_SYNC.records(),
       files = [
         [
@@ -27057,7 +27818,7 @@
             DATAFILE +
             "\r\n  All records. Do not change this file. To bring it back: open the app, Files, Full backup, Bring back a backup, and choose this whole zip file.\r\n\r\nJ Fire Desk Records.xlsx\r\n  The same records to read in Excel, one sheet for each list.\r\n" +
             (pdfs ? "\r\nPDF\r\n  A PDF of every document.\r\n" : "") +
-            "\r\nThe files under Old files are not in here. They are in your Google Drive.\r\n"
+            (withFiles ? "\r\nOld files, Photos\r\n  The old files and the photos as they are. files.json says where each one belongs. Do not change it.\r\n" : "\r\nThe files under Old files are not in here. They are in your Google Drive.\r\n")
         ],
         [DATAFILE, backupText(rec)],
         ["J Fire Desk Records.xlsx", await bytes(await xlsx(allRecords()))]
@@ -27083,6 +27844,11 @@
         files.push([n, await bytes(p.blob)]);
       }
     }
+    if (withFiles) {
+      var fb = await K.backupFiles(tell);
+      files = files.concat(fb.files);
+      makeBackup.left = fb.left;
+    } else makeBackup.left = [];
     tell("Packing the file");
     await new Promise(function (r) {
       setTimeout(r, 20);
@@ -27100,6 +27866,7 @@
       busy = false,
       say = h("p", { class: "note", role: "status" }),
       pdf = h("input", { type: "checkbox", id: "bk-pdf" }),
+      fil = h("input", { type: "checkbox", id: "bk-files", checked: true }),
       go = btn(
         "Make the backup",
         "archive",
@@ -27132,12 +27899,14 @@
       try {
         ready = await makeBackup(pdf.checked, function (t) {
           say.textContent = t + ".";
-        });
+        }, fil.checked);
         /* a phone hands over a file only straight after a tap, so there is a second tap when the file is made */
         if (PHONE) {
           label.textContent = "Save the backup file";
           say.textContent = "Ready, " + fileSize(ready.size) + ". Tap the button to save or share it.";
         } else await give();
+        var gone = makeBackup.left || [];
+        if (gone.length) say.textContent += " Not in it: " + gone.slice(0, 6).join(", ") + (gone.length > 6 ? " and " + (gone.length - 6) + " more" : "") + ".";
       } catch (e) {
         say.textContent = "";
         toast("Could not make the backup. Try again.", true);
@@ -27150,6 +27919,11 @@
       label.textContent = "Make the backup";
       say.textContent =
         pdf.checked && docs > 150 ? "With " + docs + " PDFs this can take a few minutes. Keep the app open." : "";
+    });
+    fil.addEventListener("change", function () {
+      ready = null;
+      label.textContent = "Make the backup";
+      say.textContent = "";
     });
     file.addEventListener("change", async function () {
       var x = file.files[0];
@@ -27174,6 +27948,8 @@
         docs
           ? h("label", { class: "check" }, pdf, h("span", null, "Also put in a PDF of every document (" + docs + ")"))
           : null,
+        h("label", { class: "check" }, fil, h("span", null, "Put in the old files and photos themselves")),
+        s.guest || s.drive ? null : h("p", { class: "note" }, "Google Drive is not connected, so the old files can not be put in now."),
         say,
         s.guest
           ? null
@@ -27216,12 +27992,11 @@
 
   /* reads a backup zip, its data file, or a copy of the data file from Google Drive. Gives a text when something is wrong. */
   async function readBackup(f) {
-    var j;
+    var j,
+      z = null;
     try {
-      var t =
-        /\.zip$/i.test(f.name) || f.type === "application/zip"
-          ? await (await unzip(await f.arrayBuffer())).text(DATAFILE)
-          : await f.text();
+      if (/\.zip$/i.test(f.name) || f.type === "application/zip") z = await unzip(await f.arrayBuffer());
+      var t = z ? await z.text(DATAFILE) : await f.text();
       j = JSON.parse(t);
     } catch (e) {
       return /nozip/.test(e && e.message)
@@ -27258,6 +28033,8 @@
     if (b.guest && !g)
       return "This backup holds sample records from the guest login. It cannot go into the company data.";
     if (g && !b.guest) return "This is a backup of the company. Log in with Google to use it.";
+    b.zip = z;
+    b.files = z ? await K.backupList(z) : [];
     return b;
   }
   /* the same record, whatever the order of its fields */
@@ -27304,7 +28081,15 @@
           ", " +
           new Date(b.made).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })
         : "date not known";
+    async function files() {
+      if (!b.files.length) return;
+      var r = await K.filesBack(b.zip, b.files, function (t) {
+        say.textContent = t + ".";
+      });
+      toast(r.back + (r.back === 1 ? " file" : " files") + " put back" + (r.bad ? ", " + r.bad + " could not be put back" : ""), !!r.bad);
+    }
     async function put(paths, gone, msg) {
+      K.restoring = true;
       var ok = await write(function () {
         return db.batch(
           paths
@@ -27318,7 +28103,9 @@
             )
         );
       }, msg);
+      K.restoring = false;
       if (ok) {
+        await files();
         paths.forEach(function (k) {
           if (/^(invoices|creditnotes|challans|warranties|visits|letters|mous)\//.test(k)) Y.queuePdf(k);
         });
@@ -27402,6 +28189,9 @@
               )
             : null
         ),
+        b.files.length ? h("p", { class: "note" }, n(b.files.length, "file") + " and photos are in the backup. " + (st.guest || st.drive ? "Those that are not there any more are put back as well." : "Connect Google Drive first, so that they can be put back.")) : null,
+        b.files.length && !miss.length && !diff.length && !more.length && (st.guest || st.drive) ? h("div", { class: "actions" }, btn("Put back missing files", "archive-restore", files)) : null,
+        miss.length || diff.length || more.length ? null : say,
         miss.length || diff.length || more.length
           ? [
               h("h4", null, "Or go back completely"),
@@ -27593,6 +28383,14 @@
   }
 
   /* ===== Business ===== */
+  /* opens the settings at one of the parts */
+  function openSettings(part) {
+    VS.setTab = part;
+    if (current === "settings") {
+      refreshCur();
+      scrollTo(0, 0);
+    } else nav("settings");
+  }
   function settingsView() {
     var root = h("div", { class: "stack" }),
       form = h("div", { class: "stack" }),
@@ -27681,12 +28479,34 @@
       test = checkPanel(),
       docs = docsPanel(),
       sign = signPanel(),
+      cash10 = null,
       tabs = h("div"),
       page = h("div", { class: "stack" }),
       T = [
         ["Company", [form]],
-        ["Numbers and terms", [docs.el]],
+        ["Your business", function () {
+          return [K.kindPanel()];
+        }],
+        ["Numbers and terms", function () {
+          return [docs.el, K.unitPanel()];
+        }],
+        ["Design of papers", function () {
+          return [K.designPanel()];
+        }],
+        ["Paper sizes", function () {
+          return [K.sizePanel()];
+        }],
         ["Signature and seal", [sign.el]],
+        ["Money", function () {
+          cash10 = K.moneyPanel();
+          cash10.refresh();
+          return [cash10.el];
+        }],
+        ["Approvals", function () {
+          var p = K.apPanel();
+          p.refresh();
+          return [p.el];
+        }],
         ["Login and team", [test.el, team.el]],
         ["Mails", [mails.el]]
       ],
@@ -27750,10 +28570,10 @@
         );
       };
     T.unshift(["Look and size", function () {
-      return [K.lookPanel(), size];
+      return [K.langPanel(), K.lookPanel(), size];
     }]);
     T.splice(1, 0, ["Home", function () {
-      return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Widgets on Home")), h("p", { class: "note" }, "For the phone. On Home you can also press a widget and hold it."), K.homeWidgets())];
+      return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Widgets on Home")), h("p", { class: "note" }, "On a phone. On Home you can also press a widget and hold it."), K.homeWidgets()), h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "More on Home, on a computer")), h("p", { class: "note" }, "They stand below the rest. None is there until you add one."), K.homeWidgets(true))];
     }]);
     T.push(["Guide and help", function () {
       return [K.helpPanel()];
@@ -27773,6 +28593,7 @@
         draw();
         docs.draw();
         sign.draw();
+        if (cash10) cash10.refresh();
         team.draw();
         mails.draw();
       }
@@ -28652,7 +29473,14 @@
     ].forEach(function (p, n) {
       var i = by[p[0]],
         g = calcInv(i, { gstin: "33AAAAA0000A1Z5" }).grand;
-      put("receipts/g-" + n, {
+      put("receipts/g-" + n, Object.assign(
+        p[3] === "UPI"
+          ? { txn: "00000000000" + n, upiFrom: "customer@notreal" }
+          : p[3] === "Cheque"
+            ? { chqNo: "00012" + n, payBank: "Sample Bank" }
+            : p[3] === "Bank transfer"
+              ? { txn: "SAMPLE000" + n, payBank: "Sample Bank", acct4: "0000" }
+              : {}, {
         date: p[1],
         amount: Math.round(g * p[2]),
         from: i.custName,
@@ -28662,7 +29490,7 @@
         invoiceNo: i.no,
         by: "Guest",
         created: p[1]
-      });
+      }));
     });
     [42000, 38500, 47000, 46500, 55000, 58500].forEach(function (a, k) {
       var m = addM(now, -11 + k);
@@ -29377,7 +30205,7 @@
         class: "search",
         type: "search",
         id: "allSearch",
-        placeholder: "Customer, number, item, supplier or technician",
+        placeholder: "Name, number, item, phone, GSTIN or cheque number",
         "aria-label": "Search everything"
       });
     function run() {
@@ -29394,7 +30222,7 @@
             "Documents",
             S.invoices
               .filter(function (i) {
-                return has(i.custName, i.no, i.custPhone, i.docType);
+                return K.hits(i, s, DOCNAME[i.docType]);
               })
               .sort(function (a, b) {
                 return (b.date || "").localeCompare(a.date || "");
@@ -29415,7 +30243,7 @@
             "Credit notes and challans",
             S.creditnotes
               .filter(function (c) {
-                return has(c.custName, c.no, creditBill(c).no, c.reason);
+                return K.hits(c, s, creditBill(c).no);
               })
               .sort(byDate)
               .map(function (c) {
@@ -29432,7 +30260,7 @@
               .concat(
                 S.challans
                   .filter(function (c) {
-                    return has(c.custName, c.no, c.invoiceNo, c.vehicle, whatItems(c.items));
+                    return K.hits(c, s);
                   })
                   .sort(byDate)
                   .map(function (c) {
@@ -29452,7 +30280,7 @@
             "Payments",
             S.receipts
               .filter(function (r) {
-                return r.kind !== "month" && has(r.from, r.invoiceNo, r.note, r.amount);
+                return r.kind !== "month" && K.hits(r, s);
               })
               .sort(byDate)
               .map(function (r) {
@@ -29471,7 +30299,7 @@
             "Purchases and expenses",
             S.purchases
               .filter(function (p) {
-                return has(p.supplier, p.no, p.gstin, whatItems(p.items));
+                return K.hits(p, s);
               })
               .sort(byDate)
               .map(function (p) {
@@ -29488,7 +30316,7 @@
               .concat(
                 S.expenses
                   .filter(function (e) {
-                    return has(e.to, e.cat, e.note, e.amount);
+                    return K.hits(e, s);
                   })
                   .sort(byDate)
                   .map(function (e) {
@@ -29508,7 +30336,7 @@
             "Customers",
             everyCustomer()
               .filter(function (c) {
-                return has(c.name, c.gstin, c.phone, c.email, c.address);
+                return K.hits(c, s);
               })
               .map(function (c) {
                 return [
@@ -29526,7 +30354,7 @@
             "Items",
             S.items
               .filter(function (i) {
-                return has(i.name, i.hsn);
+                return K.hits(i, s, i.spec);
               })
               .map(function (i) {
                 return [
@@ -29536,6 +30364,28 @@
                   hasPrice(i) ? money(i.rate) : "",
                   function () {
                     itemSheet(i);
+                  }
+                ];
+              })
+          ],
+          [
+            "Orders, bills and records",
+            S.work
+              .filter(function (r) {
+                var t = K.T9.by[r.tool];
+                return t && t.f && K.hits(r, s, [t.one, K.T9.title(t, r), K.T9.who(r)].join(" "));
+              })
+              .sort(byDate)
+              .map(function (r) {
+                var t = K.T9.by[r.tool],
+                  a = K.T9.amount(t, r);
+                return [
+                  t.icon,
+                  K.T9.title(t, r),
+                  [t.one, K.T9.sub(t, r)].filter(Boolean).join(", "),
+                  a == null ? "" : money(a),
+                  function () {
+                    K.T9.open(r);
                   }
                 ];
               })
@@ -29571,7 +30421,7 @@
             "Visits",
             S.visits
               .filter(function (v) {
-                return has(v.custName, v.no, v.tech, v.site, v.work, v.found);
+                return K.hits(v, s, [v.tech, v.site, v.work, v.found].join(" "));
               })
               .sort(byDate)
               .map(function (v) {
@@ -29896,8 +30746,8 @@
     var v = views[current],
       t = v.title(),
       s = v.sub();
-    h1.textContent = h1m.textContent = t;
-    hs.textContent = hsm.textContent = s;
+    h1.textContent = h1m.textContent = SAY ? SAY(t) : t;
+    hs.textContent = hsm.textContent = SAY ? SAY(s || "") : s;
     document.title = current === "home" ? "J Fire Desk" : t + " - J Fire Desk";
     var n =
       followUps().length +
@@ -30035,6 +30885,14 @@
   function makePdf(key) {
     var p = key.split("/"),
       r = PAPER[p[0]] && byId(S[p[0]], p[1]);
+    if (
+      r &&
+      p[0] === "visits" &&
+      !K.photosReady(key, function () {
+        window.JF_SYNC.queuePdf(key);
+      })
+    )
+      return null;
     if (r) return pdfOf(p[0], r);
     if (p[1] === "inflow")
       return {
@@ -30119,12 +30977,17 @@
     COPIES: COPIES,
     CW: CW,
     DOCNAME: DOCNAME,
+    LINEC: LINEC,
     MODES: MODES,
     MX: MX,
     PAPER: PAPER,
+    PAPERCOLOR: PAPERCOLOR,
     PHONE: PHONE,
     S: S,
+    T: T,
+    VKINDS: VKINDS,
     VS: VS,
+    accountOf: accountOf,
     addDays: addDays,
     addM: addM,
     addMonths: addMonths,
@@ -30142,18 +31005,23 @@
     calcInv: calcInv,
     challanSheet: challanSheet,
     chipRow: chipRow,
+    choiceRow: choiceRow,
     cleanLines: cleanLines,
     clone: clone,
     closeSheet: closeSheet,
     combo: combo,
     countSheet: countSheet,
+    creditBill: creditBill,
     creditSheet: creditSheet,
     current: function () {
       return current;
     },
     custKey: custKey,
     custList: custList,
+    custOf: custOf,
     customerSheet: customerSheet,
+    dateUp: dateUp,
+    dayText: dayText,
     get db() {
       return db;
     },
@@ -30164,10 +31032,15 @@
     },
     dmy: dmy,
     docMore: docMore,
+    dues: dues,
+    english: english,
     everyCustomer: everyCustomer,
     ewaySheet: ewaySheet,
+    ewaysOf: ewaysOf,
     expenseSheet: expenseSheet,
+    face: face,
     fileKind: fileKind,
+    fileSize: fileSize,
     fill: fill,
     filterItems: filterItems,
     findItem: findItem,
@@ -30180,7 +31053,9 @@
     forStock: forStock,
     fyOf: fyOf,
     goodsKey: goodsKey,
+    goodsOf: goodsOf,
     grandOf: grandOf,
+    gstData: gstData,
     h: h,
     hasPrice: hasPrice,
     hasSign: hasSign,
@@ -30189,6 +31064,9 @@
     importItems: importItems,
     importLeads: importLeads,
     importPayments: importPayments,
+    importSheet: importSheet,
+    inSize: inSize,
+    inStock: inStock,
     inp: inp,
     invoiceSheet: invoiceSheet,
     isBill: isBill,
@@ -30197,6 +31075,7 @@
     itemIndex: itemIndex,
     itemOp: itemOp,
     itemSheet: itemSheet,
+    itemText: itemText,
     labelCell: labelCell,
     leadSheet: leadSheet,
     letterSheet: letterSheet,
@@ -30205,6 +31084,7 @@
     lineAmt: lineAmt,
     lineBtn: lineBtn,
     lineEditor: lineEditor,
+    loadPic: loadPic,
     longDate: longDate,
     m2: m2,
     madeFrom: madeFrom,
@@ -30227,6 +31107,7 @@
     num: num,
     oldFilesNew: oldFilesNew,
     once: once,
+    openSettings: openSettings,
     openSheet: openSheet,
     over: over,
     paged: paged,
@@ -30243,6 +31124,7 @@
     pickItems: pickItems,
     pill: pill,
     profitData: profitData,
+    profitShow: profitShow,
     prog: prog,
     purInfo: purInfo,
     purchaseSheet: purchaseSheet,
@@ -30253,13 +31135,16 @@
     readOld: readOld,
     readPaper: readPaper,
     readText: readText,
+    readXlsx: readXlsx,
     receiptsOf: receiptsOf,
+    rect: rect,
     refresh: refreshCur,
     refundSheet: refundSheet,
     rel: rel,
     remindSheet: remindSheet,
     reportSheet: reportSheet,
     rupeeWords: rupeeWords,
+    safeName: safeName,
     sameItem: sameItem,
     saveBtn: saveBtn,
     searchSheet: searchSheet,
@@ -30272,7 +31157,9 @@
     shareSheet9: shareSheet9,
     sheetRowsOf: sheetRowsOf,
     short: short,
+    signOff: signOff,
     stamp: stamp,
+    statementSheet: statementSheet,
     stockData: stockData,
     stockOf: stockOf,
     stockSheet: stockSheet,
@@ -30281,19 +31168,26 @@
     supplierPay: supplierPay,
     table: table,
     takeBtn: takeBtn,
+    tcase: tcase,
     textsSheet: textsSheet,
     thisMonth: thisMonth,
+    toDate: toDate,
+    toNum: toNum,
     toPay: toPay,
     toast: toast,
     today: today,
     top1: top1,
+    translate: translate,
     txt: txt,
     typed: typed,
     unzip: unzip,
     usualTerms: usualTerms,
     valCell: valCell,
+    viewDoc: viewDoc,
     views: views,
     visitSheet: visitSheet,
+    waDoc: waDoc,
+    waSheet: waSheet,
     warrantySheet: warrantySheet,
     whatItems: whatItems,
     who: who,

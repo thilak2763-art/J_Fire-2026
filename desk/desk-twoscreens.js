@@ -18,7 +18,7 @@
     });
     return out;
   }
-  function skip(n) { return n === "home" || /^(in-|create$|all$)/.test(n) || (K.small9() && /^(settings|mail|help|guide)$/.test(n)) || (!K.small9() && /^(create-more|calendar|files|guide|help)$/.test(n)); }
+  function skip(n) { return n === "home" || /^(in-|create$|all$)/.test(n) || (K.small9() && /^(settings|mail|help|guide|vouchers|design|tally)$/.test(n)) || (!K.small9() && /^(create-more|calendar|files|guide|help)$/.test(n)); }
   function fold() {
     if (busy || !main) return;
     var name = K.current(), v = K.views[name], root = v && v.el; if (!root || !root.isConnected) return;
@@ -27,7 +27,7 @@
     var small = K.small9();
     if (small && !skip(name)) { busy = false; var redrawn = K.phonePass(root, name); if (redrawn) return; busy = true; } else if (!small) K.phoneOff(root);
     if (!skip(name)) {
-      if (small) { if (one(root, name)) return; } else {
+      if (small) { /* the stock pages scroll down, so nothing is cut */ if (!K.scrolls(name) && one(root, name)) return; } else {
       var two = document.documentElement.clientHeight * 2, pad = parseFloat(getComputedStyle(K.$("#frame")).paddingBottom) + (innerWidth >= 1000 ? 17 : 0);
       if (document.documentElement.scrollHeight > two + 4) {
         var l = units(root, []).map(function (x) { var r = x.getBoundingClientRect(); return { el: x, a: r.top + scrollY, b: r.bottom + scrollY }; }).filter(function (x) { return x.b > x.a; });

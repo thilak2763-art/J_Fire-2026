@@ -51,6 +51,8 @@
     /* who changed the records of version 8 */
     [["items/s01", M, "price", -6], ["items/s30", Kt, "price", -9], ["customers/g-mill", M, "phone", -14], ["invoices/g-i7", R, "", -6], ["receipts/g-7", M, "", -1]].forEach(function (x) { ops.push({ path: x[0], d: old.filter(function (o) { return o.path === x[0]; })[0].d, h: [x[2] ? ch(plus(x[3]), x[1], [x[2]], 14, 30) : by(plus(x[3]), x[1], 14, 30)] }); });
     window.JF_GUEST_ON = [{ e: R, p: "visits", t: Date.now() - 40000, on: true }, { e: M, p: "receipts", t: Date.now() - 65000, on: true }, { e: Kt, p: "quotes", t: Date.now() - 95 * 6e4, on: false }];
+    /* a made-up UPI ID, so that the code on an invoice can be seen. No bank knows it */
+    ops.push({ path: "settings/desk9", d: { money: { upi: "sample@notreal", upiName: "Sample Fire Company" } } });
     return ops;
   };
 
