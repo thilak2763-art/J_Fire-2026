@@ -10,6 +10,8 @@
    3  The Items page in groups
    4  Category and sub category in the form of an item
    5  The sub categories of the tools
+   6  Going into a category and back, also with the Back button of a phone
+   7  The Settings page in groups
    ========================================================== */
 (window.JF_PARTS = window.JF_PARTS || []).push(function (K) {
   "use strict";
@@ -50,14 +52,17 @@
   K.tagOf = function (i) { var n = String(i.name || "").toLowerCase(); return K.groupOf(i)[0] !== "ext" ? "" : /refill\)|\brefill\b/.test(n) ? "Refill" : (i.kind || "Equipment") === "Equipment" ? "New" : ""; };
 
   /* ---------- 3. THE ITEMS PAGE IN GROUPS ---------- */
+  /* names beside each other, each a word of its own for the other languages */
+  function names(l) { return h("small", null, l.map(function (x, i) { return [i ? ", " : null, h("span", null, x)]; })); }
+  K.names15 = names;
   function count(n) { return n + (n === 1 ? " item" : " items"); }
   /* rows: the items that fit, in their order. list(rows): how the page draws them. null: the page shows its plain list */
   K.groupItems = function (rows, list, redraw, searching) {
     var at = VS.cat15 || "", small = K.small9(); if (at === "az" || searching) return null;
-    var to = function (id) { return function () { VS.cat15 = id; redraw(); if (small) scrollTo(0, 0); }; }, has = {}; rows.forEach(function (i) { var c = K.groupOf(i)[0]; (has[c] = has[c] || []).push(i); });
+    var to = function (id) { return function () { K.go15("items", id); }; }, has = {}; rows.forEach(function (i) { var c = K.groupOf(i)[0]; (has[c] = has[c] || []).push(i); });
     var shown = G.filter(function (g) { return has[g[0]]; });
     if (small && !at) return h("div", { class: "cats15" }, shown.map(function (g) {
-      return h("button", { type: "button", onclick: to(g[0]) }, h("i", null, ic(g[2])), h("em", null, has[g[0]].length), h("b", null, g[1]), h("small", null, g[3].filter(function (s) { return has[g[0]].some(function (i) { return subOf(i, g) === s[0]; }); }).map(function (s) { return s[1]; }).join(", ")));
+      return h("button", { type: "button", onclick: to(g[0]) }, h("i", null, ic(g[2])), h("em", null, has[g[0]].length), h("b", null, g[1]), names(g[3].filter(function (s) { return has[g[0]].some(function (i) { return subOf(i, g) === s[0]; }); }).map(function (s) { return s[1]; })));
     }).concat(h("button", { type: "button", onclick: to("az") }, h("i", null, ic("list")), h("em", null, rows.length), h("b", null, "All items"), h("small", null, "One list, A to Z"))));
     if (!shown.length) return null;
     var g = shown.filter(function (x) { return x[0] === at; })[0] || shown[0], mine = has[g[0]], subs = g[3].map(function (s) { return [s[0], s[1], mine.filter(function (i) { return subOf(i, g) === s[0]; })]; }).filter(function (s) { return s[2].length; });
@@ -70,7 +75,7 @@
     }), h("button", { type: "button", onclick: to("az") }, ic("list"), h("span", null, "All items, A to Z"), h("small", null, rows.length))), h("div", { class: "in15" }, h("div", { class: "hd15" }, h("i", null, ic(g[2])), h("b", null, g[1]), h("small", null, count(mine.length))), body));
   };
   /* from the plain list back to the groups */
-  K.groupBack = function (redraw) { return VS.cat15 === "az" ? h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: function () { VS.cat15 = ""; redraw(); } }, ic("arrow-left")), h("i", null, ic("list")), h("b", null, "All items, A to Z")) : ""; };
+  K.groupBack = function (redraw) { return VS.cat15 === "az" ? h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: function () { K.go15("items", ""); } }, ic("arrow-left")), h("i", null, ic("list")), h("b", null, "All items, A to Z")) : ""; };
 
   /* ---------- 4. CATEGORY AND SUB CATEGORY IN THE FORM OF AN ITEM ----------
      The app suggests both while the name is typed. A choice of the person stays */
@@ -99,5 +104,66 @@
   K.subsOf = function (part, ids) {
     var left = ids.slice(), out = (K.SUBS15[part] || []).map(function (s) { var l = s[1].split(" ").filter(function (id) { var n = left.indexOf(id); if (n < 0) return false; left.splice(n, 1); return true; }); return [s[0], l]; }).filter(function (s) { return s[1].length; });
     if (left.length) out.push(["More", left]); return out;
+  };
+
+  /* ---------- 6. GOING INTO A CATEGORY AND BACK ----------
+     On a phone an open category is a step of its own, so Back leads to the categories and not away from the page */
+  var KEY = { items: "cat15", settings: "setTab" }, want = "";
+  function lock() { return document.documentElement.classList.contains("lock"); }
+  function kept(page) { var s = history.state; return s && s.c15 && s.c15[0] === page ? s.c15[1] : ""; }
+  K.in15 = function () { return !!(KEY[K.current()] && kept(K.current())); };
+  K.go15 = function (page, id) {
+    if (K.small9()) {
+      if (!id && kept(page)) return history.back();
+      if (id) history[kept(page) ? "replaceState" : "pushState"]({ c15: [page, id] }, "");
+    }
+    VS[KEY[page]] = id; K.refresh(); if (K.small9()) scrollTo(0, 0);
+  };
+  /* a page opens: at its categories, or where it was left */
+  K.land15 = function (page) { if (!KEY[page]) return; VS[KEY[page]] = want || kept(page); if (want && K.small9()) history.replaceState({ c15: [page, want] }, ""); want = ""; };
+  addEventListener("popstate", function () {
+    var p = K.current(); if (lock() || !KEY[p] || (location.hash.slice(1) || "home") !== p || !K.small9()) return;
+    var id = kept(p); if ((VS[KEY[p]] || "") === id) return; VS[KEY[p]] = id; K.refresh(); scrollTo(0, 0);
+  });
+
+  /* ---------- 7. THE SETTINGS PAGE IN GROUPS ----------
+     category, name, sign, its settings: [id, name, words to find it by] */
+  var C = [
+    ["look", "Look and Home", "palette", [["colours", "Colours and background", "look dark light glass liquid theme colour"], ["letters", "Size of the letters", "font text bigger smaller"], ["lang", "Language", "tamil hindi telugu kannada english second language on papers"], ["home", "Boxes on Home", "widgets tiles edit"], ["clock", "Clock, weather and logo", "time place temperature"]]],
+    ["firm", "Company", "building", [["details", "Company details", "name address phone email website gstin pan tagline"], ["bank", "Bank details", "account ifsc branch"], ["kind", "Your business", "kind questions"]]],
+    ["papers", "Papers", "file-text", [["design", "Design of papers", "letterhead logo colour columns sections rate shapes"], ["sizes", "Paper sizes", "a4 a5 roll letter"], ["numbers", "Numbers", "next invoice quotation number reference"], ["terms", "Usual terms", "terms conditions subject valid days"], ["wording", "Declaration and warranty", "wording footer"], ["sign", "Signature and seal", "stamp print"]]],
+    ["things", "Items and tools", "tags", [["list", "Who changes items", "item list add prices rights"], ["units", "Units", "nos kg metre gst code"], ["tools", "Tools you see", "hide show choose menu"], ["sample", "Sample items", "try example"]]],
+    ["money", "Money", "indian-rupee", [["upi", "UPI code", "qr payment payee"], ["profit", "Profit", "net gross cost goods"], ["eway", "E-way bill limit", "eway transport"]]],
+    ["team", "Team and approvals", "users", [["login", "Login and team", "google drive people add person check"], ["approve", "Approvals", "check approve draft"], ["guest", "Guest login", "see as user admin"]]],
+    ["mail", "Mail and backup", "mail", [["mails", "Automatic mails", "weekly review warranty reminder"], ["texts", "Message texts", "whatsapp words reminder"], ["backup", "Backup", "copy save restore"]]],
+    ["help", "Guide and help", "circle-question-mark", [["guide", "Guide, questions, contact", "help bug contact first steps"]]]
+  ];
+  K.settingCats = C;
+  /* names these places had before version 1.15 */
+  var OLD = { "Look and size": "colours", Home: "home", Company: "details", "Your business": "kind", "Numbers and terms": "numbers", "Design of papers": "design", "Paper sizes": "sizes", "Signature and seal": "sign", Money: "upi", Approvals: "approve", "Login and team": "login", Mails: "mails", "Guide and help": "guide" };
+  function mayOpen(id) { return id === "guest" ? window.JF_SYNC.state().guest : id === "sample" ? K.isAdmin() : true; }
+  function subsNow(c) { return c[3].filter(function (s) { return mayOpen(s[0]); }); }
+  function catOf(id) { return C.filter(function (c) { return c[3].some(function (s) { return s[0] === id; }); })[0]; }
+  /* opens one setting from anywhere */
+  K.goSetting = function (id) { id = OLD[id] || id; if (!catOf(id)) id = ""; if (K.current() === "settings" && !lock()) return K.go15("settings", id); want = id; K.nav("settings"); if (K.current() === "settings" && want) { want = ""; K.go15("settings", id); } };
+  K.findSetting = function (s) { var w = s.trim().toLowerCase().split(/\s+/), out = []; C.forEach(function (c) { subsNow(c).forEach(function (x) { var t = (c[1] + " " + x[1] + " " + x[2]).toLowerCase(); if (w.every(function (y) { return t.indexOf(y) >= 0; })) out.push([x[0], x[1], c[1], c[2]]); }); }); return out; };
+  /* a panel of which only some boxes show. The others stay as they are, so Save never loses what stands in them */
+  K.only15 = function (keys, el) { return h("div", { class: "only15", "data-only": keys }, el); };
+  K.settingsFrame = function (page, open) {
+    var root = h("div", { class: "set15" }), q = h("input", { type: "search", class: "search", id: "set-q", placeholder: "Find a setting", "aria-label": "Find a setting" }), hits = h("div", { class: "hits15", hidden: true }), nav = h("div"), body = h("div", { class: "in15" }), key = "";
+    var to = function (id) { return function () { q.value = ""; K.go15("settings", id); }; };
+    function find() { var l = q.value.trim() ? K.findSetting(q.value) : []; hits.hidden = !q.value.trim(); K.fill(hits, l.length ? l.slice(0, 8).map(function (x) { return h("button", { type: "button", onclick: to(x[0]) }, ic(x[3]), h("span", null, h("b", null, x[1]), h("small", null, x[2]))); }) : h("p", { class: "note" }, "No setting has this name.")); nav.hidden = body.hidden = !hits.hidden && K.small9(); }
+    q.addEventListener("input", find); root.append(h("div", { class: "find15" }, q, hits), nav, body);
+    return { el: root, refresh: function () {
+      var small = K.small9(), id = VS.setTab || ""; if (OLD[id]) id = OLD[id]; if (id && (!catOf(id) || !mayOpen(id))) id = ""; if (!id && !small) id = "colours";
+      var k = [id, small, K.isAdmin(), document.documentElement.lang].join(); find(); if (k === key) return; key = k;
+      root.classList.toggle("wide15", !small); root.classList.toggle("at15", !!id); var c = id && catOf(id);
+      if (small) K.fill(nav, id ? h("div", { class: "in15" }, h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: to("") }, ic("arrow-left")), h("i", null, ic(c[2])), h("b", null, c[1])),
+        subsNow(c).length > 1 ? h("div", { class: "jump15" }, subsNow(c).map(function (s) { return h("button", { type: "button", "aria-pressed": String(s[0] === id), onclick: to(s[0]) }, s[1]); })) : null)
+        : h("div", { class: "cats15 tools15" }, C.map(function (c) { var l = subsNow(c); return h("button", { type: "button", onclick: to(l[0][0]) }, h("i", null, ic(c[2])), h("em", null, l.length), h("b", null, c[1]), names(l.map(function (s) { return s[1]; }))); })));
+      else K.fill(nav, h("nav", { class: "tree15 box", "aria-label": "Categories" }, C.map(function (x) { var on = x === c, l = subsNow(x); return h("div", null, h("button", { type: "button", "aria-expanded": String(on), class: on ? "on" : "", onclick: to(l[0][0]) }, ic(x[2]), h("span", null, x[1]), h("small", null, l.length)), on && l.length > 1 ? l.map(function (s) { return h("button", { type: "button", class: "s15", "aria-current": s[0] === id ? "true" : null, onclick: to(s[0]) }, h("span", null, s[1])); }) : null); })));
+      open(id);
+      if (small) K.fill(body, id ? page : null); else K.fill(body, h("div", { class: "hd15" }, h("i", null, ic(c[2])), h("b", null, c[3].filter(function (s) { return s[0] === id; })[0][1]), h("small", null, c[1])), page);
+    } };
   };
 });

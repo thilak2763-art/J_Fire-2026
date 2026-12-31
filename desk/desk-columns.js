@@ -4,7 +4,7 @@
    PARTS
    1  The rates of a paper: one rate, a supply rate, an erection rate, or both beside each other
    2  The plan of a paper: which columns and sections it prints, and what they are called
-   3  The tabs in Settings, Design of papers
+   3  The tabs in Settings, Papers, Design of papers
 
    The choice stands in the design of the company (settings/desk9, design): rates, names2, cols and parts.
    A paper keeps its own choice of rates (rates), so another setting later never changes what an old paper says.

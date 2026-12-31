@@ -121,12 +121,12 @@
       K.fill(out, h("div", { class: "five9" }, K.byUse9("five", five).map(function (id) { return h("button", { type: "button", class: K.INK9[id], onclick: function () { K.openTool(id); } }, ic(T.by[id].icon), h("span", null, five2[id])); })),
         small ? h("div", { class: "cats15 tools15" }, all.map(function (p) {
           var ids = T.shown(PART[p][2]), n = ids.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
-          return h("button", { type: "button", "aria-label": PART[p][0] + ", " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1]), n ? h("u", null, n > 99 ? "99+" : n) : null), h("em", null, ids.length), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, K.subsOf(p, ids).map(function (s) { return s[0]; }).join(", ")));
+          return h("button", { type: "button", "aria-label": PART[p][0] + ", " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1]), n ? h("u", null, n > 99 ? "99+" : n) : null), h("em", null, ids.length), h("b", null, PART[p][0].replace(/ and .*/, "")), K.names15(K.subsOf(p, ids).map(function (s) { return s[0]; })));
         })) : h("div", { class: "map15" }, all.map(function (p) {
           var ids = T.shown(PART[p][2]);
           return h("section", null, h("button", { type: "button", class: "p15", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1])), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, ids.length + " tools")), K.subsOf(p, ids).map(function (s) {
             var l = K.byUse9("p-" + p, s[1]), n = l.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
-            return h("button", { type: "button", onclick: function () { K.nav("in-" + p); } }, h("span", null, h("b", null, s[0]), h("small", null, l.map(K.brief9).join(", "))), n ? h("em", null, n > 99 ? "99+" : n) : h("small", null, l.length));
+            return h("button", { type: "button", onclick: function () { K.nav("in-" + p); } }, h("span", null, h("b", null, s[0]), K.names15(l.map(K.brief9))), n ? h("em", null, n > 99 ? "99+" : n) : h("small", null, l.length));
           }));
         })));
     }

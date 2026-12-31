@@ -10,7 +10,7 @@
 /* The number that stands behind every file name in index.html (?v=...). Change it there and here together, for every version.
    All files of one number belong together: they are kept when the helper is set up, and used at once from then on. So the app starts without waiting for the internet,
    and never mixes files of two versions. The copies of older versions are removed. */
-var V = "1114", KEEP = "jfdesk-" + V;
+var V = "1115", KEEP = "jfdesk-" + V;
 
 /* What is kept */
 var FILES = [
@@ -41,6 +41,7 @@ var FILES = [
   "ten.css",
   "boxes.css",
   "glass.css",
+  "groups.css",
   "desk-papers.js",
   "desk-pages.js",
   "desk-people.js",
@@ -58,6 +59,7 @@ var FILES = [
   "desk-help.js",
   "desk-phone.js",
   "desk-stock.js",
+  "desk-groups.js",
   "desk-top.js",
   "desk-twoscreens.js",
   "home9.css",

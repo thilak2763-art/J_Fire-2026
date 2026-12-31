@@ -1,5 +1,5 @@
 /* ==========================================================
-   A DESIGN FROM A LETTERHEAD, new in version 1.14. It stands in Settings, Design of papers, Look.
+   A DESIGN FROM A LETTERHEAD, new in version 1.14. It stands in Settings, Papers, Design of papers, Look.
    Somebody uploads a letterhead or any paper of theirs. This file looks only at how it is made: its colours, the coloured shapes at its edges, where the logo stands, the line around the page and the kind of letters.
    From that it makes three designs. The words, numbers, names and bank details on the paper are not read and not kept, and the file itself is not saved anywhere. All of it happens on this device.
 

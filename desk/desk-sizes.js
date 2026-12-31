@@ -6,7 +6,7 @@
    PARTS
    1  The sizes
    2  The strip for a roll printer
-   3  Settings, Paper sizes
+   3  Settings, Papers, Paper sizes
    ========================================================== */
 (window.JF_PARTS = window.JF_PARTS || []).push(function (K) {
   "use strict";

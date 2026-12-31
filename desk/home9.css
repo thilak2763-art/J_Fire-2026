@@ -241,7 +241,7 @@ body[data-at="home"] .frame { padding-bottom: 0; }
   .corner9 { margin-left: 0; }
   main { min-width: 0; }
   /* the menu on the left */
-  .tabs, .tabs:has(*) { left: max(30px, calc(50vw - 780px + 30px)); right: auto; top: 30px; bottom: 30px; transform: none; z-index: 40; flex-direction: column; align-items: stretch; gap: 10px; width: var(--side); padding: 16px 10px 12px; border-radius: 28px; background: var(--card); pointer-events: auto; overflow-y: auto; scrollbar-width: none; }
+  .tabs, .tabs:has(*) { left: max(30px, calc(50vw - 780px + 7px)); right: auto; top: 30px; bottom: 30px; transform: none; z-index: 40; flex-direction: column; align-items: stretch; gap: 10px; width: var(--side); padding: 16px 10px 12px; border-radius: 28px; background: var(--card); pointer-events: auto; overflow-y: auto; scrollbar-width: none; }
   .tabs .s-logo, .tabs .s-who { height: auto; color: var(--ink); }
   .s-logo { display: flex !important; grid-template-columns: none; justify-content: flex-start; align-items: center; gap: 10px; padding: 0 8px; border: 0; background: none; color: var(--ink); }
   .s-logo img { width: auto; height: 38px; } .s-logo b { font-size: calc(14px * var(--fs)); font-weight: 600; letter-spacing: -.01em; }

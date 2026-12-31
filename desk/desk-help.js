@@ -24,14 +24,14 @@
       ["clock", "Clock, weather and logo", "Press the tile to change it: numbers or hands, 12 or 24 hours, seconds, the date, and the place of the weather. Larger tiles also show the next hours. The weather comes from MET Norway. When your papers have a logo of their own, you can show that one here."],
       ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
       ["top", "The small tile on top", "Day or night, saved in Drive, the network with its speed, and what needs attention. Press one to change it or to see more. The search stands beside it."],
-      ["alltools", "Find any tool", "The round button at the bottom right opens all tools. The ones you use most stand first. You can also type a name."],
+      ["alltools", "Find any tool", "All tools shows eight categories, such as Sales, Stock and Money. Open one, and its tools stand in sub categories. Invoice, Quotation, Billing, E-way and Payment always stand on top. You can also type a name."],
       ["menu", "The menu", "On a phone, press the round button with your letter. Create, calendar, who is online, history, settings and help are there."]
     ]],
     ["building", "Your company", "Fit the app to your business", [
-      ["kinds", "What kind of business", "Settings, then Your business. Ten short questions choose the item details, the units, the headings and the tools. You can change an answer at any time."],
-      ["design", "Your own paper", "Settings, then Design of papers. Under Look you upload a letterhead and pick one of three designs made from it, or choose the logo, colours, shapes and letters yourself. Under Columns and Sections you hide, rename or add what a paper prints. The sample changes while you choose."],
-      ["paper", "Paper sizes", "Settings, then Paper sizes. A4, A5, letter, a till roll or your own size for each kind of paper. A long bill goes on to a second page with its headings again."],
-      ["lang", "Your language", "Settings, then Look and size. The screen can be in English, Tamil, Hindi, Telugu or Kannada. A paper can carry a second language under the English."]
+      ["kinds", "What kind of business", "Settings, then Company, then Your business. Ten short questions choose the item details, the units, the headings and the tools. You can change an answer at any time."],
+      ["design", "Your own paper", "Settings, then Papers, then Design of papers. Under Look you upload a letterhead and pick one of three designs made from it, or choose the logo, colours, shapes and letters yourself. Under Columns and Sections you hide, rename or add what a paper prints. The sample changes while you choose."],
+      ["paper", "Paper sizes", "Settings, then Papers, then Paper sizes. A4, A5, letter, a till roll or your own size for each kind of paper. A long bill goes on to a second page with its headings again."],
+      ["lang", "Your language", "Settings, then Look and Home, then Language. The screen can be in English, Tamil, Hindi, Telugu or Kannada. A paper can carry a second language under the English."]
     ]],
     ["file-pen-line", "Quotations", "Make one, send it, turn it into work", [
       ["quotes", "The list", "Eight quotations stand on a page. The arrows, or a swipe, bring the next ones. The red button shows only the sent or the accepted ones. Press a tile to see every button for it."],
@@ -43,7 +43,7 @@
     ["receipt-indian-rupee", "Invoices and payments", "Bill the work and collect the money", [
       ["bills", "The list", "Unpaid, part paid and paid ones have their own colour. Late ones are red. Pay stands on every open invoice. The button with the arrows sorts by date, amount or name, and the search also looks inside the bills."],
       ["payment", "Write down a payment", "Type the amount and how it came. When a part came by UPI and a part in cash, press Paid in one more way. Each part keeps its transaction ID, cheque number or bank."],
-      ["upi", "A UPI code on the invoice", "Settings, then Money: write your UPI ID once. Each open invoice then prints a code with the amount still to pay. The customer scans it with any UPI app."],
+      ["upi", "A UPI code on the invoice", "Settings, then Money, then UPI code: write your UPI ID once. Each open invoice then prints a code with the amount still to pay. The customer scans it with any UPI app."],
       ["collect", "Remind a customer", "To collect shows who has not paid and how late it is. Remind opens a ready message for WhatsApp or mail. You read it and send it."]
     ]],
     ["upload", "Old papers", "Bring in what you made before the app", [
@@ -52,12 +52,12 @@
       ["files", "The file itself is kept as it is", "The PDF, photo or Excel file goes to Old files in your Google Drive, unchanged. Files shows it, and you can download it in its own format again."]
     ]],
     ["boxes", "Items and stock", "Prices, spares and what is on the shelf", [
-      ["items", "Items and prices", "Every item has a rate, GST and HSN. An erection price shows where you use one. Change prices lets you type them one after the other."],
+      ["items", "Items by category", "Your items stand in categories, such as Fire extinguishers, and each has sub categories, such as ABC powder. The app suggests both from the name when you add an item, and you can change them. All items shows one list from A to Z. Every item has a rate, GST and HSN. An erection price shows where you use one. Change prices lets you type them one after the other."],
       ["stock", "Stock", "Purchases add, invoices and challans take away. Count stock puts the number right. An item that runs low shows on Home."],
       ["list", "Long lists, your way", "On a phone the stock pages scroll down. Sort, Filter and Size stand above the list, and beside them list, small boxes or cards. Each page remembers your choice."],
       ["photos", "Photos", "Items, stock, godowns, visits and projects can keep photos. They are made small first, and go to Google Drive."],
       ["additems", "Add items from a picture or PDF", "On the page Items press Upload a file and choose a photo, PDF, Excel, Word or CSV list. Look through what was read, correct it, and press Add. Nothing is saved before that. Prices that are in your list change only when an admin ticks them."],
-      ["asks", "Who may change items", "Everybody on the team can add items. Only an admin changes or deletes what is in the list. An admin can switch adding off under Settings, Approvals. Then the others press Ask for an item, and an admin says yes or no."],
+      ["asks", "Who may change items", "Everybody on the team can add items. Only an admin changes or deletes what is in the list. An admin can switch adding off under Settings, Items and tools, Who changes items. Then the others press Ask for an item, and an admin says yes or no."],
       ["label", "Bar codes and labels", "Scan with the phone's camera, or with a scanner on the computer. Labels prints a sheet with the codes of your items."]
     ]],
     ["landmark", "Bank, books, GST and Tally", "For you and your accountant", [
@@ -76,10 +76,11 @@
     ["users", "Team", "Who is here, and who changed what", [
       ["team", "Who is online", "Everybody who has the app open is shown with the page they are on."],
       ["history", "Every change has a name", "Each record shows who changed it last. History has all changes, and what stood there before."],
-      ["approve", "Approval before a paper goes out", "It is off until an admin switches it on in Settings, Approvals. A paper without a yes prints DRAFT and cannot be sent."]
+      ["approve", "Approval before a paper goes out", "It is off until an admin switches it on in Settings, Team and approvals, Approvals. A paper without a yes prints DRAFT and cannot be sent."]
     ]],
-    ["palette", "Look and size", "Make it yours", [
-      ["look", "Light, dark and any colour", "Settings, then Look and size. Pick one colour, and the liquid glass behind the pages takes it, in light, dark or full colour. Plain switches the glass off. The letters turn white or black by themselves, so you can always read them."],
+    ["palette", "Look and settings", "Make it yours", [
+      ["setcats", "Every setting has its place", "Settings shows eight categories. Open one and press the setting you want, or type a word under Find a setting."],
+      ["look", "Light, dark and any colour", "Settings, then Look and Home, then Colours and background. Pick one colour, and the liquid glass behind the pages takes it, in light, dark or full colour. Plain switches the glass off. The letters turn white or black by themselves, so you can always read them."],
       ["size", "Bigger letters", "Four sizes for the whole app. Papers and PDFs keep their own size."]
     ]]
   ];
@@ -91,17 +92,17 @@
       ["How do I put the app on my phone?", "On Android, open the desk in Chrome and press Install app, or the three dots and Add to Home screen. On an iPhone, open it in Safari, press Share, then Add to Home Screen."],
       ["The icon on my phone is still the old one", "Android changes it by itself within a few days. To see it at once, take the app off the home screen and add it again. Your records stay, because they are in Google Drive."],
       ["Can I use it on a computer too?", "Yes, with the same login. A computer shows more on one page. All devices show the same records."],
-      ["Who can add a new person?", "The owner of the Google Drive: Settings, then Login and team. Type the person's Gmail address there."]
+      ["Who can add a new person?", "The owner of the Google Drive: Settings, then Team and approvals, then Login and team. Type the person's Gmail address there."]
     ]],
     ["Papers", [
-      ["Who may approve a bill?", "Settings, then Approvals. The owner and the admins always can. Choose there who else may check or approve, and which papers need it."],
+      ["Who may approve a bill?", "Settings, then Team and approvals, then Approvals. The owner and the admins always can. Choose there who else may check or approve, and which papers need it."],
       ["Why can I not change an item?", "Everybody can add a new item, but only an admin changes one that is in the list. Open the item and press Something is wrong, and an admin sees it."],
-      ["Can a paper show my own language?", "Yes. Settings, then Look and size: choose the second language. The English words stay, and yours stand beside them."],
+      ["Can a paper show my own language?", "Yes. Settings, then Look and Home, then Language: choose the second language. The English words stay, and yours stand beside them."],
       ["Can I see a paper before I send it?", "Yes. Press View at the top or the bottom of the form. It also works before you save."],
       ["How do I change a quotation that was already sent?", "Open it, change it and save. The older version is kept, and the paper gets the next version number."],
-      ["Where do the numbers come from?", "Each kind of paper counts by itself. Settings, then Numbers and terms, is where you say which number was the last one before this app."],
-      ["How do I put a price for supply and for erection?", "Above the items of a form stand four buttons: One rate, Supply, Erection and Both. New papers start with one rate. Settings, then Design of papers, then Columns, is where you choose another start. A paper with an erection amount always shows it."],
-      ["Can I change the columns and sections of a paper?", "Yes. Settings, then Design of papers. Take the tick away to hide one, type to rename it, or add your own. A tax invoice keeps what the law asks for: HSN, quantity, unit and the GST table."],
+      ["Where do the numbers come from?", "Each kind of paper counts by itself. Settings, then Papers, then Numbers, is where you say which number was the last one before this app."],
+      ["How do I put a price for supply and for erection?", "Above the items of a form stand four buttons: One rate, Supply, Erection and Both. New papers start with one rate. Settings, then Papers, then Design of papers, then Columns, is where you choose another start. A paper with an erection amount always shows it."],
+      ["Can I change the columns and sections of a paper?", "Yes. Settings, then Papers, then Design of papers. Take the tick away to hide one, type to rename it, or add your own. A tax invoice keeps what the law asks for: HSN, quantity, unit and the GST table."],
       ["Can the customer get an Excel file?", "Yes. Press Share, then Excel. The sums in it are real formulas."],
       ["A paper shows twice with the same number", "The tile says Number used twice. Open one of them and give it the next free number."]
     ]],
@@ -138,11 +139,11 @@
     ["Look", [
       ["What do the bars and the number on top show?", "How good the connection is and its speed, measured with one small file when you open the app and every ten minutes. The signal bars of the phone itself cannot be read by a web app. Press them to measure again."],
       ["The stock list is too long", "On a phone, press Filter above the list to see only what you need, or the small boxes to see more at once. Size makes them smaller or larger."],
-      ["How do I change the colours?", "Settings, then Look and size. Choose light, dark or full colour, then any background colour."],
+      ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. Choose light, dark or full colour, then any background colour."],
       ["Where is Money on my phone?", "Press All tools, the first button of the bar. Money stands there with its own tools."],
       ["What is taken from my letterhead?", "Only the design: colours, shapes, the side of the logo and the kind of letters. The words, numbers and bank details on it are not read, and the file is not saved. It works with PDF, Word (docx) and pictures."],
       ["The weather is not there", "It needs a signal, and it goes away when it is older than three hours. Press the tile and look at the place."],
-      ["The letters are too small", "Settings, then Look and size. There are four sizes."],
+      ["The letters are too small", "Settings, then Look and Home, then Size of the letters. There are four sizes."],
       ["Can I change what is on Home?", "Yes. Press Edit on Home. On a phone it stands beside the joke, on a computer in the line on top. Everybody has their own Home, so a change shows only for you."],
       ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done."],
       ["Where do the headlines come from?", "Two boxes show news: Fire safety news and General news. New headlines are found in Indian newspapers by the GDELT Project, once an hour. When there is none on fire safety, or no signal, saved ones show with their day."],

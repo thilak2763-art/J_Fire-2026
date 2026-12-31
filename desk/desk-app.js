@@ -3792,7 +3792,7 @@
           return (i.docType || "TAX INVOICE") === type;
         });
   }
-  /* the next number: one more than the highest in the app, or than the last one used before the app (Settings, Numbers and terms) */
+  /* the next number: one more than the highest in the app, or than the last one used before the app (Settings, Papers, Numbers) */
   function nextFor(type) {
     var s = docSet(),
       last = type === "TAX INVOICE" ? s.lastInv : type === "QUOTATION" ? s.lastQuote : "";
@@ -18024,7 +18024,7 @@
       }
     }
   };
-  /* the kind of a paper, as Settings, Paper sizes calls it */
+  /* the kind of a paper, as Settings, Papers, Paper sizes calls it */
   function paperKind(kind, r) {
     if (kind === "invoices") return r.counter ? "Counter sale bills" : { QUOTATION: "Quotations", "PROFORMA INVOICE": "Proforma invoices", "BILL OF SUPPLY": "Bills of supply" }[r.docType] || "Tax invoices";
     if (kind === "versions") return paperKind("invoices", r.rec || {});
@@ -28444,11 +28444,7 @@
   /* ===== Business ===== */
   /* opens the settings at one of the parts */
   function openSettings(part) {
-    VS.setTab = part;
-    if (current === "settings") {
-      refreshCur();
-      scrollTo(0, 0);
-    } else nav("settings");
+    K.goSetting(part);
   }
   function settingsView() {
     var root = h("div", { class: "stack" }),
@@ -28462,10 +28458,10 @@
       var b = biz(),
         nm = tcase(b.name),
         f = {};
-      var box = function (t, F) {
+      var box = function (t, F, k) {
         return h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": k },
           h("div", { class: "boxhd" }, h("h2", null, t)),
           h(
             "div",
@@ -28491,16 +28487,16 @@
           ["gstin", "GSTIN"],
           ["pan", "PAN"],
           ["place", "Place (for certificates)"]
-        ]),
+        ], "details"),
         box("Bank details on invoices", [
           ["bank", "Bank name"],
           ["acct", "Account number"],
           ["ifsc", "IFSC code"],
           ["branch", "Branch"]
-        ]),
+        ], "bank"),
         h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": "word" },
           h("div", { class: "boxhd" }, h("h2", null, "Wording on PDFs")),
           fld("Invoice declaration", decl),
           fld("Warranty footer line", foot),
@@ -28539,57 +28535,7 @@
       docs = docsPanel(),
       sign = signPanel(),
       cash10 = null,
-      tabs = h("div"),
-      page = h("div", { class: "stack" }),
-      T = [
-        ["Company", [form]],
-        ["Your business", function () {
-          return [K.kindPanel()];
-        }],
-        ["Numbers and terms", function () {
-          return [docs.el, K.unitPanel()];
-        }],
-        ["Design of papers", function () {
-          return [K.designPanel()];
-        }],
-        ["Paper sizes", function () {
-          return [K.sizePanel()];
-        }],
-        ["Signature and seal", [sign.el]],
-        ["Money", function () {
-          cash10 = K.moneyPanel();
-          cash10.refresh();
-          return [cash10.el];
-        }],
-        ["Approvals", function () {
-          var p = K.apPanel();
-          p.refresh();
-          return [p.el];
-        }],
-        ["Login and team", [test.el, team.el]],
-        ["Mails", [mails.el]]
-      ],
-      at = "";
-    function open(name) {
-      VS.setTab = name;
-      tabs.replaceChildren(
-        chipRow(
-          T.map(function (x) {
-            return x[0];
-          }),
-          name,
-          open
-        )
-      );
-      if (at !== name) {
-        at = name;
-        var part = T.filter(function (x) {
-          return x[0] === name;
-        })[0];
-        if (typeof part[1] === "function") part[1] = part[1]();
-        page.replaceChildren.apply(page, part[1]);
-      }
-    }
+      page = h("div", { class: "stack" });
     var size = h("section", { class: "box" }),
       drawSize = function () {
         var now = document.documentElement.getAttribute("data-fs") || "";
@@ -28628,26 +28574,71 @@
           )
         );
       };
-    T.unshift(["Look and size", function () {
-      return [K.langPanel(), K.lookPanel(), size];
-    }]);
-    T.splice(1, 0, ["Home", function () {
-      return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Boxes on Home")), K.homeWidgets())];
-    }]);
-    T.push(["Guide and help", function () {
-      return [K.helpPanel()];
-    }]);
-    root.append(tabs, page, h("p", { class: "note about" }, "J Fire Desk, " + window.JF_VERSION, h("br"), madeBy()));
+    var once = {},
+      made = function (k, f) {
+        return once[k] || (once[k] = f());
+      },
+      kind = function () { return made("kind", K.kindPanel); },
+      ap = function () { return made("ap", K.apPanel); },
+      go = function (title, text, label, icon, f) { return h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, title)), h("p", { class: "note" }, text), h("div", { class: "actions" }, btn(label, icon, f, "primary"))); };
+    /* every setting has one place. What stands behind a name: the panels, and which of their boxes show */
+    var PANEL = {
+      colours: function () { return [K.lookPanel()]; },
+      letters: function () { return [size]; },
+      lang: function () { return [K.langPanel()]; },
+      home: function () { return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Boxes on Home")), K.homeWidgets())]; },
+      clock: function () { return [go("Clock, weather and logo", "The tile on your Home: numbers or hands, 12 or 24 hours, the place of the weather, and the logo. Only your own Home changes.", "Change the tile", "clock", K.helloSheet)]; },
+      details: function () { return [K.only15("details", form)]; },
+      bank: function () { return [K.only15("bank", form)]; },
+      kind: function () { return [K.only15("kind", kind())]; },
+      design: function () { return [K.designPanel()]; },
+      sizes: function () { return [K.sizePanel()]; },
+      numbers: function () { return [K.only15("num", docs.el)]; },
+      terms: function () { return [K.only15("terms", docs.el)]; },
+      wording: function () { return [K.only15("word", form)]; },
+      sign: function () { return [sign.el, K.only15("print", docs.el)]; },
+      units: function () { return [made("units", K.unitPanel)]; },
+      list: function () { return [K.only15("items", ap().el)]; },
+      sample: function () { return [K.only15("sample", kind())]; },
+      tools: function () { return [go("Tools you see", "Show the tools you use and hide the rest. A hidden tool keeps its records.", "Choose your tools", "layout-grid", function () { nav("choose"); })]; },
+      upi: function () { return [K.only15("upi", cash().el)]; },
+      profit: function () { return [K.only15("profit", cash().el)]; },
+      eway: function () { return [K.only15("eway", cash().el)]; },
+      login: function () { return [test.el, team.el]; },
+      approve: function () { return [K.only15("ap", ap().el)]; },
+      guest: function () { return [K.only15("guest", ap().el)]; },
+      mails: function () { return [mails.el]; },
+      texts: function () { return [go("Message texts", "Ready words for WhatsApp and mail, such as a payment reminder. Your changes are for the whole team.", "Change the texts", "message-circle", textsSheet)]; },
+      backup: function () { return [go("Backup", "Keep a copy of everything in one file, or bring one back.", "Open Backup", "download", backupSheet)]; },
+      guide: function () { return [K.helpPanel()]; }
+    }, at = null;
+    function cash() {
+      return cash10 || (cash10 = K.moneyPanel());
+    }
+    /* id: which setting. Nothing: the categories on a phone */
+    function open(id) {
+      if (at === id) return;
+      at = id;
+      page.replaceChildren.apply(page, id ? PANEL[id]() : []);
+      if (once.ap && /^(list|approve|guest)$/.test(id)) once.ap.refresh();
+      if (cash10 && /^(upi|profit|eway)$/.test(id)) cash10.refresh();
+    }
+    var frame15 = null;
+    root.append(h("p", { class: "note about" }, "J Fire Desk, " + window.JF_VERSION, h("br"), madeBy()));
     return {
       title: function () {
         return "Settings";
       },
       sub: function () {
-        return "Look, company, login, guide and help";
+        return "Every setting, by category";
       },
       el: root,
       refresh: function () {
-        open(VS.setTab || T[0][0]);
+        if (!frame15) {
+          K.settingIds = Object.keys(PANEL);
+          root.prepend((frame15 = K.settingsFrame(page, open)).el);
+        }
+        frame15.refresh();
         drawSize();
         draw();
         docs.draw();
@@ -28692,7 +28683,7 @@
       el.replaceChildren(
         h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": "num" },
           h("div", { class: "boxhd" }, h("h2", null, "Numbers")),
           h(
             "div",
@@ -28705,20 +28696,20 @@
         ),
         h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": "terms" },
           h("div", { class: "boxhd" }, h("h2", null, "New quotations")),
           h("div", { class: "grid2 one" }, fld("Valid for (days)", f.days), fld("Usual subject", f.subject)),
           fld("Terms and conditions, one on each line. {name}, {days} and {place} are filled in.", f.qTerms)
         ),
         h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": "terms" },
           h("div", { class: "boxhd" }, h("h2", null, "New invoices")),
           fld("Terms and conditions, one on each line", f.iTerms)
         ),
         h(
           "section",
-          { class: "box" },
+          { class: "box", "data-k": "print" },
           h("div", { class: "boxhd" }, h("h2", null, "On every new paper")),
           h("label", { class: "check" }, tick[0], h("span", null, "Print the signature")),
           h("label", { class: "check" }, tick[1], h("span", null, "Print the seal")),
@@ -29077,7 +29068,7 @@
     return (
       "The owner has not shared the company file with you yet. Ask " +
       (st.ownerEmail || "the owner") +
-      " to open Settings, Login and team, then add " +
+      " to open Settings, Team and approvals, Login and team, then add " +
       (st.email || "your email") +
       " under Team."
     );
@@ -30428,6 +30419,20 @@
               })
           ],
           [
+            "Settings",
+            K.findSetting(s).map(function (x) {
+              return [
+                x[3],
+                x[1],
+                x[2],
+                "",
+                function () {
+                  K.goSetting(x[0]);
+                }
+              ];
+            })
+          ],
+          [
             "Orders, bills and records",
             S.work
               .filter(function (r) {
@@ -30747,7 +30752,7 @@
   acct.id = "acct";
   /* on the phone: a back arrow on every page that is not in the bar below, and the page name once you scroll */
   var backB = iconBtn("arrow-left", "Back", function () {
-    if (trail.length) history.back();
+    if (trail.length || K.in15()) history.back();
     else nav("home");
   });
   var tlogo = h(
@@ -30769,7 +30774,7 @@
         type: "button",
         "aria-label": "Back",
         onclick: function () {
-          if (trail.length) history.back();
+          if (trail.length || K.in15()) history.back();
           else nav("home");
         }
       },
@@ -30832,6 +30837,7 @@
     }
     backB.hidden = name === "home";
     current = name;
+    if (name !== was) K.land15(name);
     window.JF_SYNC.page(name);
     K.use9(K.toolOf(name));
     K.paintDock();

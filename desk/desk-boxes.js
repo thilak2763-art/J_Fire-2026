@@ -95,6 +95,7 @@
     K.fill(el, c.face === "h" ? svg('<circle cx="50" cy="50" r="46"/>' + hand((x % 12 + m / 60) * 30, 25, "hh") + hand(m * 6, 37, "mh") + (c.sec ? hand(s * 6, 40, "sh") : "") + '<circle class="pin" cx="50" cy="50" r="4"/>', "fc13") : h("b", null, (c.h24 ? two(x) : x % 12 || 12) + ":" + two(m) + (c.sec ? ":" + two(s) : ""), c.h24 ? null : h("em", null, x < 12 ? "AM" : "PM")),
       c.date ? h("small", null, t.toLocaleDateString("en-IN", { weekday: "short" }), h("br"), t.toLocaleDateString("en-IN", { day: "numeric", month: "short" })) : null);
   }
+  K.helloSheet = function () { helloSheet(); };
   function helloSheet() {
     if (editing) return; var box = h("div", { class: "set14" }), own = K.hasOwnLogo();
     function set(o) { put({ clock: Object.assign(clockSet(), o) }); draw(); K.refresh(); }
