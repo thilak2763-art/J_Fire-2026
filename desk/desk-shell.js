@@ -99,8 +99,9 @@
   K.paintDock = paintDock;
 
   /* the pages of icons: three or four beside each other on a phone, so many rows that the page is filled */
-  function tile(name, icon, go, n, key, ink) { return h("button", { class: "tile9", type: "button", onclick: go, "data-key": key || null }, h("i", { class: ink || null }, ic(icon), n ? h("em", null, n > 99 ? "99+" : n) : null), h("span", null, name), key ? h("kbd", null, key) : null); }
-  function toolTile(id, n) { var t = T.by[id]; return tile(K.small9() ? K.brief9(id) : t.name, t.icon, function () { K.openTool(id); }, t.n && t.n(), KEYS[n], K.INK9[id]); }
+  function tile(name, icon, go, n, key, ink) { return h("button", { class: "tile9", type: "button", onclick: go, "data-key": key || null }, h("i", { class: K.hasPic(icon) ? "p16" : ink || null }, K.hasPic(icon) ? K.pic(icon) : ic(icon), n ? h("em", null, n > 99 ? "99+" : n) : null), h("span", null, name), key ? h("kbd", null, key) : null); }
+  function toolTile(id, n) { var t = T.by[id]; return tile(K.small9() ? K.brief9(id) : t.name, id, function () { K.openTool(id); }, t.n && t.n(), KEYS[n], K.INK9[id]); }
+  var HEADS = [["Sales and buying", ["sales", "buying"]], ["Stock and work", ["stock", "work"]], ["Money and team", ["money", "people"]], ["Office and company", ["office", "company"]]];
   function grid(list) { var n = list.length; return h("div", { class: "tiles8" + (n > 12 ? " many" : ""), style: "--n:" + (n > 12 ? 6 : n > 8 ? 5 : 4) }, list); }
   K.grid9 = grid; K.tile9 = tile;
   Object.keys(PART).forEach(function (p) {
@@ -119,12 +120,15 @@
       var all = Object.keys(PART).filter(function (p) { return T.shown(PART[p][2]).length; }), five = T.shown(FIVE.map(function (x) { return x[0]; })), per = small ? 4 : 8, five2 = {};
       FIVE.forEach(function (x) { five2[x[0]] = x[1]; }); at = Math.min(at, Math.ceil(all.length / per) - 1);
       K.fill(out, h("div", { class: "five9" }, K.byUse9("five", five).map(function (id) { return h("button", { type: "button", class: K.INK9[id], onclick: function () { K.openTool(id); } }, ic(T.by[id].icon), h("span", null, five2[id])); })),
-        small ? h("div", { class: "cats15 tools15" }, all.map(function (p) {
-          var ids = T.shown(PART[p][2]), n = ids.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
-          return h("button", { type: "button", "aria-label": PART[p][0] + ", " + ids.length + " tools", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1]), n ? h("u", null, n > 99 ? "99+" : n) : null), h("em", null, ids.length), h("b", null, PART[p][0].replace(/ and .*/, "")), K.names15(K.subsOf(p, ids).map(function (s) { return s[0]; })));
-        })) : h("div", { class: "map15" }, all.map(function (p) {
+        small ? HEADS.map(function (H) {
+          var l = H[1].filter(function (p) { return all.indexOf(p) >= 0; }); if (!l.length) return null;
+          return h("section", { class: "hs16" }, h("h3", { class: "hl16" }, h("span", null, H[0])), h("div", { class: "rws16" }, l.map(function (p) {
+            var ids = T.shown(PART[p][2]), n = ids.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
+            return K.row16({ pic: "p-" + p, name: PART[p][0].replace(/ and .*/, ""), sub: K.names15(K.subsOf(p, ids).map(function (s) { return s[0]; })), n: ids.length, bad: n, chart: "p-" + p, go: function () { K.nav("in-" + p); } });
+          })));
+        }) : h("div", { class: "map15" }, all.map(function (p) {
           var ids = T.shown(PART[p][2]);
-          return h("section", null, h("button", { type: "button", class: "p15", onclick: function () { K.nav("in-" + p); } }, h("i", null, ic(PART[p][1])), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, ids.length + " tools")), K.subsOf(p, ids).map(function (s) {
+          return h("section", null, h("div", { class: "h16" }, h("button", { type: "button", class: "p15", onclick: function () { K.nav("in-" + p); } }, h("i", { class: "p16" }, K.pic("p-" + p)), h("b", null, PART[p][0].replace(/ and .*/, "")), h("small", null, ids.length + " tools")), h("button", { type: "button", class: "ch16", "aria-label": "Chart of " + PART[p][0], title: "Chart", onclick: function () { K.chart16("p-" + p); } }, ic("chart-column"))), K.subsOf(p, ids).map(function (s) {
             var l = K.byUse9("p-" + p, s[1]), n = l.reduce(function (x, id) { var t = T.by[id]; return x + (t.n ? t.n() : 0); }, 0);
             return h("button", { type: "button", onclick: function () { K.nav("in-" + p); } }, h("span", null, h("b", null, s[0]), K.names15(l.map(K.brief9))), n ? h("em", null, n > 99 ? "99+" : n) : h("small", null, l.length));
           }));
@@ -156,10 +160,11 @@
 
   /* ---------- 5. CREATE ---------- */
   var FIRST9 = ["quotes", "bills", "receipts", "counter", "purchases", "expenses", "proforma", "challans", "eway", "credits", "visits", "items", "customers", "leads", "warranty", "letters", "mail"];
+  var MAKE16 = [["Sales and invoices", "quotes bills proforma counter challans credits"], ["Buying and money", "purchases expenses eway receipts"], ["Customers and work", "customers leads visits warranty"], ["Items and letters", "items letters mail"]];
   function canMake(id) { var t = T.by[id]; return t.add || (t.f && !t.noNew) || id === "counter"; }
-  function makeTile(id) { var t = T.by[id]; return tile(t.one, t.icon, function () { K.use9(id); K.newOf(id); }, 0, "", K.INK9[id]); }
+  function makeTile(id) { var t = T.by[id]; return tile(t.one, id, function () { K.use9(id); K.newOf(id); }, 0, "", K.INK9[id]); }
   K.createMenu = function () { shut(); K.nav("create"); };
-  K.pages9.create = function () { var root = h("div", { class: "icons9" }); return { title: function () { return "Create"; }, sub: function () { return "Pick what you want to make"; }, el: root, refresh: function () { K.fill(root, grid(T.shown(FIRST9).map(makeTile).concat(tile("Everything else", "ellipsis", function () { K.nav("create-more"); })))); } }; };
+  K.pages9.create = function () { var root = h("div", { class: "icons9" }); return { title: function () { return "Create"; }, sub: function () { return "Pick what you want to make"; }, el: root, refresh: function () { K.fill(root, MAKE16.map(function (g, i) { var l = T.shown(g[1].split(" ").filter(canMake)).map(makeTile); return l.length || i === MAKE16.length - 1 ? h("section", { class: "hs16" }, h("h3", { class: "hl16" }, h("span", null, g[0])), h("div", { class: "mk16" }, i === MAKE16.length - 1 ? l.concat(tile("Everything else", "more", function () { K.nav("create-more"); })) : l)) : null; })); } }; };
   K.pages9["create-more"] = function () { var root = h("div", { class: "icons9" }); return { title: function () { return "Create, everything else"; }, sub: function () { return "Pick what you want to make"; }, el: root, refresh: function () { K.fill(root, grid(T.shown(T.list.map(function (t) { return t.id; }).filter(function (id) { return FIRST9.indexOf(id) < 0 && canMake(id); })).map(makeTile))); } }; };
   K.newOf = function (id) { var t = T.by[id]; if (id === "counter") return K.nav("counter"); if (t.add) return t.add(); return T.form(id); };
 

@@ -15,7 +15,9 @@
   var h = K.h, ic = K.ic, btn = K.btn, S = K.S, VS = K.VS, T = K.T9, Y = window.JF_SYNC, num = K.num, r2 = K.r2, STEP = 60;
 
   /* ---------- 1. WHICH PAGES, AND HOW THEY LOOK ---------- */
-  K.scrolls = function (name) { return K.small9() && T.ids("Stock").indexOf(K.toolOf ? K.toolOf(name) : name) >= 0; };
+  /* since 1.16 every page of a phone scrolls. The pages of stock have more ways to sort and filter */
+  K.scrolls = function () { return K.small9(); };
+  K.stocky = function (name) { return K.small9() && T.ids("Stock").indexOf(K.toolOf ? K.toolOf(name) : name) >= 0; };
   var LOOKS = [["list", "list", "List"], ["box", "grid-3x3", "Small boxes"], ["card", "layout-grid", "Cards"]], SIZES = [["s", "Small"], ["m", "Medium"], ["l", "Large"]];
   function pick(k, all, first) { var v = Y.pref(k); return all.some(function (x) { return x[0] === v; }) ? v : first; }
   function look(name) { return pick("look10." + name, LOOKS, "list"); }
@@ -85,8 +87,8 @@
   };
   K.stockLook = function (root, name, lists) { root.classList.add("sc10"); lists.forEach(function (x) { x.dataset.look = look(name); x.dataset.size = size(name); }); };
   /* a small picture in front: the first photo of the item, or the sign of its kind */
-  K.rowPic = function (li, icon) {
-    var id = li.dataset.item, box = h("i", { class: "pi10" }, icon), p = id && K.photosOf("items/" + id)[0]; if (!p) return icon ? box : null;
+  K.rowPic = function (li, name) {
+    var id = li.dataset.item, it = id && K.byId(S.items, id), box = h("i", { class: "pi10" }, K.pic(it ? K.itemPic(it) : K.recPic(K.current(), name))), p = id && K.photosOf("items/" + id)[0]; if (!p) return box;
     K.photoUrl(p).then(function (u) { if (u) box.replaceChildren(h("img", { src: u, alt: "" })); }, function () {}); return box;
   };
 

@@ -290,7 +290,7 @@
   }
   /* the tools this person uses most: the first four, then the next four */
   function often() {
-    var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: K.INK9[id] || null }, ic(t.icon)), h("span", null, K.brief9(id))); }))); };
+    var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: "p16" }, K.pic(id)), h("span", null, K.brief9(id))); }))); };
     return h("div", { class: "uses9", id: "often9" }, mk("Used most", l.slice(0, 4)), mk("Also used often", l.slice(4, 8)));
   }
   function todayBox() {

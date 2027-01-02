@@ -18,13 +18,15 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "One screen for the whole day", "On top: your logo, and one tile with a welcome, the time and the weather. Then the money still to collect and the two tasks that matter most. Below: this month's money, the calendar, the joke of the minute, and eight tools with their names. Press anything to open it."],
-      ["widget", "Make Home your own", "Press Edit. Pull a box by its arrows to another place, pull its lower right corner to make it wider, narrower, higher or lower, or take it out with the cross. Add a box shows all the others. Done keeps it. Your phone and your computer each keep their own."],
-      ["create", "Make something new", "On a phone, press the red Create button beside the bar at the bottom. On a computer it stands on top. It is there on every page. Choose a quotation, an invoice, a payment, an item and more."],
+      ["home", "One screen for the whole day", "On top: a small joke with Create, then your logo with a welcome, the time and the weather. Below: the money still to collect, this month's money, the tasks that matter most, your four main papers and the calendar of work. On a phone you go down for more. Press anything to open it."],
+      ["widget", "Make Home your own", "Press Edit, beside the search. Pull a box by its arrows to another place, pull its lower right corner to change its size, or take it out with the cross. Add a box shows all the others. My earlier Home brings back the one you had before version 1.16. Done keeps it. Your phone and your computer each keep their own."],
+      ["create", "Make something new", "On a phone, press the round red button beside the bar at the bottom. On a computer, Create stands on top. Choose a quotation, an invoice, a payment, an item and more. Each has its own picture."],
       ["clock", "Clock, weather and logo", "Press the tile to change it: numbers or hands, 12 or 24 hours, seconds, the date, and the place of the weather. Larger tiles also show the next hours. The weather comes from MET Norway. When your papers have a logo of their own, you can show that one here."],
       ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
-      ["top", "The small tile on top", "Day or night, saved in Drive, the network with its speed, and what needs attention. Press one to change it or to see more. The search stands beside it."],
-      ["alltools", "Find any tool", "All tools shows eight categories, such as Sales, Stock and Money. Open one, and its tools stand in sub categories. Invoice, Quotation, Billing, E-way and Payment always stand on top. You can also type a name."],
+      ["top", "The small tile on top", "Day or night, saved in Drive, and what needs attention. Press one to change it or to see more."],
+      ["alltools", "Find any tool", "All tools shows eight categories, such as Sales, Stock and Money, each with its picture. The button with the bars shows its chart. Invoice, Quotation, Billing, E-way and Payment always stand on top. You can also type a name."],
+      ["chart", "Charts of everything", "Press Chart above a list, or the button with the bars beside a category. Choose day, week, month or year. Press a bar to see its numbers. Money in and out, sales less costs, items sold, visits and more stand in the line on top."],
+      ["ai", "Your assistant", "It stands at the bottom of every page and says what the page is for. Ask who has to pay, what is low or where a tool is. It answers that by itself, without any AI. For other questions choose a free AI under Settings, AI assistant, and type its key there yourself. You can also change its name. Amounts, phone numbers and mail addresses are taken out before an AI is asked."],
       ["menu", "The menu", "On a phone, press the round button with your letter. Create, calendar, who is online, history, settings and help are there."]
     ]],
     ["building", "Your company", "Fit the app to your business", [
@@ -34,14 +36,14 @@
       ["lang", "Your language", "Settings, then Look and Home, then Language. The screen can be in English, Tamil, Hindi, Telugu or Kannada. A paper can carry a second language under the English."]
     ]],
     ["file-pen-line", "Quotations", "Make one, send it, turn it into work", [
-      ["quotes", "The list", "Eight quotations stand on a page. The arrows, or a swipe, bring the next ones. The red button shows only the sent or the accepted ones. Press a tile to see every button for it."],
+      ["quotes", "The list", "Each quotation is one row, and the page moves with your finger. The line of buttons above it moves sideways: All, Chart, View and share, and the other buttons of the page. Press a row to see everything for it, or its round button for the quick steps."],
       ["quote", "Fill in a quotation", "Press New quotation. Choose the customer, the title and the section headings. Each line has one rate. When a job needs it, press Supply, Erection or Both above the items. Items come from your list, with their price."],
       ["view", "See it before it goes out", "View stands at the top and at the bottom of every form. It shows the paper as the customer gets it, also before you save."],
-      ["share", "Save and share", "Save keeps it. Share saves it first, then gives you PDF, Excel, a download, mail or WhatsApp."],
-      ["accepted", "When the customer says yes", "Press Order on the tile, or open the quotation and press Make invoice. The quotation then reads Accepted, and nothing has to be typed again."]
+      ["share", "Save and share", "Save keeps it. View and share gives you the same six ways everywhere: view, save, print, mail, WhatsApp and download. Mail and WhatsApp open with the words ready, and you press send there."],
+      ["accepted", "When the customer says yes", "Press the round button of the row, then Order, or open the quotation and press Make invoice. The quotation then reads Accepted, and nothing has to be typed again."]
     ]],
     ["receipt-indian-rupee", "Invoices and payments", "Bill the work and collect the money", [
-      ["bills", "The list", "Unpaid, part paid and paid ones have their own colour. Late ones are red. Pay stands on every open invoice. The button with the arrows sorts by date, amount or name, and the search also looks inside the bills."],
+      ["bills", "The list", "Unpaid, part paid and paid ones have their own colour. Press the round button of a row for Pay. The button with the arrows sorts by date, amount or name, and the search also looks inside the bills."],
       ["payment", "Write down a payment", "Type the amount and how it came. When a part came by UPI and a part in cash, press Paid in one more way. Each part keeps its transaction ID, cheque number or bank."],
       ["upi", "A UPI code on the invoice", "Settings, then Money, then UPI code: write your UPI ID once. Each open invoice then prints a code with the amount still to pay. The customer scans it with any UPI app."],
       ["collect", "Remind a customer", "To collect shows who has not paid and how late it is. Remind opens a ready message for WhatsApp or mail. You read it and send it."]
@@ -80,7 +82,7 @@
     ]],
     ["palette", "Look and settings", "Make it yours", [
       ["setcats", "Every setting has its place", "Settings shows eight categories. Open one and press the setting you want, or type a word under Find a setting."],
-      ["look", "Light, dark and any colour", "Settings, then Look and Home, then Colours and background. Pick one colour, and the liquid glass behind the pages takes it, in light, dark or full colour. Plain switches the glass off. The letters turn white or black by themselves, so you can always read them."],
+      ["look", "Black, cream or any colour", "Settings, then Look and Home, then Colours and background. The desk starts in black when your phone is dark, and in cream when it is light. Liquid glass or Plain takes any colour you pick instead. The letters turn white or black by themselves, so you can always read them."],
       ["size", "Bigger letters", "Four sizes for the whole app. Papers and PDFs keep their own size."]
     ]]
   ];
@@ -89,7 +91,7 @@
   var ASK = [
     ["Start", [
       ["How do I log in?", "Press Continue with Google and choose the Google account that was added to the team. The first time, Google asks you to allow Drive. Tick all boxes, or the app cannot save."],
-      ["How do I put the app on my phone?", "On Android, open the desk in Chrome and press Install app, or the three dots and Add to Home screen. On an iPhone, open it in Safari, press Share, then Add to Home Screen."],
+      ["How do I put the app on my phone?", "Settings, then Look and Home, then Install on this phone. On Android one press does it. On an iPhone, open the desk in Safari, press Share, then Add to Home Screen."],
       ["The icon on my phone is still the old one", "Android changes it by itself within a few days. To see it at once, take the app off the home screen and add it again. Your records stay, because they are in Google Drive."],
       ["Can I use it on a computer too?", "Yes, with the same login. A computer shows more on one page. All devices show the same records."],
       ["Who can add a new person?", "The owner of the Google Drive: Settings, then Team and approvals, then Login and team. Type the person's Gmail address there."]
@@ -103,7 +105,7 @@
       ["Where do the numbers come from?", "Each kind of paper counts by itself. Settings, then Papers, then Numbers, is where you say which number was the last one before this app."],
       ["How do I put a price for supply and for erection?", "Above the items of a form stand four buttons: One rate, Supply, Erection and Both. New papers start with one rate. Settings, then Papers, then Design of papers, then Columns, is where you choose another start. A paper with an erection amount always shows it."],
       ["Can I change the columns and sections of a paper?", "Yes. Settings, then Papers, then Design of papers. Take the tick away to hide one, type to rename it, or add your own. A tax invoice keeps what the law asks for: HSN, quantity, unit and the GST table."],
-      ["Can the customer get an Excel file?", "Yes. Press Share, then Excel. The sums in it are real formulas."],
+      ["Can the customer get an Excel file?", "Yes. Press View and share, then Download. The sums in it are real formulas."],
       ["A paper shows twice with the same number", "The tile says Number used twice. Open one of them and give it the next free number."]
     ]],
     ["Old papers and files", [
@@ -127,6 +129,11 @@
       ["Does it make the real e-way bill number?", "No. It prepares the details. The number comes from the government's e-way bill site."],
       ["How many digits has an e-way bill number?", "12. From 1 January 2027 new ones may have 14. The app takes both, and refuses any other length, so a typing mistake shows at once."]
     ]],
+    ["Assistant", [
+      ["Is the AI free?", "The app's own answers are free and need nothing. Groq, Gemini and OpenRouter have free keys with a limit for each day. You make the key on their site and type it in Settings, AI assistant. It stays on your device only."],
+      ["What does the AI get to read?", "Your question, the name of the page, and how many things wait, are late or run low. No customer names, amounts, phone numbers or mail addresses are added, so leave them out of your question too. Each service has its own rules: Groq does not keep questions by default, Google may read free questions, and OpenRouter passes them to changing companies."],
+      ["Can it change or send something?", "No. It answers and opens pages. A task it makes opens filled in, and you press Save."]
+    ]],
     ["Saving and safety", [
       ["Where are my records?", "In one file in the Google Drive of the owner, with a PDF of every paper and an Excel file with all records. Trexark has no copy."],
       ["What happens without internet?", "You can go on working. New entries wait on the device and go to Drive when the internet is back. Do not clear the browser before that."],
@@ -139,13 +146,13 @@
     ["Look", [
       ["What do the bars and the number on top show?", "How good the connection is and its speed, measured with one small file when you open the app and every ten minutes. The signal bars of the phone itself cannot be read by a web app. Press them to measure again."],
       ["The stock list is too long", "On a phone, press Filter above the list to see only what you need, or the small boxes to see more at once. Size makes them smaller or larger."],
-      ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. Choose light, dark or full colour, then any background colour."],
+      ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. Black and cream is the start. Liquid glass and Plain take any background colour, in light, dark or full colour."],
       ["Where is Money on my phone?", "Press All tools, the first button of the bar. Money stands there with its own tools."],
       ["What is taken from my letterhead?", "Only the design: colours, shapes, the side of the logo and the kind of letters. The words, numbers and bank details on it are not read, and the file is not saved. It works with PDF, Word (docx) and pictures."],
       ["The weather is not there", "It needs a signal, and it goes away when it is older than three hours. Press the tile and look at the place."],
       ["The letters are too small", "Settings, then Look and Home, then Size of the letters. There are four sizes."],
-      ["Can I change what is on Home?", "Yes. Press Edit on Home. On a phone it stands beside the joke, on a computer in the line on top. Everybody has their own Home, so a change shows only for you."],
-      ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done."],
+      ["Can I change what is on Home?", "Yes. Press Edit on Home, beside the search. Everybody has their own Home, and a phone and a computer each have their own."],
+      ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done. On a phone, My earlier Home brings back the one from before version 1.16."],
       ["Where do the headlines come from?", "Two boxes show news: Fire safety news and General news. New headlines are found in Indian newspapers by the GDELT Project, once an hour. When there is none on fire safety, or no signal, saved ones show with their day."],
       ["Can I take the joke away?", "Yes. Press Edit, then the cross on Joke of the minute. It stays away until you add it again."],
       ["A tool is missing", "Somebody may have hidden it for the team. All tools, Company, Choose tools shows it again."]

@@ -61,7 +61,7 @@
     if (first) { first.classList.add("h9", "n9"); open(first); line.push(first); }
     if (q) { q.classList.add("h9", "q9"); open(q); line.push(q); if (q.placeholder.length > 7) { q.title = q.placeholder; q.placeholder = "Search"; } }
     picks.forEach(function (x) { x.classList.add("h9", "l9"); open(x); });
-    var srt = q && sorts[0], own = K.scrolls(name) && srt; if (K.scrolls(name)) { sorts.forEach(function (x) { x.classList.add("off9"); }); srt = null; } if (srt) { srt.classList.add("h9", "q9"); open(srt); }
+    var srt = q && sorts[0], own = K.stocky(name) && srt; if (K.stocky(name)) { sorts.forEach(function (x) { x.classList.add("off9"); }); srt = null; } if (srt) { srt.classList.add("h9", "q9"); open(srt); }
     line.forEach(function (x) { x.style.setProperty("--w9", line.length > 1 ? (srt ? 5 : 6) : srt ? 10 : 12); }); if (srt) srt.style.setProperty("--w9", 2);
     btns.forEach(function (b) { if (b === first) return; var t = textOf(b); b.classList.add("h9", "tt9"); b.dataset.t = WORD[t] || t; open(b); tiles.push(b); });
     var ch = segs.map(function (s) { s.classList.add("off9"); return [s, false]; }).concat(chips.map(function (s) { s.classList.add("off9"); return s.querySelector("button") ? [s, true] : null; }).filter(Boolean)), at = root;
@@ -71,6 +71,13 @@
       var rest = tiles.slice(room - 1); tiles = tiles.slice(0, room - 1);
       rest.forEach(function (b) { b.classList.remove("h9", "tt9"); b.classList.add("off9"); });
       late = h("button", { type: "button", class: "h9 tt9", onclick: function () { choose("More", rest.map(function (b) { var i = b.querySelector(".ic"); return [b.dataset.t || textOf(b), function () { b.click(); }, false, i ? i.cloneNode(true) : null]; })); } }, ic("ellipsis"), h("span", null, "More"));
+    }
+    /* since 1.16 every button but the first stands in one line that is moved with a finger. The buttons themselves stay, hidden, and are pressed from there */
+    if (K.chips16) {
+      btns.forEach(function (b) { if (b !== first) { b.classList.remove("h9", "tt9"); b.classList.add("off9"); } });
+      var chip = K.chips16(root, name, ch.map(function (c) { var l = Array.prototype.slice.call(c[0].querySelectorAll("button")), on = l.filter(function (b) { return b.getAttribute("aria-pressed") === "true"; })[0] || l[0]; return [textOf(on), function () { choose("Show", l.map(function (b) { return [textOf(b), function () { b.click(); }, b === on]; })); }]; }),
+        btns.filter(function (b) { return b !== first; }).map(function (b) { var i = b.querySelector(".ic"); return [WORD[textOf(b)] || textOf(b), function () { b.click(); }, i ? i.cloneNode(true) : null]; }).concat(old ? [[OLD[name][0], function () { old.click(); }, "folder-open"]] : []));
+      if (chip) root.append(chip); if (K.stocky(name)) K.stockBar(root, name, own); return;
     }
     var mine = [late, old].concat(px).filter(Boolean), all = tiles.concat(mine);
     mine.forEach(function (x) { x.classList.add("mine9"); at.append(x); });
@@ -93,10 +100,11 @@
     inIt.className = el.className + " full9"; if (li) inIt.className = "box full9"; Array.prototype.slice.call(el.childNodes).forEach(function (x) { inIt.append(x); });
     var open = acts.length || !go || go.disabled ? function () { peek(name.textContent, inIt); } : function () { go.click(); }, by1 = function (b, t, icon) { return h("button", { type: "button", "aria-label": t + ", " + name.textContent, onclick: function () { b.click(); } }, icon ? ic(icon) : h("span", null, t)); };
     el.className = "m9" + (acts.length ? "" : " few9") + (amount ? "" : " noa9");
-    var pic = K.scrolls(K.current()) ? K.rowPic(el, (function (i) { return i ? i.cloneNode(true) : null; })(from.querySelector(":scope > .ic"))) : null;
+    var pic = K.rowPic(el, name.textContent);
     el.append.apply(el, [pic, h("button", { type: "button", class: "tap9", "aria-label": [name.textContent, amount, sub, pill && pill.textContent].filter(Boolean).join(", "), onclick: open }), h("b", { class: "nm" }, name.textContent),
       amount || pill ? h("span", { class: "ln" }, amount ? h("b", { class: "am" + (num.matches(".none10") ? " none10" : "") }, amount) : null, pill ? pill.cloneNode(true) : null) : null, h("span", { class: "sb" }, h("small", null, sub), who ? h("small", { class: "wh" }, who.replace(/^Sample /, "")) : null),
-      main || share ? h("span", { class: "bt" }, main ? by1(main, SHORT[textOf(main)] || textOf(main)) : null, wa ? by1(wa, "Send on WhatsApp", "whatsapp") : null, share ? by1(share, "Share", "share-2") : null) : null].filter(Boolean));
+      /* since 1.16 a row has one round button. It opens what can be done with the record */
+      main || share ? h("span", { class: "bt" }, h("button", { type: "button", "aria-label": "More for " + name.textContent, onclick: function () { choose(name.textContent, [["Open", open, false, ic("eye")]].concat([main && !/^view/i.test(textOf(main)) ? [SHORT[textOf(main)] || textOf(main), function () { main.click(); }, false, ic("circle-check")] : null, wa ? ["Send on WhatsApp", function () { wa.click(); }, false, ic("whatsapp")] : null, share ? ["View and share", function () { share.click(); }, false, ic("share-2")] : null].filter(Boolean))); } }, ic("ellipsis"))) : null].filter(Boolean));
   }
   /* the whole record with every button, from below. A button closes this first, then does its work */
   function peek(title, box) {

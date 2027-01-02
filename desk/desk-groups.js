@@ -61,21 +61,21 @@
     var at = VS.cat15 || "", small = K.small9(); if (at === "az" || searching) return null;
     var to = function (id) { return function () { K.go15("items", id); }; }, has = {}; rows.forEach(function (i) { var c = K.groupOf(i)[0]; (has[c] = has[c] || []).push(i); });
     var shown = G.filter(function (g) { return has[g[0]]; });
-    if (small && !at) return h("div", { class: "cats15" }, shown.map(function (g) {
-      return h("button", { type: "button", onclick: to(g[0]) }, h("i", null, ic(g[2])), h("em", null, has[g[0]].length), h("b", null, g[1]), names(g[3].filter(function (s) { return has[g[0]].some(function (i) { return subOf(i, g) === s[0]; }); }).map(function (s) { return s[1]; })));
-    }).concat(h("button", { type: "button", onclick: to("az") }, h("i", null, ic("list")), h("em", null, rows.length), h("b", null, "All items"), h("small", null, "One list, A to Z"))));
+    if (small && !at) return h("div", { class: "rws16" }, shown.map(function (g) {
+      return K.row16({ pic: "g-" + g[0], name: g[1], n: has[g[0]].length, chart: "g-" + g[0], go: to(g[0]), sub: names(g[3].filter(function (s) { return has[g[0]].some(function (i) { return subOf(i, g) === s[0]; }); }).map(function (s) { return s[1]; })) });
+    }).concat(K.row16({ pic: "g-az", name: "All items", n: rows.length, chart: "items", go: to("az"), sub: "One list, A to Z" })));
     if (!shown.length) return null;
     var g = shown.filter(function (x) { return x[0] === at; })[0] || shown[0], mine = has[g[0]], subs = g[3].map(function (s) { return [s[0], s[1], mine.filter(function (i) { return subOf(i, g) === s[0]; })]; }).filter(function (s) { return s[2].length; });
     var jump = function (id) { return function () { var e = document.getElementById("sub15-" + id); if (e) scrollTo({ top: e.getBoundingClientRect().top + scrollY - (small ? 62 : 90), behavior: "smooth" }); }; };
     var body = subs.map(function (s) { return h("section", { class: "sub15" }, h("h3", { id: "sub15-" + s[0] }, s[1], h("small", null, s[2].length)), list(s[2])); });
-    if (small) return h("div", { class: "in15" }, h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: to("") }, ic("arrow-left")), h("i", null, ic(g[2])), h("b", null, g[1]), h("small", null, count(mine.length))),
+    if (small) return h("div", { class: "in15" }, h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: to("") }, ic("arrow-left")), h("i", { class: "p16" }, K.pic("g-" + g[0])), h("b", null, g[1]), h("small", null, count(mine.length))),
       subs.length > 1 ? h("div", { class: "jump15" }, subs.map(function (s) { return h("button", { type: "button", onclick: jump(s[0]) }, s[1], h("small", null, s[2].length)); })) : null, body);
     return h("div", { class: "wide15" }, h("nav", { class: "tree15 box", "aria-label": "Categories" }, shown.map(function (x) {
-      var on = x === g; return h("div", null, h("button", { type: "button", "aria-current": on ? "true" : null, onclick: to(x[0]) }, ic(x[2]), h("span", null, x[1]), h("small", null, has[x[0]].length)), on ? subs.map(function (s) { return h("button", { type: "button", class: "s15", onclick: jump(s[0]) }, h("span", null, s[1]), h("small", null, s[2].length)); }) : null);
-    }), h("button", { type: "button", onclick: to("az") }, ic("list"), h("span", null, "All items, A to Z"), h("small", null, rows.length))), h("div", { class: "in15" }, h("div", { class: "hd15" }, h("i", null, ic(g[2])), h("b", null, g[1]), h("small", null, count(mine.length))), body));
+      var on = x === g; return h("div", null, h("button", { type: "button", "aria-current": on ? "true" : null, onclick: to(x[0]) }, K.pic("g-" + x[0]), h("span", null, x[1]), h("small", null, has[x[0]].length)), on ? subs.map(function (s) { return h("button", { type: "button", class: "s15", onclick: jump(s[0]) }, h("span", null, s[1]), h("small", null, s[2].length)); }) : null);
+    }), h("button", { type: "button", onclick: to("az") }, K.pic("g-az"), h("span", null, "All items, A to Z"), h("small", null, rows.length))), h("div", { class: "in15" }, h("div", { class: "hd15" }, h("i", { class: "p16" }, K.pic("g-" + g[0])), h("b", null, g[1]), h("small", null, count(mine.length))), body));
   };
   /* from the plain list back to the groups */
-  K.groupBack = function (redraw) { return VS.cat15 === "az" ? h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: function () { K.go15("items", ""); } }, ic("arrow-left")), h("i", null, ic("list")), h("b", null, "All items, A to Z")) : ""; };
+  K.groupBack = function (redraw) { return VS.cat15 === "az" ? h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: function () { K.go15("items", ""); } }, ic("arrow-left")), h("i", { class: "p16" }, K.pic("g-az")), h("b", null, "All items, A to Z")) : ""; };
 
   /* ---------- 4. CATEGORY AND SUB CATEGORY IN THE FORM OF AN ITEM ----------
      The app suggests both while the name is typed. A choice of the person stays */
@@ -129,7 +129,8 @@
   /* ---------- 7. THE SETTINGS PAGE IN GROUPS ----------
      category, name, sign, its settings: [id, name, words to find it by] */
   var C = [
-    ["look", "Look and Home", "palette", [["colours", "Colours and background", "look dark light glass liquid theme colour"], ["letters", "Size of the letters", "font text bigger smaller"], ["lang", "Language", "tamil hindi telugu kannada english second language on papers"], ["home", "Boxes on Home", "widgets tiles edit"], ["clock", "Clock, weather and logo", "time place temperature"]]],
+    ["look", "Look and Home", "palette", [["colours", "Colours and background", "look dark light glass liquid theme colour"], ["letters", "Size of the letters", "font text bigger smaller"], ["lang", "Language", "tamil hindi telugu kannada english second language on papers"], ["home", "Boxes on Home", "widgets tiles edit"], ["clock", "Clock, weather and logo", "time place temperature"], ["install", "Install on this phone", "app icon home screen download mobile"]]],
+    ["ai", "AI assistant", "zap", [["ai", "Name, and which AI answers", "jarvis claude groq gemini openrouter key robot assistant name"]]],
     ["firm", "Company", "building", [["details", "Company details", "name address phone email website gstin pan tagline"], ["bank", "Bank details", "account ifsc branch"], ["kind", "Your business", "kind questions"]]],
     ["papers", "Papers", "file-text", [["design", "Design of papers", "letterhead logo colour columns sections rate shapes"], ["sizes", "Paper sizes", "a4 a5 roll letter"], ["numbers", "Numbers", "next invoice quotation number reference"], ["terms", "Usual terms", "terms conditions subject valid days"], ["wording", "Declaration and warranty", "wording footer"], ["sign", "Signature and seal", "stamp print"]]],
     ["things", "Items and tools", "tags", [["list", "Who changes items", "item list add prices rights"], ["units", "Units", "nos kg metre gst code"], ["tools", "Tools you see", "hide show choose menu"], ["sample", "Sample items", "try example"]]],
@@ -158,12 +159,12 @@
       var small = K.small9(), id = VS.setTab || ""; if (OLD[id]) id = OLD[id]; if (id && (!catOf(id) || !mayOpen(id))) id = ""; if (!id && !small) id = "colours";
       var k = [id, small, K.isAdmin(), document.documentElement.lang].join(); find(); if (k === key) return; key = k;
       root.classList.toggle("wide15", !small); root.classList.toggle("at15", !!id); var c = id && catOf(id);
-      if (small) K.fill(nav, id ? h("div", { class: "in15" }, h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: to("") }, ic("arrow-left")), h("i", null, ic(c[2])), h("b", null, c[1])),
+      if (small) K.fill(nav, id ? h("div", { class: "in15" }, h("div", { class: "hd15" }, h("button", { type: "button", "aria-label": "All categories", onclick: to("") }, ic("arrow-left")), h("i", { class: "p16" }, K.pic("c-" + c[0])), h("b", null, c[1])),
         subsNow(c).length > 1 ? h("div", { class: "jump15" }, subsNow(c).map(function (s) { return h("button", { type: "button", "aria-pressed": String(s[0] === id), onclick: to(s[0]) }, s[1]); })) : null)
-        : h("div", { class: "cats15 tools15" }, C.map(function (c) { var l = subsNow(c); return h("button", { type: "button", onclick: to(l[0][0]) }, h("i", null, ic(c[2])), h("em", null, l.length), h("b", null, c[1]), names(l.map(function (s) { return s[1]; }))); })));
-      else K.fill(nav, h("nav", { class: "tree15 box", "aria-label": "Categories" }, C.map(function (x) { var on = x === c, l = subsNow(x); return h("div", null, h("button", { type: "button", "aria-expanded": String(on), class: on ? "on" : "", onclick: to(l[0][0]) }, ic(x[2]), h("span", null, x[1]), h("small", null, l.length)), on && l.length > 1 ? l.map(function (s) { return h("button", { type: "button", class: "s15", "aria-current": s[0] === id ? "true" : null, onclick: to(s[0]) }, h("span", null, s[1])); }) : null); })));
+        : h("div", { class: "rws16" }, C.map(function (c) { var l = subsNow(c); return K.row16({ pic: "c-" + c[0], name: c[1], n: l.length, go: to(l[0][0]), sub: names(l.map(function (s) { return s[1]; })) }); })));
+      else K.fill(nav, h("nav", { class: "tree15 box", "aria-label": "Categories" }, C.map(function (x) { var on = x === c, l = subsNow(x); return h("div", null, h("button", { type: "button", "aria-expanded": String(on), class: on ? "on" : "", onclick: to(l[0][0]) }, K.pic("c-" + x[0]), h("span", null, x[1]), h("small", null, l.length)), on && l.length > 1 ? l.map(function (s) { return h("button", { type: "button", class: "s15", "aria-current": s[0] === id ? "true" : null, onclick: to(s[0]) }, h("span", null, s[1])); }) : null); })));
       open(id);
-      if (small) K.fill(body, id ? page : null); else K.fill(body, h("div", { class: "hd15" }, h("i", null, ic(c[2])), h("b", null, c[3].filter(function (s) { return s[0] === id; })[0][1]), h("small", null, c[1])), page);
+      if (small) K.fill(body, id ? page : null); else K.fill(body, h("div", { class: "hd15" }, h("i", { class: "p16" }, K.pic("c-" + c[0])), h("b", null, c[3].filter(function (s) { return s[0] === id; })[0][1]), h("small", null, c[1])), page);
     } };
   };
 });

@@ -3987,6 +3987,7 @@
    ========================================================== */
   /* ===== UI helpers ===== */
   var ICON = {
+    "save": "<path d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/><path d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/><path d='M7 3v4a1 1 0 0 0 1 1h7'/>",
     "laugh": "<circle cx='12' cy='12' r='10'/><path d='M18 13a6 6 0 0 1-6 5 6 6 0 0 1-6-5h12Z'/><path d='M9 9h.01'/><path d='M15 9h.01'/>",
     "move": "<path d='M12 2v20'/><path d='m15 19-3 3-3-3'/><path d='m19 9 3 3-3 3'/><path d='M2 12h20'/><path d='m5 9-3 3 3 3'/><path d='m9 5 3-3 3 3'/>",
     "hourglass": "<path d='M5 22h14'/><path d='M5 2h14'/><path d='M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22'/><path d='M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/>",
@@ -5128,13 +5129,12 @@
       h(
         "div",
         { class: "lpage" },
-        h("img", { src: LOGO, alt: "J Fire Safety System", width: "280", height: "147" }),
-        h("h1", null, "J Fire Desk"),
+        h("div", { class: "lpic16" }, h("span", null, h("img", { src: window.JF_MARK, alt: "J Fire Safety System", width: "66", height: "77" })), h("h1", null, "J Fire Desk"), h("p", null, "Fire and safety")),
         h(
           "section",
           { class: "box dark", "aria-label": "Log in" },
-          h("div", { class: "boxhd" }, h("h2", null, "Log in"), h("span", { class: "lockic" }, ic("lock"))),
-          h("p", { class: "sub" }, "Quotations, invoices, stock, visits and the cash dashboard open after login."),
+          h("h2", null, "Welcome"),
+          h("p", { class: "sub" }, "Your papers, payments and customers, in one safe place"),
           note ? h("p", { class: "sub" }, note) : null,
           loginParts(),
           s.guestOn ? guestLogin() : null
@@ -18703,70 +18703,51 @@
           });
         };
       },
-      tile = function (icon, t, sub, fn) {
-        return h("button", { type: "button", onclick: run(fn) }, ic(icon), h("span", null, t), h("small", null, sub));
-      },
       over = function (fn) {
         return function () {
           closeSheet(fn);
         };
       },
+      /* since 1.16 the same six ways stand in every paper and list: view, save, print, mail, WhatsApp, download */
+      tile = function (icon, colour, t, sub, fn) {
+        return h("button", { type: "button", onclick: fn }, h("i", { style: "background:" + colour }, ic(icon)), h("b", null, t), h("small", null, sub));
+      },
+      what = o.title.charAt(0).toUpperCase() + o.title.slice(1),
+      name = safeName(o.name) + ".pdf",
+      mail = o.mail || function () {
+        mailSheet({ title: "Send by mail", to: "", subject: o.name, text: "Hello,\n\nPlease find attached " + o.name + ".\n\nRegards,\n" + (biz().name || ""), files: [blobAtt(name, async function () { return pdf().blob; })] });
+      },
+      wa = o.wa || function () {
+        waSheet({ title: "Send on WhatsApp", text: o.name + "\n" + (biz().name || ""), phone: "", file: pdf });
+      },
       tiles = h(
         "div",
-        { class: "share9" },
-        o.pdf
-          ? h(
-              "button",
-              {
-                type: "button",
-                class: "see9",
-                onclick: function () {
-                  K.viewPaper(o);
-                }
-              },
-              ic("eye"),
-              h("span", null, "View"),
-              h("small", null, "See it first")
-            )
-          : null,
-        o.pdf
-          ? tile("file-text", "PDF", "To send or print", async function () {
-              await hand(pdf(), "PDF");
-            })
-          : null,
-        o.xls
-          ? tile("file-spreadsheet", "Excel", "To check or change", async function () {
-              await hand(await xls(), "Excel file");
-            })
-          : null,
-        o.old
-          ? tile("folder-open", "The old paper", "As it came", function () {
-              return K.getPaper(o.old);
-            })
-          : null,
-        tile(PHONE ? "smartphone" : "monitor-down", "Download", "On " + HERE, async function () {
-          var l = o.pdf ? [pdf()] : [];
-          if (o.xls) l.push(await xls());
-          await keepHere(l, o.dir || "Reports");
-        })
+        { class: "ksix share16" },
+        o.pdf ? tile("eye", "#4a4d57", "View", "On the screen", function () { K.viewPaper(o); }) : null,
+        o.pdf ? tile("save", "#17794a", "Save", "As a PDF", run(async function () { if (o.key) window.JF_SYNC.queuePdf(o.key); await keepHere([pdf()], o.dir || "Reports"); })) : null,
+        o.pdf ? tile("printer", "#2a62c4", "Print", "On paper", run(function () { return printPdf(pdf().blob); })) : null,
+        o.pdf ? tile("mail", "#b85f06", "Mail", "With the PDF", over(mail)) : null,
+        o.pdf ? tile("whatsapp", "#0f7c41", "WhatsApp", PHONE ? "With the PDF" : "Opens the chat", over(wa)) : null,
+        tile("download", "#7a3fe0", "Download", o.xls ? "For Excel" : "On " + HERE, run(async function () { await keepHere([o.xls ? await xls() : pdf()], o.dir || "Reports"); })),
+        o.old ? tile("folder-open", "#4a4d57", "The old paper", "As it came", run(function () { return K.getPaper(o.old); })) : null,
+        o.pdf && PHONE && canShare([{ name: "x.pdf", blob: new Blob(["x"], { type: "application/pdf" }) }]) ? tile("share-2", "#4a4d57", "Another app", "Sends the PDF", run(function () { return hand(pdf(), "PDF"); })) : null
       );
-    return openSheet(
-      "Share " + o.title,
-      h(
-        "div",
-        { class: "stack" },
-        tiles,
-        o.mail || o.wa
-          ? h(
-              "div",
-              { class: "choice" },
-              o.mail ? choiceRow("mail", "Mail", "With the PDF attached", over(o.mail)) : null,
-              o.wa ? choiceRow("whatsapp", "WhatsApp", PHONE ? "With the PDF" : "Opens the chat with a ready text", over(o.wa)) : null
-            )
-          : null
-      ),
-      { guard: false }
-    );
+    return openSheet("View and share", h("div", { class: "stack" }, h("p", { class: "kwhat" }, what), tiles), { guard: false });
+  }
+  /* prints a PDF: its pages are drawn as pictures, and only these go to the printer */
+  async function printPdf(blob) {
+    var lib = await K.pdfReader(),
+      doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, standardFontDataUrl: new URL("./pdfjs/fonts/", document.baseURI).href }).promise,
+      out = [];
+    for (var i = 1; i <= Math.min(doc.numPages, 40); i++) {
+      var g = await doc.getPage(i), v = g.getViewport({ scale: 1 }), V = g.getViewport({ scale: 1500 / v.width }), c = document.createElement("canvas");
+      c.width = Math.round(V.width);
+      c.height = Math.round(V.height);
+      await g.render({ canvas: c, viewport: V }).promise;
+      out.push('<img class="pg16" alt="Page ' + i + '" src="' + c.toDataURL("image/jpeg", 0.92) + '">');
+    }
+    await new Promise(function (ok) { closeSheet(ok); });
+    window.Kit.print("<style>@page{margin:0}</style>" + out.join(""));
   }
 
   /* ==========================================================
@@ -25694,7 +25675,7 @@
       };
     }
     xB = btn(
-      "Share",
+      "View and share",
       "share",
       get(function (k, f, t, nm) {
         shareSheet9({
@@ -25721,6 +25702,11 @@
     });
     what.addEventListener("change", draw);
     draw();
+    /* a list without dates needs no question: the six ways open at once */
+    if (kind && what.value === kind && !hasDates(kind) && !xB.disabled) {
+      xB.click();
+      return;
+    }
     openSheet("Share a list", h("div", { class: "stack" }, fld("Which list", what), when, note), {
       guard: false,
       foot: [xB]
@@ -28587,6 +28573,8 @@
       letters: function () { return [size]; },
       lang: function () { return [K.langPanel()]; },
       home: function () { return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Boxes on Home")), K.homeWidgets())]; },
+      install: function () { return [K.installPanel16()]; },
+      ai: function () { return [K.aiPanel16()]; },
       clock: function () { return [go("Clock, weather and logo", "The tile on your Home: numbers or hands, 12 or 24 hours, the place of the weather, and the logo. Only your own Home changes.", "Change the tile", "clock", K.helloSheet)]; },
       details: function () { return [K.only15("details", form)]; },
       bank: function () { return [K.only15("bank", form)]; },
@@ -30797,6 +30785,7 @@
         { class: "ttl" },
         backB,
         h("img", { src: window.JF_MARK, alt: "", width: "33", height: "38", class: "mark9" }),
+        h("img", { src: window.JF_LOGO, alt: "J Fire", width: "960", height: "506", class: "lg16" }),
         h("div", null, h1, hs)
       ),
       cloud,

@@ -1,5 +1,11 @@
 {
   "trailingSlash": false,
+  "functions": {
+    "api/ai.js": {
+      "maxDuration": 30,
+      "includeFiles": "api/_relay.mjs"
+    }
+  },
   "headers": [
     {
       "source": "/Media/(.*)",

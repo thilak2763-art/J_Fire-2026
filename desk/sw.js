@@ -1,6 +1,6 @@
 /*
   J FIRE DESK, HELPER FILE
-  Version 1.10, 31 December 2026
+  Version 1.16, 2 January 2027
   Created by Trexark, www.trexark.com
 
   Keeps a copy of the app on the phone or computer, so it opens quickly and also without internet.
@@ -10,7 +10,7 @@
 /* The number that stands behind every file name in index.html (?v=...). Change it there and here together, for every version.
    All files of one number belong together: they are kept when the helper is set up, and used at once from then on. So the app starts without waiting for the internet,
    and never mixes files of two versions. The copies of older versions are removed. */
-var V = "1115", KEEP = "jfdesk-" + V;
+var V = "1116", KEEP = "jfdesk-" + V;
 
 /* What is kept */
 var FILES = [
@@ -65,6 +65,13 @@ var FILES = [
   "home9.css",
   "phone9.css",
   "desk-shell.js",
+  "desk-fresh.js",
+  "desk-pics.js",
+  "iso.js",
+  "kit.js",
+  "kit.css",
+  "fresh.css",
+  "login16.webp",
   "config.js",
   "jspdf.umd.min.js",
   "inter.woff2",

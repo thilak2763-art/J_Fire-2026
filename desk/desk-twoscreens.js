@@ -25,9 +25,9 @@
     busy = true;
     root.querySelectorAll("[data-cut]").forEach(function (x) { x.hidden = false; delete x.dataset.cut; }); bar.remove();
     var small = K.small9();
-    if (small && !skip(name)) { busy = false; var redrawn = K.phonePass(root, name); if (redrawn) return; busy = true; } else if (!small) K.phoneOff(root);
+    if (small && !skip(name)) { busy = false; var redrawn = K.phonePass(root, name); if (redrawn) return; busy = true; } else if (!small) { K.phoneOff(root); K.widePics(root, name); }
     if (!skip(name) && !root.querySelector(".design10, .wide15") && !root.matches(".wide15")) {
-      if (small) { /* the stock pages scroll down, so nothing is cut */ if (!K.scrolls(name) && one(root, name)) return; } else {
+      if (small) { /* since 1.16 a phone scrolls, so nothing is cut */ if (!K.scrolls(name) && one(root, name)) return; } else {
       var two = document.documentElement.clientHeight * 2, pad = parseFloat(getComputedStyle(K.$("#frame")).paddingBottom) + (innerWidth >= 1000 ? 17 : 0);
       if (document.documentElement.scrollHeight > two + 4) {
         var l = units(root, []).map(function (x) { var r = x.getBoundingClientRect(); return { el: x, a: r.top + scrollY, b: r.bottom + scrollY }; }).filter(function (x) { return x.b > x.a; });
@@ -80,6 +80,16 @@
     root.querySelectorAll("section, .box, .c9, ul, .stack, .cards, .cols9, .table-wrap, dl, article").forEach(function (x) { if (!x.hidden && x.querySelector("[data-cut]") && !body.some(function (u) { return !u.el.hidden && x.contains(u.el); })) { x.hidden = true; x.dataset.cut = "1"; } });
     bar.replaceChildren(K.pager(page + 1, 1, now + 1, function (n) { at[name] = n - 1; fold(); scrollTo(0, 0); })); root.after(bar);
   }
+  /* a computer: the colour picture in front of each record */
+  K.widePics = function (root, name) {
+    var bar = root.querySelector(".bar"), k = K.chartKey16 && K.chartKey16(name), b = function (icon, t, go) { return h("button", { type: "button", class: "btn w16", onclick: go }, K.ic(icon), t); };
+    if (bar && !root.querySelector(".w16") && (K.T9.by[K.toolOf ? K.toolOf(name) : name])) {
+      if (k && K.charts16()[k]) bar.append(b("chart-column", "Chart", function () { K.chart16(k); }));
+      if (!root.querySelector(':scope [aria-label="Share a list"], :scope [aria-label="Share"]') && !Array.prototype.some.call(bar.querySelectorAll('button'), function (x) { return /^share/i.test(x.textContent.trim()); }) && root.querySelector(".cards, ul.flist, table, .rws16, .bars, dl")) bar.append(b("share-2", "View and share", function () { window.Kit.share(K.scan16(root, name)); }));
+    }
+    root.querySelectorAll(".cards > .rec9, .cards > .dcard").forEach(function (x) { if (x.dataset.px) return; x.dataset.px = "1"; var b = x.querySelector("b:not(.num)"); x.classList.add("wp16"); x.prepend(h("i", { class: "pc16" }, K.pic(K.recPic(name, b ? b.textContent : "")))); });
+    root.querySelectorAll("li[data-item] > button > .ic:first-child").forEach(function (x) { var i = K.byId(K.S.items, x.closest("li").dataset.item); if (i) x.replaceWith(h("i", { class: "pc16" }, K.pic(K.itemPic(i)))); });
+  };
   var seen = new MutationObserver(function (l) { if (!busy && l.some(function (x) { return x.target !== main || x.addedNodes.length; })) fold(); }), t = 0;
   addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { K.VS.per = {}; fold(); }, 120); });
   K.watchFold = function () { main = K.$("#main"); seen.observe(main, { childList: true, subtree: true }); };
