@@ -23,26 +23,23 @@
 .fd17 { display: flex; gap: 9px; } .fd17 .search { flex: 1; min-width: 0; max-width: 420px; } .fd17 .btn { flex: none; }
 .top17 { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .top17 .note { margin: 0; color: var(--onback2); }
 
-/* ---------- 2. HOME ---------- */
-.h17 { min-width: 0; } .ts17 { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 12px; }
-.t17 { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; grid-column: span var(--w17); height: 174px; padding: 16px; border: 0; border-radius: 28px; background: var(--cd16); box-shadow: var(--shine9); color: var(--ink); font-family: var(--f); text-align: left; overflow: hidden; cursor: pointer; }
-.t17 > span, .t17 > small { position: relative; z-index: 1; display: block; } .nm17 { font-size: calc(18px * min(var(--fs), 1.15)); font-weight: 680; line-height: 1.2; letter-spacing: -.015em; }
-.t17 > small { margin-top: 3px; color: var(--mu16); font: 450 calc(13.5px * min(var(--fs), 1.15))/1.3 var(--f); } .t17 > small b { font-weight: inherit; }
-.t17 > .px16 { position: absolute; z-index: 0; right: 8px; bottom: 8px; } .t17 .iso { width: 98px; height: 98px; }
-.t17 > i { position: absolute; left: 14px; bottom: 14px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--sf16); color: var(--ink); } .t17 > i .ic { width: 18px; height: 18px; }
-.t17.red17 { background: linear-gradient(125deg, #a5162a, #5a0a17); box-shadow: none; color: #fff; } .t17.red17 > small { color: #ffd9de; } .t17.red17 > i { background: #fff; color: #5a0a17; }
-.pick17 { display: flex; align-items: center; justify-content: center; gap: 9px; width: max-content; max-width: 100%; margin: 22px auto 0; min-height: 46px; padding: 0 20px; border: 1px dashed var(--onback2, var(--mu16)); border-radius: 23px; background: none; color: var(--onback, var(--ink)); font: 620 calc(15px * var(--fs))/1.2 var(--f); cursor: pointer; } .pick17 .ic { width: 18px; height: 18px; }
-.no17 { padding: 50px 20px 10px; color: var(--onback2); text-align: center; }
-.hd17 { display: none; }
+/* ---------- 2. THE MAIN TOOLS ON HOME ---------- */
+.four18 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
+.four18 > button { display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 58px; padding: 6px 12px 6px 8px; border: 0; border-radius: 22px; background: var(--tile9, var(--pane)); box-shadow: var(--shine9); color: var(--ink); font-family: var(--f); text-align: left; cursor: pointer; }
+.four18 .iso { width: 44px; height: 44px; } .four18 button > span:last-child { flex: 1; min-width: 0; } .four18 b, .four18 small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.four18 span > b { font-size: calc(14.5px * min(var(--fs), 1.15)); font-weight: 660; line-height: 1.25; letter-spacing: -.01em; } .four18 small { color: var(--mu16); font-size: calc(12px * min(var(--fs), 1.15)); line-height: 1.3; } .four18 small b, .four18 small span { display: inline; font-weight: inherit; }
+.four18 > .red18 { background: var(--wine9, linear-gradient(125deg, #6d0e1c, #2b060d)); color: #fff; } .four18 > .red18 small { color: #f0cfd3; } .four18 > .no18 { grid-column: 1 / -1; justify-content: center; } .four18 > .no18 > span { flex: none; }
+.four18.n1 > button, .four18.n3 > button:last-child, .four18.n5 > button:last-child { grid-column: 1 / -1; }
+@media (min-width: 600px) { .four18 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .four18.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .four18.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .four18.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } .four18.n3 > button:last-child, .four18.n5 > button:last-child { grid-column: auto; } .four18.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .four18 { margin-bottom: 12px; } .four18 > button { min-height: 54px; padding-block: 4px; } .grid11 > .four18 { margin: 0; align-content: start; } .four18 > button:hover { filter: brightness(1.04); } }
+.home9.grid11 > .four18.b11 { grid-row: span 3; align-content: stretch; } .home9.grid11 > .four18:is(.n5, .n6) { grid-row: span 5; } .grid11 > .four18 > button { min-height: 0; }
+.dh18 { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 3px; } .dh18 h2 { margin: 0; color: var(--onback); font-size: calc(17.5px * min(var(--fs), 1.15)); font-weight: 680; letter-spacing: -.015em; }
+.dh18 > button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border: 0; border-radius: 16px; background: var(--tile9, var(--pane)); box-shadow: var(--shine9); color: var(--ink); font: 600 12.5px/1 var(--f); cursor: pointer; } .dh18 > button .ic { width: 14px; height: 14px; } .edit11 .dh18 > button { visibility: hidden; }
+.home9.grid11 > .dh18.b11 { grid-column: 1 / -1; grid-row: span 1; align-self: center; } .home9.dash18 { margin-top: 18px; }
+.eight9.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } .eight9:is(.n6, .n3) { grid-template-columns: repeat(3, minmax(0, 1fr)); } @media (min-width: 600px) { .home9.grid11 > .four18.b11 { grid-row: span 2; } }
 
 @media (max-width: 999px) {
-  .four17[data-at="home"] .topbar, .four17[data-at="home"] .mttl { display: none !important; }
-  .four17[data-at="home"] .frame { padding-top: calc(10px + env(safe-area-inset-top)); }
-  .hd17 { display: flex; align-items: center; gap: 11px; height: 48px; margin: 2px 0 18px; color: var(--onback, var(--ink)); }
-  .hd17 > div { flex: 1; min-width: 0; } .hd17 small { display: block; color: var(--onback2, var(--mu16)); font: 450 calc(13px * var(--fs))/1.25 var(--f); } .hd17 b { display: block; overflow: hidden; font: 680 calc(18px * min(var(--fs), 1.15))/1.2 var(--f); letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
-  .hd17 button, #act17 button { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ed16); border-radius: 50%; background: var(--sf16); color: var(--onback, var(--ink)); cursor: pointer; } .hd17 .ic, #act17 .ic { width: 20px; height: 20px; }
-  .hd17 .av17 { width: 46px; height: 46px; background: #000; } .av17 img { width: auto; height: 32px; }
-  .hd17 em { position: absolute; right: -2px; top: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #d90f2b; color: #fff; font: 700 11px/19px var(--f); }
+  #act17 button { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ed16); border-radius: 50%; background: var(--sf16); color: var(--onback, var(--ink)); cursor: pointer; } #act17 .ic { width: 20px; height: 20px; }
 
 /* ---------- 4. TOP OF A PHONE ---------- */
   #act17 { display: flex; gap: 8px; } #act17 .red { border: 0; background: #e3122f; color: #fff; } #act17 .tx17 { width: auto; padding: 0 19px; border-radius: 22px; font: 660 calc(15px * var(--fs))/1 var(--f); }
@@ -101,13 +98,12 @@
 /* ---------- 8. LIQUID GLASS ----------
    Clear panes with bright edges over one soft colour. Only the bars that lie over a moving page blur what is behind them, so scrolling stays smooth */
 :root[data-glass] { --gl17: inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.55), 0 8px 22px -14px rgba(30,10,14,.45);
-  --pane: linear-gradient(160deg, rgba(255,255,255,.66), rgba(255,255,255,.4) 55%, rgba(255,255,255,.52)); --rim14: var(--gl17); --shine9: var(--gl17); --tile9: var(--pane); --cd16: var(--pane); --glass9: rgba(255,255,255,.5); --sf16: rgba(255,255,255,.46); --ed16: rgba(255,255,255,.6); --mu16: #3b3740; --muted: #3f3b45; --bar16: rgba(255,255,255,.5); --kglass: rgba(255,255,255,.62); --kpage: var(--back); --sh16: none; }
+  --cd16: var(--pane); --sf16: rgba(255,255,255,.46); --ed16: rgba(255,255,255,.6); --mu16: #3b3740; --muted: #3f3b45; --bar16: rgba(255,255,255,.5); --kglass: rgba(255,255,255,.62); --kpage: var(--back); --sh16: none; }
 :root[data-glass][data-mode="dark"] { --gl17: inset 0 1.5px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.18), inset 0 0 0 1px rgba(255,255,255,.18);
-  --pane: linear-gradient(160deg, rgba(255,255,255,.19), rgba(255,255,255,.1) 55%, rgba(255,255,255,.14)); --glass9: rgba(255,255,255,.12); --sf16: rgba(255,255,255,.15); --ed16: rgba(255,255,255,.22); --mu16: rgba(255,255,255,.82); --muted: rgba(255,255,255,.8); --bar16: rgba(40,38,44,.5); --kglass: rgba(40,38,44,.62); --kglink: #fff; --kgred: #ffb3bd; }
+  --sf16: rgba(255,255,255,.15); --ed16: rgba(255,255,255,.22); --mu16: rgba(255,255,255,.82); --muted: rgba(255,255,255,.8); --bar16: rgba(40,38,44,.5); --kglass: rgba(40,38,44,.62); --kglink: #fff; --kgred: #ffb3bd; }
 [data-glass] .panel { --cd16: var(--soft); --sf16: var(--tile); --ed16: var(--line); --muted: #5d5a63; } [data-glass][data-mode="dark"] .panel { --muted: #b9b9c0; }
-[data-glass] :is(.g17 i, .ig17 i, .ct17 > button, .hd17 button, #act17 button, .rw16, .hid17) { border-color: transparent; box-shadow: var(--gl17); } [data-glass] .ct17 [aria-pressed="true"] { box-shadow: none; } [data-glass] .hid17 { border: 0; background: var(--sf16); }
+[data-glass] :is(.g17 i, .ig17 i, .ct17 > button, #act17 button, .rw16, .hid17) { border-color: transparent; box-shadow: var(--gl17); } [data-glass] .ct17 [aria-pressed="true"] { box-shadow: none; } [data-glass] .hid17 { border: 0; background: var(--sf16); }
 [data-glass] .g17 .on17 i, [data-glass] .kpick .kpon i { box-shadow: inset 0 0 0 2px #e3122f; } [data-glass] #act17 .red { background: rgba(227,18,47,.9); }
-[data-glass] .t17.red17 { background: linear-gradient(125deg, rgba(214,24,50,.82), rgba(120,10,30,.78)); box-shadow: var(--gl17); } [data-glass] .hd17 .av17 { background: #000; }
 @media (max-width: 999px) {
   [data-glass] .tabs .bar9 { background: var(--bar16) !important; box-shadow: var(--gl17), 0 10px 26px rgba(0,0,0,.25) !important; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); } [data-glass] .tabs .bar9 button { color: var(--onback) !important; } [data-glass] .tabs .bar9 button[aria-current] { background: rgba(255,255,255,.3) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.6) !important; color: var(--onback) !important; }
   [data-glass] .tabs .new13 { background: rgba(227,18,47,.92) !important; box-shadow: inset 0 1.5px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.2), 0 10px 22px rgba(160,0,20,.35) !important; }

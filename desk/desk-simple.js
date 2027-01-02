@@ -1,11 +1,11 @@
 /* ==========================================================
    THE SIMPLER DESK, new in version 1.17
-   Home holds four tiles, All tools shows thirty tools in six groups of five, and the other tools are hidden with their records safe.
+   Home has a box with four tiles, All tools shows thirty tools in six groups of five, and the other tools are hidden with their records safe.
 
    PARTS
    1  The six groups, and the tools that are hidden
    2  A grid with five in a row, and the line that says what a tool has now
-   3  Home with four tiles
+   3  The tiles of the main tools on Home
    4  Choosing the tools on Home, and the tools the company sees
    5  The buttons at the top of a page on a phone
    6  More pages, from Settings
@@ -65,40 +65,22 @@
     return x ? h("small", null, h("b", null, x[0]), " ", h("span", null, x[1])) : h("small", null, h("span", null, WORDS[id] || t.one));
   }
 
-  /* ---------- 3. HOME WITH FOUR TILES ---------- */
+  /* ---------- 3. THE MAIN TOOLS ON HOME ---------- */
   var FIRST = ["quotes", "bills", "receipts", "items"];
   function kept(k) { var m = K.myself()[k]; if (m != null && !Y.guest) return m; try { var p = JSON.parse(Y.pref(k) || "null"); return p != null ? p : m; } catch (e) { return m; } }
   function keep(k, v) { Y.pref(k, JSON.stringify(v)); if (!Y.guest) { var o = {}; o[k] = v; K.saveMe(o).catch(function () {}); } }
   K.home17 = function () { var l = kept("t17"); l = (Array.isArray(l) ? l : FIRST).filter(function (id) { return T.by[id]; }); return T.shown(l); };
-  /* the Home with boxes of the versions before is one press away in Settings */
-  K.boxHome17 = function () { return kept("home17") === "boxes"; };
-  K.setHome17 = function (v) { keep("home17", v); K.refresh(); };
-  /* how wide each tile is, in twentieths: a wide one and a small one, then two alike, and again. One that is left over takes the whole row */
-  function wide(n, all) { var p = [12, 8, 10, 10]; return n === all - 1 && all % 2 ? 20 : p[n % 4]; }
   function label(id) { return { receipts: "Payments", stock: "Stock", visits: "Visits", counter: "Counter sale" }[id] || (K.brief17(id)); }
-  var oldHome = K.homeView9;
-  K.homeView9 = function () {
-    var box = null, root = h("div", { class: "h17" }), el = h("div", null, root), last = null;
-    function four() {
-      var ids = K.home17(), me = K.nameOf(Y.state().guest ? "guest" : Y.state().email) || K.biz().name || "", n = +((/\d+/.exec(K.$(".bell9").getAttribute("aria-label") || "") || [0])[0]);
-      var tiles = ids.map(function (id, i) { return h("button", { type: "button", class: "t17" + (i ? "" : " red17"), style: "--w17:" + wide(i, ids.length), onclick: function () { K.openTool(id); } }, h("span", { class: "nm17" }, label(id)), now(id), K.pic(id), h("i", null, ic("arrow-right"))); });
-      K.fill(root, h("div", { class: "hd17" }, h("button", { type: "button", class: "av17", "aria-label": "Account and menu", onclick: function () { K.me9(function () { var a = K.$("#acct"); a.dataset.go = "1"; a.click(); delete a.dataset.go; }); } }, h("img", { src: window.JF_MARK, alt: "", width: "33", height: "38" })), h("div", null, h("small", null, "Welcome back"), h("b", { translate: "no" }, me)), h("button", { type: "button", "aria-label": "Search", onclick: K.searchSheet }, ic("search")), h("button", { type: "button", "aria-label": n ? "Needs attention, " + n : "Needs attention", onclick: function () { K.$(".bell9").click(); } }, ic("bell"), n ? h("em", null, n > 99 ? "99+" : n) : null)),
-        tiles.length ? h("div", { class: "ts17 n" + Math.min(tiles.length, 9) }, tiles) : h("p", { class: "note no17" }, "Your Home is empty. Choose the tools you want here."),
-        h("button", { type: "button", class: "pick17", onclick: function () { K.nav("home-tiles"); } }, ic("plus"), h("span", null, "Choose tools for Home")));
-    }
-    return { title: function () { return "Home"; }, sub: function () { return K.longDate(day()) + (Y.guest ? ", sample records" : ""); }, el: el, refresh: function () {
-      var b = K.boxHome17(); if (b && !box) box = oldHome(); if (b !== last) { last = b; K.fill(el, b ? box.el : root); }
-      document.body.classList.toggle("four17", !b); if (b) return box.refresh(); K.boxes.clear(); four();
-    } };
+  /* one box of Home: a tile for each chosen tool. A phone has two beside each other, a computer up to six */
+  K.tiles18 = function () {
+    var ids = K.home17();
+    return h("section", { class: "four18 n" + Math.min(ids.length, 6) }, ids.length ? ids.map(function (id, i) { return h("button", { type: "button", class: i ? null : "red18", onclick: function () { K.openTool(id); } }, K.pic(id), h("span", null, h("b", null, label(id)), now(id))); })
+      : h("button", { type: "button", class: "no18", onclick: function () { K.nav("home-tiles"); } }, ic("plus"), h("span", null, h("b", null, "Choose your main tools"))));
   };
   var oldWidgets = K.homeWidgets;
   K.homeWidgets = function () {
-    var b = K.boxHome17(), go = function (v) { return function () { if (v !== b) { K.setHome17(v ? "boxes" : ""); K.$("#w17").replaceWith(K.homeWidgets()); } }; };
-    return h("div", { class: "stack", id: "w17" }, h("div", { class: "seg", role: "group", "aria-label": "Kind of Home" }, h("button", { type: "button", "aria-pressed": String(!b), onclick: go(false) }, "Tiles"), h("button", { type: "button", "aria-pressed": String(b), onclick: go(true) }, "Boxes")),
-      b ? oldWidgets() : h("div", { class: "stack" }, h("p", { class: "note" }, "On your Home: " + (K.home17().map(label).join(", ") || "nothing yet") + "."), h("div", null, btn("Choose tools for Home", "plus", function () { K.nav("home-tiles"); }, "small"))));
+    return h("div", { class: "stack", id: "w17" }, h("p", { class: "note" }, "Main tools on your Home: " + (K.home17().map(label).join(", ") || "none yet") + "."), h("div", null, btn("Choose your main tools", "layout-grid", function () { K.nav("home-tiles"); }, "small")), oldWidgets());
   };
-  /* Create, the search and the edit button of the old Home */
-  var oldEdit = K.editHome; K.editHome = function () { if (K.boxHome17()) oldEdit(); else K.nav("home-tiles"); };
 
   /* ---------- 4. CHOOSING ---------- */
   K.pages9["home-tiles"] = function () {
@@ -107,10 +89,10 @@
     function draw() {
       if (!on) on = K.home17().slice();
       var g = function (ids) { return K.grid17(T.shown(ids), { on: function (id) { return on.indexOf(id) + 1; }, go: function (id) { var n = on.indexOf(id); if (n >= 0) on.splice(n, 1); else if (on.length > 11) return K.toast("Twelve tiles are the most", true); else on.push(id); draw(); } }); }, o = K.others17();
-      K.fill(root, h("div", { class: "top17" }, h("p", { class: "note" }, "Tap a tool to put it on Home. The number is its place."), h("button", { type: "button", class: "btn primary", onclick: done }, ic("check"), "Done")), GROUPS.map(function (x) { return K.sec17(x[1], null, g(x[3])); }), o.length ? K.sec17("Others", null, g(o)) : null);
+      K.fill(root, h("div", { class: "top17" }, h("p", { class: "note" }, "Tap a tool to put its tile on Home. The number is its place."), h("button", { type: "button", class: "btn primary", onclick: done }, ic("check"), "Done")), GROUPS.map(function (x) { return K.sec17(x[1], null, g(x[3])); }), o.length ? K.sec17("Others", null, g(o)) : null);
     }
     K.act17["home-tiles"] = function () { return [["check", "Done", done, "red"]]; };
-    return { title: function () { return "Tools on Home"; }, sub: function () { return on ? plural(on.length, "tile") : ""; }, el: root, refresh: draw };
+    return { title: function () { return "Main tools"; }, sub: function () { return on ? plural(on.length, "tile") : ""; }, el: root, refresh: draw };
   };
   /* which tools the whole company sees */
   K.pages9.choose = function () {

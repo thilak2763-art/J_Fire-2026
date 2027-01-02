@@ -18,11 +18,11 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "Four tiles and nothing else", "Each tile opens a tool and says what waits in it. The first ones are Quotations, Invoices, Payments and Items. On top are the search and the bell with what needs attention. Press the round logo for your account, History and Help."],
-      ["widget", "Choose your tiles", "Press Choose tools for Home under the tiles. Tap a tool to put it on Home, and tap it again to take it off. The number is its place. Press Done to keep it. Everybody has their own Home."],
+      ["home", "Home", "On top stand the logo, the time and the weather. Below them are your main tools, what is to collect, the tasks of today, the calendar and the small tools. Further down is the dashboard with charts. Press the round letter on top for your account, History and Help."],
+      ["widget", "Choose your main tools", "Press and hold one of the tiles on Home, or open Settings, Look and Home, Home. Then press Choose your main tools. Tap a tool to put its tile on Home, and tap it again to take it off. The number is its place. Press Done to keep it."],
       ["create", "Make something new", "On a phone, press the round red button beside the bar at the bottom. On a computer, Create stands on top. Choose a quotation, an invoice, a payment, an item and more. Each has its own picture."],
-      ["select", "Select several at once", "Press and hold one row or tile, then tap the others. At the bottom stand Share and Delete, and for items also Move and Edit price. Delete asks first, and Undo brings everything back for a few seconds. On a computer press Select, or hold Ctrl and click."],
-      ["boxes", "The Home with boxes", "Settings, then Look and Home, then Home: choose Boxes for the Home with charts, clock, weather and news. Press Edit there to move, resize or add a box. Tiles brings the four tiles back."],
+      ["select", "Select several at once", "Press and hold one row or tile, then tap the others. At the bottom stand Share and Delete, and for items also Move and Edit price. Only an admin sees Delete. It asks first, and Undo brings everything back for a few seconds. On a computer press Select, or hold Ctrl and click."],
+      ["boxes", "Change Home and the dashboard", "Press Edit. Pull a box by the sign with four arrows, or pull its corner to change the size. The cross takes it out, and Add a box brings charts, stock, service, notes and more. As at the start brings the first Home back. Your Home changes for you only."],
       ["top", "The small tile on top", "Day or night, saved in Drive, and what needs attention. Press one to change it or to see more."],
       ["alltools", "Find any tool", "All tools shows 30 tools in six groups, five in a row. The glass on top finds one by its name. The button beside it opens Choose tools, where an admin shows or hides a tool for the team. A hidden tool keeps its records. The bars beside a group open its chart."],
       ["chart", "Charts of everything", "Press Chart above a list, or the button with the bars beside a category. Choose day, week, month or year. Press a bar to see its numbers. Money in and out, sales less costs, items sold, visits and more stand in the line on top."],
@@ -83,7 +83,7 @@
     ]],
     ["palette", "Look and settings", "Make it yours", [
       ["setcats", "Every setting has its place", "Settings shows its categories as tiles. More pages holds History, Backup, Branches, Bring in a list and the company page. Open one and press the setting you want, or type a word under Find a setting."],
-      ["look", "Black, cream or any colour", "Settings, then Look and Home, then Colours and background. The desk starts in black when your phone is dark, and in cream when it is light. Liquid glass gives clear tiles with bright edges over any colour you pick. Plain takes one colour. The letters turn white or black by themselves, so you can always read them."],
+      ["look", "Dark, light or any colour", "Settings, then Look and Home, then Colours and background. The desk starts dark, with soft glass curves behind every page. Pick Light, Dark or Full colour, and any background colour. Black and cream, and Plain, are there too. The letters turn white or black by themselves, so you can always read them."],
       ["size", "Bigger letters", "Four sizes for the whole app. Papers and PDFs keep their own size."]
     ]]
   ];
@@ -147,7 +147,7 @@
     ["Look", [
       ["What do the bars and the number on top show?", "How good the connection is and its speed, measured with one small file when you open the app and every ten minutes. The signal bars of the phone itself cannot be read by a web app. Press them to measure again."],
       ["The stock list is too long", "Five stand in a row, and Filter shows only what you need. On Items, Filter stands behind the button with the sliders."],
-      ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. Black and cream is the start. Liquid glass and Plain take any background colour, in light, dark or full colour."],
+      ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. The start is dark with liquid glass. Any background colour works, in light, dark or full colour, and Black and cream is there too."],
       ["Where is Money on my phone?", "Press All tools in the bar. Payments has received money, what is still to collect, expenses, credit notes and GST."],
       ["What is taken from my letterhead?", "Only the design: colours, shapes, the side of the logo and the kind of letters. The words, numbers and bank details on it are not read, and the file is not saved. It works with PDF, Word (docx) and pictures."],
       ["The weather is not there", "It needs a signal, and it goes away when it is older than three hours. Press the tile and look at the place."],

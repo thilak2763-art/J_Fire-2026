@@ -140,7 +140,7 @@
 .clock9w { display: flex; align-items: center; justify-content: center; gap: 12px; } .clock9w svg { width: 72px; height: 72px; fill: none; stroke: #f4f4f5; stroke-width: 2; stroke-linecap: round; } .clock9w circle { stroke: rgba(255,255,255,.35); } .clock9w .pin { fill: #e3122f; stroke: none; } .clock9w .hand { stroke-width: 5; } .clock9w .thin { stroke-width: 3; } .clock9w b { display: block; font-size: calc(19px * var(--fs)); font-weight: 650; } .clock9w small { display: block; }
 @media (max-width: 999px) {
   .home9.ph9 { display: flex; flex-direction: column; gap: 10px; }
-  .home9.ph9.fits { height: calc(100svh - var(--top9, 60px) - 74px - env(safe-area-inset-bottom, 0px)); }
+  .home9.ph9.fits { height: calc(100svh + var(--four18, 0px) - var(--top9, 60px) - 74px - env(safe-area-inset-bottom, 0px)); }
   .ph9 > * { flex: none; }
   .ph9 button { font-family: var(--f); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .pair9 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; height: calc(122px * var(--fs)); }

@@ -58,7 +58,8 @@
   Kit.pickWith({ in: "#main", acts: function (ids) {
     var items = ids.length ? ids.every(function (p) { return /^items\//.test(p); }) : /^(items|stock)$/.test(K.current()), a = [["Share", "share-2", share]];
     if (look()) return a; if (items) a.push(["Move", "folder-input", move], ["Edit price", "tag", price]);
-    return a.concat([["Delete", "trash-2", remove, true]]);
+    /* only an admin deletes several at once */
+    return K.isAdmin() ? a.concat([["Delete", "trash-2", remove, true]]) : a;
   } });
 
   /* ---------- 3. SHARE, MOVE, EDIT PRICE ---------- */
@@ -112,6 +113,7 @@
     return { ops: [{ path: p, x: true }], pdf: PAPER.test(p) ? p : "" };
   }
   function remove(ids) {
+    if (!K.isAdmin()) return K.toast("Only an admin can delete several at once", true);
     var X = ids.map(opsOf), ok = X.filter(function (x) { return x.ops; }), no = X.filter(function (x) { return x.no; }).map(function (x) { return x.no; }), items = ids.every(function (p) { return /^items\//.test(p); }), what = plural(ok.length, items ? "item" : "record");
     if (!ok.length) return K.toast(no[0] ? no[0].charAt(0).toUpperCase() + no[0].slice(1) + "." : "There is nothing to delete", true);
     var names = ids.filter(function (p, n) { return X[n].ops; }).map(function (p) { return name(p.split("/")[0], rec(p)); }), pays = ids.reduce(function (n, p) { return n + (/^invoices\//.test(p) ? K.receiptsOf(p.split("/")[1]).length : 0); }, 0);

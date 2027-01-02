@@ -261,7 +261,6 @@
     S.amc.forEach(function (a) { if (a.nextService) out.push({ kind: "care", date: a.nextService, text: "AMC service at " + (a.client || "customer"), go: function () { K.amcSheet(a); } }); });
     S.warranties.forEach(function (w) { if (w.nextInspection) out.push({ kind: "care", date: w.nextInspection, text: "Yearly inspection at " + (w.custName || "customer"), go: function () { K.warrantySheet(w); } }); });
     S.amc.forEach(function (a) { if (a.renew) out.push({ kind: "care", date: a.renew, text: "AMC renewal of " + (a.client || "customer"), go: function () { K.amcSheet(a); } }); });
-    S.amc.forEach(function (a) { if (a.renew) out.push({ kind: "care", date: a.renew, text: "AMC renewal of " + (a.client || "customer"), go: function () { K.amcSheet(a); } }); });
     return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   };
   page("servicedue", function (root) {

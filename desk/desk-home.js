@@ -286,11 +286,13 @@
   };
   function eight() {
     var name = {}; EIGHT.forEach(function (x) { name[x[0]] = x[1]; });
-    return h("div", { class: "eight9", id: "often9", role: "group", "aria-label": "Used most" }, K.byUse9("home", EIGHT.map(function (x) { return x[0]; })).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
+    /* what stands in the main tools above is not shown twice */
+    var top = K.home17 ? K.home17() : [], ids = EIGHT.map(function (x) { return x[0]; }).filter(function (id) { return top.indexOf(id) < 0; });
+    return h("div", { class: "eight9 n" + ids.length, id: "often9", role: "group", "aria-label": "Used most" }, K.byUse9("home", ids).map(function (id) { return h("button", { type: "button", onclick: function () { if (id === "today") K.nav("today"); else K.openTool(id); } }, h("i", { class: K.INK9[id] || "" }, ic(id === "today" ? "alarm-clock" : T.by[id].icon)), h("span", null, name[id])); }));
   }
   /* the tools this person uses most: the first four, then the next four */
   function often() {
-    var l = K.often9(8), mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: "p16" }, K.pic(id)), h("span", null, K.brief9(id))); }))); };
+    var top = K.home17 ? K.home17() : [], l = K.often9(8 + top.length).filter(function (id) { return top.indexOf(id) < 0; }); ["customers", "expenses", "purchases", "visits", "suppliers", "challans", "files", "amc", "stock", "reports"].forEach(function (id) { if (l.indexOf(id) < 0 && top.indexOf(id) < 0 && T.by[id] && T.shown([id]).length) l.push(id); }); l = l.slice(0, 8); var mk = function (title, ids) { return h("section", { class: "c9 use9" }, h("h2", null, title), h("div", null, ids.map(function (id) { var t = T.by[id]; return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: K.INK9[id] || null }, ic(t.icon)), h("span", null, K.brief9(id))); }))); };
     return h("div", { class: "uses9", id: "often9" }, mk("Used most", l.slice(0, 4)), mk("Also used often", l.slice(4, 8)));
   }
   function todayBox() {
@@ -317,9 +319,9 @@
       if (!root.isConnected || root.classList.contains("grid11")) return;
       if (!wide.matches) {
         /* a low screen: the calendar shows one week, then the tools stand closer */
-        root.className = "home9 fits ph9"; root.style.setProperty("--top9", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
+        root.className = "home9 fits ph9"; /* the main tools come on top of what fits, so the page scrolls by their height */ var ft = root.querySelector(".four18"); root.style.setProperty("--four18", ft ? ft.offsetHeight + 10 + "px" : "0px"); root.style.setProperty("--top9", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
         var full = function () { return root.scrollHeight > root.clientHeight + 1 || Array.prototype.some.call(root.querySelectorAll(".cr9, .cl9, .g9"), function (x) { return x.offsetParent && x.scrollHeight > x.clientHeight + 1; }); };
-        ["low1", "low2", "low3", "low4"].some(function (c) { if (!full()) return true; root.classList.add(c); });
+        (ft ? [] : ["low1", "low2", "low3", "low4"]).some(function (c) { if (!full()) return true; root.classList.add(c); });
         if (root.scrollHeight > root.clientHeight + 1) root.classList.remove("fits");
         return;
       }

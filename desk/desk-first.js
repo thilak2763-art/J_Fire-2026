@@ -1,8 +1,8 @@
 /* J FIRE DESK. What has to be known before anything is drawn: version, logo, Google login, look. Until version 8 this stood in index.html. Created by Trexark, www.trexark.com */
 /* The version that shows on the login page and at the bottom of the Settings page */
-window.JF_VERSION = "version 1.17, 2 January 2027";
+window.JF_VERSION = "version 1.18, 2 January 2027";
 /* Goes up with every version. The same number stands in the first lines of index.html, behind every file name there, and in sw.js */
-window.JF_BUILD = 1117;
+window.JF_BUILD = 1118;
 /* Who made this app. It shows on the start screen, the login page, the menu and the Account page. */
 window.JF_CREATOR = { name: "Trexark", url: "https://www.trexark.com" };
 /* The company logo, as text. JF_LOGO: the whole logo on black, for the login page and every PDF and Excel file. JF_MARK: the shield alone, for small places. */
@@ -26,8 +26,8 @@ if (/^\/desk\/?$/.test(location.pathname)) history.replaceState(null, "", "/desk
    Letters: every tone the picture may have is moved until letters on it reach a contrast of 4.6 to 1 or more, whatever colour is picked. */
 window.JF_LOOK = function () {
   var r = document.documentElement, s = r.style, m = "", c = "", f = "", g = "", d = "";
-  try { m = localStorage.getItem("jfmode"); d = localStorage.getItem("jfstd") || ""; if (m === null) m = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : ""; c = localStorage.getItem("jfback") || ""; f = localStorage.getItem("jffont") || ""; g = localStorage.getItem("jfglass") || ""; } catch (e) {}
-  var ok = /^#[0-9a-f]{6}$/i.test(c), std = (d === "1" || (!d && !c && !g)) && m !== "own", glass = !std && g !== "0", own = m === "own" && ok, dark = m === "dark", W = [255, 255, 255], B = [0, 0, 0];
+  try { m = localStorage.getItem("jfmode"); d = localStorage.getItem("jfstd") || ""; m = m === null ? "dark" : m; c = localStorage.getItem("jfback") || ""; f = localStorage.getItem("jffont") || ""; g = localStorage.getItem("jfglass") || ""; } catch (e) {}
+  var ok = /^#[0-9a-f]{6}$/i.test(c), std = d === "1" && m !== "own", glass = !std && g !== "0", own = m === "own" && ok, dark = m === "dark", W = [255, 255, 255], B = [0, 0, 0];
   if (!ok) c = "#5a6572";
   var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }),
     lin = function (a) { a = a.map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; },
@@ -40,7 +40,7 @@ window.JF_LOOK = function () {
   ["--back", "--onback", "--onback2", "--glass9", "--bg14"].forEach(function (x) { s.removeProperty(x); });
   /* the colour itself, for the Home button and other marks, with letters that can be read on it */
   s.setProperty("--ac", c); var pale0 = con(v, W) < 3.6; s.setProperty("--onac", pale0 ? "#141414" : "#fff"); s.setProperty("--ac2", css(mix(v, pale0 ? W : B, 0.28)));
-  /* since 1.16 the start look is black, and cream in the light one. Liquid glass and one colour are still there, in Settings */
+  /* black and cream can be chosen in Settings. The start look is the liquid glass */
   if (std) { s.setProperty("--back", dark ? "#0a0a0c" : "#f6eedd"); s.setProperty("--onback", dark ? "#fff" : "#1d1812"); s.setProperty("--onback2", dark ? "#b9b9c0" : "#655c4d"); s.setProperty("--ac", "#e3122f"); s.setProperty("--onac", "#fff"); s.setProperty("--ac2", "#b40d22"); }
   if (own || glass) {
     var base = own ? v : tone(v, dark ? 0.86 : 0.84, 8), soft = ink;
@@ -59,9 +59,14 @@ window.JF_LOOK = function () {
     if (was.indexOf(key + "|data:image/jpeg") === 0) was = was.slice(key.length + 1); else {
     was = ""; cv = document.createElement("canvas"); x = cv.getContext("2d", { willReadFrequently: true });
     cv.width = cv.height = N; x.scale(N / 1000, N / 1000); x.fillStyle = css(base); x.fillRect(0, 0, 1000, 1000);
-        /* since 1.17: one colour with soft light in it, as behind the clear glass of a phone. The bright edges belong to the panes, not to the picture */
-    var spot = function (cx, cy, rr, t) { var q = x.createRadialGradient(cx, cy, 0, cx, cy, rr); q.addColorStop(0, css(t)); q.addColorStop(0.45, css(mix(t, base, 0.42))); q.addColorStop(1, css(base).replace("rgb", "rgba").replace(")", ",0)")); x.fillStyle = q; x.fillRect(0, 0, 1000, 1000); };
-    spot(190, 130, 430, one); spot(930, 420, 380, one); spot(140, 800, 480, two); spot(860, 920, 360, one); spot(560, 560, 260, dark ? two : pale);
+    var glow = function (cx, cy, rr) { var q = x.createRadialGradient(cx, cy, 0, cx, cy, rr); q.addColorStop(0, css(two)); q.addColorStop(0.5, css(mix(two, base, 0.35))); q.addColorStop(1, css(base).replace("rgb", "rgba").replace(")", ",0)")); x.fillStyle = q; x.fillRect(0, 0, 1000, 1000); };
+    glow(150, 130, 560); glow(880, 780, 600);
+    /* a drop: a tone that runs from a to b, a soft shadow under it, and a bright rim, made of a few thin lines over each other */
+    [["M-60 420C120 300 260 330 380 430S560 640 760 560 960 330 1080 380V-60H-60Z", pale, one, 200, 560, 720, 40], ["M300 -60C250 90 330 190 450 210S690 170 720 60 660 -60 640 -80Z", one, pale, 340, -40, 640, 230], ["M-60 700C60 610 210 620 330 700S470 900 640 880 880 720 1080 790V1080H-60Z", one, pale, 60, 640, 760, 1040], ["M610 700C610 630 660 590 720 600S820 660 800 730 730 830 670 810 610 770 610 700Z", pale, two, 640, 600, 790, 820], ["M90 520C100 470 150 450 195 470S250 540 225 585 160 630 122 610 82 570 90 520Z", pale, two, 100, 460, 230, 620]].forEach(function (d) {
+      var o = new Path2D(d[0]), q = x.createLinearGradient(d[3], d[4], d[5], d[6]), i; q.addColorStop(0, css(d[1])); q.addColorStop(1, css(d[2]));
+      x.strokeStyle = "rgba(0,0,0," + low / 9 + ")"; for (i = 1; i < 8; i++) { x.lineWidth = i * 7; x.stroke(o); } x.fillStyle = q; x.fill(o);
+      x.strokeStyle = "rgba(255,255,255," + lit / 4 + ")"; for (i = 1; i < 5; i++) { x.lineWidth = i * 1.9; x.stroke(o); }
+    });
     was = cv.toDataURL("image/jpeg", 0.92); try { localStorage.setItem("jfpic", key + "|" + was); } catch (e) {}
     }
     s.setProperty("--bg14", "url(" + was + ")");
@@ -74,7 +79,5 @@ window.JF_LOOK = function () {
   var t = document.querySelector('meta[name="theme-color"]'); if (t) t.content = std ? (dark ? "#0a0a0c" : "#f6eedd") : own ? c : glass ? css(base) : dark ? "#0b0b0c" : "#dfdfe2";
 };
 window.JF_LOOK();
-/* somebody who never chose light or dark gets what the phone has */
-if (window.matchMedia) try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { window.JF_LOOK(); dispatchEvent(new Event("jflook")); }); } catch (e) {}
 /* the helper file that keeps the app for offline use */
 addEventListener("load", function () { if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(function () {}); });
