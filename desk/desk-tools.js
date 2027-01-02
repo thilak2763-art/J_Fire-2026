@@ -440,8 +440,8 @@
     { id: "visits", name: "Visits and jobs", one: "Visit", icon: "hard-hat", hint: "Site visits with a report the customer can sign", view: "visits", add: function () { K.visitSheet(null); } },
     { id: "amc", name: "Service contracts (AMC)", one: "AMC", icon: "wrench", hint: "Yearly contracts, their visits and renewals", view: "amc", add: function () { K.amcSheet(null); } },
     {
-      id: "units", name: "Extinguisher cards", one: "Unit", icon: "qr-code", hint: "One card for each extinguisher, lift, AC or machine, with its history",
-      f: [["name", "What it is", "text", { need: 1, h: "For example: ABC powder, 6 kg" }], ["kind", "Kind", "pick", { o: ["Fire extinguisher", "Hose reel or hydrant", "Alarm or detector", "Pump", "Lift", "AC unit", "Machine", "Vehicle", "Other"] }], ["custName", "Customer", "customer", { need: 1 }], ["number", "Number on the unit", "text"], ["place", "Where it stands", "text"], ["date", "Installed on", "date"], ["refilled", "Last refill or service", "date"], ["refillM", "Every (months)", "num", { d: 12 }], ["tested", "Last pressure test", "date"], ["testM", "Test every (months)", "num", { d: 36, h: "As your standard asks for this kind" }], ["out", "Taken out of use", "yesno"], NOTE]
+      id: "units", name: "Unit cards", one: "Unit", tip: "Usual times in the Indian standard IS 2190. Powder: refill 36 months, water and foam 24, CO2 and clean agent 60. Pressure test 36, for CO2 60. End of life after 10 years, CO2 after 15.", icon: "qr-code", hint: "One card for each extinguisher, lift, AC or machine, with its history",
+      f: [["name", "What it is", "text", { need: 1, h: "For example: ABC powder, 6 kg" }], ["kind", "Kind", "pick", { o: ["Fire extinguisher", "Hose reel or hydrant", "Alarm or detector", "Pump", "Lift", "AC unit", "Machine", "Vehicle", "Other"] }], ["custName", "Customer", "customer", { need: 1 }], ["number", "Number on the unit", "text"], ["place", "Where it stands", "text"], ["date", "Installed on", "date"], ["refilled", "Last refill or service", "date"], ["refillM", "Every (months)", "num", { d: 12 }], ["tested", "Last pressure test", "date"], ["testM", "Test every (months)", "num", { d: 36, h: "As your standard asks for this kind" }], ["made", "Made in (year)", "num"], ["end", "End of life", "date"], ["out", "Taken out of use", "yesno"], NOTE]
     },
     { id: "servicedue", name: "Service due", one: "Service due", icon: "bell-ring", hint: "Contracts, warranties, refills and maintenance that come up", page: true },
     {
@@ -534,7 +534,7 @@
         get1.push(function (r) { r[k] = kind === "num" || kind === "money" ? (el.value === "" ? "" : num(el.value)) : el.value.trim(); return must(kind === "money" ? num(r[k]) > 0 : r[k] !== ""); });
         body.push(fld(x[1] + (kind === "money" ? " (₹)" : ""), el, q.h));
       } else if (kind === "area") { el = area(fid, d[k], 3); get1.push(function (r) { r[k] = el.value.trim(); return must(r[k]); }); body.push(h("div", { class: "full9" }, fld(x[1], el, q.h))); }
-      else if (kind === "pick" || kind === "yesno") { el = sel(kind === "yesno" ? ["No", "Yes"] : q.o, d[k], fid); get1.push(function (r) { r[k] = el.value; }); body.push(fld(x[1], el, q.h)); }
+      else if (kind === "pick" || kind === "yesno") { el = kind === "yesno" || !/^(units\.kind|helpdesk\.kind|online\.channel|campaigns\.channel|places\.kind|staff\.team|shifts\.shift)$/.test(id + "." + k) ? sel(kind === "yesno" ? ["No", "Yes"] : q.o, d[k], fid) : K.ownSel(q.o, d[k], fid, x[1], id + "." + k); get1.push(function (r) { r[k] = el.value; }); body.push(fld(x[1], el, q.h)); }
       else if (kind === "person") {
         el = sel([["", W("staff").length ? "Nobody chosen" : "Add people under Staff first"]].concat(W("staff").filter(function (p) { return p.stage !== "Left" || p.id === d[k]; }).map(function (p) { return [p.id, p.name]; })), d[k] || "", fid);
         get1.push(function (r) { r[k] = el.value; return must(r[k]); }); body.push(fld(x[1], el, q.h));
@@ -598,7 +598,7 @@
       return out;
     }
     var foot = t.doc ? K.saveBtn("work", save) : btn("Save", null, async function () { if (await save()) K.closeSheet(); }, "primary grow");
-    return K.openSheet((isNew ? "New " + t.one.toLowerCase() : "Change " + t.one.toLowerCase()), h("div", { class: "stack" }, o.top || null, t.tip ? h("p", { class: "note" }, t.tip) : null, h("div", { class: "form9" }, body)), { wide: big, foot: [foot], rec: isNew ? null : "work/" + d.id });
+    return K.openSheet((isNew ? "New " + t.one.toLowerCase() : "Change " + t.one.toLowerCase()), h("div", { class: "stack" }, o.top || null, t.tip ? h("p", { class: "note" }, t.tip) : null, h("div", { class: "form9" }, body)), { wide: big, foot: [foot], own: "work", tool: t.id, rec: isNew ? null : "work/" + d.id });
   };
 
   /* ---------- 6. ONE RECORD ---------- */

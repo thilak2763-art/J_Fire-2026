@@ -11,15 +11,15 @@
     cash: "cash", profit: "bars", expenses: "wallet", moves: "coins", bank: "bank", cheques: "pay", assets: "hammer", loans: "bank", budgets: "pie", vouchers: "calc", cashplan: "calendar", books: "books", journal: "note", gst: "tax", tally: "books", tds: "certificate", check: "audit",
     staff: "staff", attendance: "calendar", leave: "house", payroll: "cash", claims: "receipt", shifts: "clock", hiring: "lead", reviews: "star", projects: "project", tasks: "tasks", timesheets: "clock", calendar: "calendar", visits: "helmet", amc: "agreement", units: "extinguisher", servicedue: "bell", helpdesk: "headset", warranty: "certificate", bookings: "calendar", vehicles: "truck",
     mail: "mail", letters: "letter", mou: "handshake", files: "folder", approvals: "audit", notices: "megaphone", texts: "chat", billing: "cabinet", tools: "list", about: "building", reports: "report", team: "key", history: "clock", settings: "gear", branches: "store", "import": "install", backup: "backup", choose: "apps", works: "headset", today: "clock", help: "headset", guide: "book", overview: "bars",
-    "p-sales": "handshake", "p-buying": "cart", "p-stock": "shelf", "p-money": "cash", "p-work": "wrench", "p-people": "people", "p-office": "folder", "p-company": "building",
-    "g-ext": "extinguisher", "g-alarm": "siren", "g-hydrant": "hydrant", "g-pump": "pump", "g-ppe": "helmet", "g-sign": "sign", "g-audit": "audit", "g-none": "box", "g-az": "list",
-    "c-look": "palette", "c-ai": "robot", "c-firm": "building", "c-papers": "paper", "c-things": "tag", "c-money": "cash", "c-team": "people", "c-mail": "mail", "c-help": "headset", more: "apps"
+    "p-pay": "coins", "p-service": "wrench", "p-cust": "people", "p-sales": "handshake", "p-buying": "cart", "p-stock": "shelf", "p-money": "cash", "p-work": "wrench", "p-people": "people", "p-office": "folder", "p-company": "building",
+    "g-ext": "extinguisher", "g-refill": "refill", "g-alarm": "detector", "g-hydrant": "hydrant", "g-sprinkler": "sprinkler", "g-pump": "pump", "g-gas": "gascyl", "g-ppe": "helmet", "g-sign": "emlight", "g-audit": "audit", "g-none": "box", "g-az": "list",
+    "c-look": "palette", "c-ai": "trex", "c-pages": "folder", "c-firm": "building", "c-papers": "paper", "c-things": "tag", "c-money": "cash", "c-team": "people", "c-mail": "mail", "c-help": "headset", more: "apps"
   };
   K.picName = function (id) { return PIC[id] || (window.ISO.has(id) ? id : ""); };
   K.hasPic = function (id) { return !!K.picName(id); };
   /* a picture by the name of a tool, a category ("g-ext"), a part ("p-sales") or of the picture itself */
   K.pic = function (id) { var s = h("span", { class: "px16", "aria-hidden": "true" }); s.innerHTML = window.ISO.svg(K.picName(id) || "other"); return s; };
-  K.itemPic = function (i) { var p = window.ISO.item(i.name, ""); return p && p !== "box" && p !== "other" ? p : PIC["g-" + K.groupOf(i)[0]] || "box"; };
+  K.itemPic = function (i) { if (/refill/i.test(i.name || "") && !/hose|valve|gauge/i.test(i.name)) return "refill"; var p = window.ISO.item(i.name, ""); return p && p !== "box" && p !== "other" ? p : PIC["g-" + K.groupOf(i)[0]] || "box"; };
   var WHO = [[/hospital|clinic|medical|pharma/, "firstaid"], [/school|college|academy|vidya/, "books"], [/apartment|heights|builder|housing|promoter|residen/, "building"], [/textile|garment|silk|fashion|cloth|knit|spinn/, "shirt"], [/store|mart|bazaar|shop|traders|agenc/, "store"], [/hotel|mess|cafe|restaurant|food|bakery/, "meal"], [/works|industr|factory|engineer|mill/, "factory"]];
   K.partyPic = function (name) { var n = String(name || "").toLowerCase(), r = WHO.filter(function (x) { return x[0].test(n); })[0]; return r ? r[1] : "person"; };
   /* the picture of one row of a list */

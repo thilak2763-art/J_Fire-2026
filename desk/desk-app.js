@@ -47,12 +47,14 @@
     "Complete fire safety",
     "Other"
   ];
-  var EQUIP = ["Extinguishers", "Fire alarm", "Sprinkler", "Hydrant", "Other"];
+  var EQUIP = ["Extinguishers", "Fire alarm", "Sprinkler", "Hydrant", "Pumps", "Suppression", "Emergency lights", "All fire systems", "Other"];
   var TSTAGES = ["Attract", "Capture", "Sell", "Deliver", "Bill", "Retain", "Admin"];
   var TSTATUS = ["In use", "To set up", "Planned", "Optional"];
   var DOCTYPES = ["TAX INVOICE", "QUOTATION", "PROFORMA INVOICE", "BILL OF SUPPLY"];
   var COPIES = ["(Original Copy)", "(Duplicate Copy)", "(Triplicate Copy)", "(Office Copy)"];
   var TERMS = ["CREDIT BILL", "CASH", "ADVANCE", "ON DELIVERY", "UPI / BANK TRANSFER"];
+  /* payment steps for a quotation or a proforma invoice */
+  var STEPS17 = ["100% ADVANCE", "50% ADVANCE, 50% ON COMPLETION", "40% ADVANCE, 40% ON MATERIAL, 20% ON COMPLETION", "30 DAYS AFTER COMPLETION"];
   var MODES = ["UPI", "Bank transfer", "Cash", "Cheque", "Card", "Other"];
   var CATS = [
     "Salary and wages",
@@ -4336,6 +4338,10 @@
     "trending-up": '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
     truck:
       '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    "folder-input": '<path d="M2 13h8"/><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="m7 16 3-3-3-3"/>',
+    "gift": '<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>',
+    "square": '<rect width="18" height="18" x="3" y="3" rx="2" />',
     "undo-2": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
     upload:
       '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
@@ -4766,7 +4772,7 @@
     s.arm = false;
     s.panel.className = "panel" + (o.wide ? " wide" : "") + (o.cls ? " " + o.cls : "");
     s.panel.setAttribute("aria-label", title);
-    s.body = h("div", { class: "body" }, content, o.rec ? K.byLine(o.rec, true) : null);
+    s.body = h("div", { class: "body" }, content, (o.rec || o.own) && K.ownBox17 ? K.ownBox17(o.rec || "", o.own, content, o.tool) : null, o.rec ? K.byLine(o.rec, true) : null);
     if (o.guard !== false)
       ["input", "change"].forEach(function (n) {
         s.body.addEventListener(n, function (e) {
@@ -6860,7 +6866,7 @@
   function receiptRow(r) {
     return h(
       "li",
-      null,
+      { "data-pick": r.kind === "month" ? null : "receipts/" + r.id },
       h(
         "button",
         {
@@ -7181,7 +7187,7 @@
         placeholder: "0"
       }),
       date: inp("p-date", "date", dt, { max: now }),
-      mode: sel(MODES, d.mode || "UPI", "p-mode"),
+      mode: K.ownSel(MODES, d.mode || "UPI", "p-mode", "How it was paid", "mode"),
       from: inp("p-from", "text", d.from || (cur ? cur.custName : ""), { list: "p-cust", autocomplete: "off" }),
       note: inp("p-note", "text", d.note, { placeholder: "Optional" }),
       /* what the customer kept back and paid to the tax office for J Fire. It is no money in the bank, but it closes the bill */
@@ -7317,7 +7323,7 @@
         d.by ? h("p", { class: "note" }, "Added by " + d.by) : null
       ),
       {
-        rec: rec && rec.id && !isNew ? "receipts/" + rec.id : null, foot: [
+        own: "receipts", rec: rec && rec.id && !isNew ? "receipts/" + rec.id : null, foot: [
           btn("Save payment", null, save, "primary grow"),
           btn("Receipt", "share", function () {
             if (top1().dirty) {
@@ -7941,7 +7947,7 @@
       var out = byMonth(
         P.rows,
         function (e) {
-          return lineBtn(
+          return K.pickOn("expenses/" + e.id, lineBtn(
             "coins",
             e.to || e.cat || "Expense",
             [e.to ? e.cat : "", fmtDate(e.date), e.mode, e.note, K.byWho("expenses/" + e.id)].filter(Boolean).join(" · "),
@@ -7949,7 +7955,7 @@
             function () {
               expenseSheet(e);
             }
-          );
+          ));
         },
         s
           ? null
@@ -8449,7 +8455,7 @@
               })
             )
       ),
-      { wide: true, rec: p0 && p0.id && !isNew ? "purchases/" + p0.id : null, foot: [btn("Save purchase", null, save, "primary grow")] }
+      { wide: true, own: "purchases", rec: p0 && p0.id && !isNew ? "purchases/" + p0.id : null, foot: [btn("Save purchase", null, save, "primary grow")] }
     );
   }
 
@@ -8593,7 +8599,7 @@
       }),
       date: inp("e-date", "date", isNew ? d.day10 || iso(today()) : d.date, { max: iso(today()) }),
       cat: sel(CATS.concat(own), d.cat, "e-cat"),
-      mode: sel(MODES, d.mode || "UPI", "e-mode"),
+      mode: K.ownSel(MODES, d.mode || "UPI", "e-mode", "How it was paid", "mode"),
       to: inp("e-to", "text", d.to, { list: "e-names", autocomplete: "off", placeholder: "Person or shop" }),
       note: inp("e-note", "text", d.note, { placeholder: "Optional" }),
       kept: K.keepBox(copy ? [] : d.files, markDirty)
@@ -8659,7 +8665,7 @@
         !isNew && d.by ? h("p", { class: "note" }, "Added by " + d.by) : null
       ),
       {
-        rec: e0 && e0.id && !isNew ? "expenses/" + e0.id : null, foot: [
+        own: "expenses", rec: e0 && e0.id && !isNew ? "expenses/" + e0.id : null, foot: [
           btn("Save expense", null, save, "primary grow"),
           isNew
             ? null
@@ -9113,6 +9119,10 @@
         )
       );
     }
+    /* since 1.17: pictures with a short name and the price, five in a row */
+    function tiled(l) {
+      return VS.priceEdit ? null : K.tiles17("items", l, function (i) { return i; }, function (i) { return hasPrice(i) ? "₹" + m2(i.rate).replace(/\.00$/, "") : ""; }, itemSheet);
+    }
     function oneRow(i) {
       if (VS.priceEdit) {
         var f = h("input", {
@@ -9145,7 +9155,7 @@
       }
       return h(
         "li",
-        { "data-item": i.id },
+        { "data-item": i.id, "data-pick": "items/" + i.id },
         h(
           "button",
           {
@@ -9175,7 +9185,7 @@
               K.askItem();
             }, "primary"),
             K.mayAdd() ? upB : null,
-            takeBtn("items")) : bar(
+            takeBtn("items"), K.lookBtn17("items", draw)) : bar(
           btn(
             "Add item",
             "plus",
@@ -9199,7 +9209,8 @@
           btn("Print labels", "barcode", function () {
             K.labelSheet("items");
           }),
-          VS.priceEdit ? null : takeBtn("items")
+          VS.priceEdit ? null : takeBtn("items"),
+          VS.priceEdit ? null : K.lookBtn17("items", draw)
         )
       );
       chips.replaceChildren(
@@ -9217,7 +9228,7 @@
           return !hasPrice(i);
         }).length,
         G = null, p = null;
-      if (!VS.priceEdit) G = K.groupItems(rows, function (l) { return h("ul", { class: "flist box" }, l.map(oneRow)); }, draw, VS.itemQ.trim());
+      if (!VS.priceEdit) G = K.groupItems(rows, function (l) { return tiled(l) || h("ul", { class: "flist box" }, l.map(oneRow)); }, draw, VS.itemQ.trim());
       if (!G) p = K.small9() ? paged(rows, "items" + (VS.priceEdit ? "e" : ""), 8, K.stockKey("items") + "|" + VS.itemQ, draw, list) : null;
       if (p) rows = p.rows;
       list.replaceChildren.apply(
@@ -9244,7 +9255,7 @@
                       " items have no price yet. You can still pick them and type the price on the quotation."
                   )
                 : "",
-              h(
+              tiled(rows) || h(
                 "ul",
                 { class: "flist box" },
                 rows.map(oneRow)
@@ -9274,7 +9285,7 @@
     };
     /* what other pages keep with an item stays: its barcode, how long it lasts */
     var was = byId(S.items, id) || {};
-    ["code", "life", "x", "cat", "sub"].forEach(function (k) {
+    ["code", "life", "x", "cat", "sub", "c17"].forEach(function (k) {
       var v = o[k] === undefined ? was[k] : o[k];
       if (v !== undefined && v !== null && v !== "") r[k] = v;
     });
@@ -9401,7 +9412,7 @@
           : null
       ),
       {
-        rec: i && i.id && !isNew ? "items/" + i.id : null, foot: [
+        own: "items", rec: i && i.id && !isNew ? "items/" + i.id : null, foot: [
           btn("Save item", null, save, "primary grow"),
           isNew
             ? null
@@ -11799,7 +11810,7 @@
   function stockRow(x) {
     return h(
       "li",
-      { "data-item": x.id },
+      { "data-item": x.id, "data-pick": "items/" + x.id },
       h(
         "button",
         {
@@ -11834,6 +11845,9 @@
   }
 
   function stockView() {
+    function tiled(l) {
+      return K.tiles17("stock", l, function (x) { return x.i; }, function (x) { return !x.known ? "No count" : [qtyT(x.qty) + (x.i.unit ? " " + x.i.unit : ""), STOCKLOOK[x.s] || ""]; }, function (x) { stockSheet(x.i); });
+    }
     var root = h("div", { class: "stack" }),
       head = h("div", { class: "stack" }),
       chips = h("div"),
@@ -11912,15 +11926,15 @@
       }
       if (K.small9()) {
         var p = paged(L, "stock", 8, K.stockKey("stock") + "|" + s, rows, list);
-        fill(list, h("ul", { class: "flist box" }, p.rows.map(stockRow)), p.bar);
+        fill(list, tiled(p.rows) || h("ul", { class: "flist box" }, p.rows.map(stockRow)), p.bar);
         return;
       }
       list.replaceChildren.apply(
         list,
         [
-          yes.length ? h("ul", { class: "flist box" }, yes.map(stockRow)) : null,
+          yes.length ? tiled(yes) || h("ul", { class: "flist box" }, yes.map(stockRow)) : null,
           no.length ? h("h4", { class: "mon" }, "Not counted yet (" + no.length + ")") : null,
-          no.length ? h("ul", { class: "flist box" }, no.map(stockRow)) : null
+          no.length ? tiled(no) || h("ul", { class: "flist box" }, no.map(stockRow)) : null
         ].filter(Boolean)
       );
     }
@@ -11957,7 +11971,8 @@
           }),
           btn("Add spares", "cog", sparesSheet),
           btn("Photos", "camera", K.storePhotos),
-          takeBtn("stock")
+          takeBtn("stock"),
+          K.lookBtn17("stock", draw)
         ),
         D.known.length
           ? ""
@@ -12789,7 +12804,7 @@
               p.rows.map(function (c) {
                 return h(
                   "li",
-                  null,
+                  { "data-pick": c.id ? "customers/" + c.id : null },
                   h(
                     "button",
                     {
@@ -13009,7 +13024,7 @@
           : null
       ),
       {
-        rec: c && c.id && !isNew ? "customers/" + c.id : null, foot: [
+        own: "customers", rec: c && c.id && !isNew ? "customers/" + c.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -13451,6 +13466,29 @@
       else if (r[k]) o[k] = r[k];
     });
     return JSON.stringify(o);
+  }
+  /* everything that has to be written when an invoice or a quotation is deleted */
+  function billDelOps(inv0) {
+    var ops = [{ path: "invoices/" + inv0.id, x: true }].concat(
+        versionsOf(inv0.id).map(function (v) {
+          return { path: "versions/" + v.id, x: true };
+        })
+      ),
+      q0 = srcOf(byId(S.invoices, inv0.id));
+    if (byId(S.reminders, inv0.id)) ops.push({ path: "reminders/" + inv0.id, x: true });
+    S.challans.forEach(function (c) {
+      if (c.invoiceId === inv0.id) ops.push({ path: "challans/" + c.id, d: bare(c, { invoiceId: null, invoiceNo: "" }) });
+    });
+    if (q0)
+      ops.push(
+        madeOp(
+          q0,
+          madeFrom(q0).filter(function (b) {
+            return b.id !== inv0.id;
+          })
+        )
+      );
+    return ops;
   }
   function versionsOf(id) {
     return S.versions
@@ -14328,7 +14366,7 @@
       po: inp("i-po", "text", d.po),
       poDate: inp("i-pod", "date", d.poDate),
       disp: inp("i-disp", "text", d.dispatched),
-      terms: sel([["", "Not stated"]].concat(TERMS), d.terms || "", "i-terms"),
+      terms: K.ownSel([["", "Not stated"]].concat(TERMS, /QUOTATION|PROFORMA/.test(d.docType) ? STEPS17 : []), d.terms || "", "i-terms", "Payment terms", "terms"),
       mode: sel(["Auto", "Intra-State", "Inter-State"], d.gstMode || "Auto", "i-mode"),
       name: inp("i-cname", "text", d.custName),
       addr: area("i-caddr", d.custAddress, 2),
@@ -15537,26 +15575,7 @@
                 return;
               }
               var n = receiptsOf(inv0.id).length,
-                ops = [{ path: "invoices/" + inv0.id, x: true }].concat(
-                  versionsOf(inv0.id).map(function (v) {
-                    return { path: "versions/" + v.id, x: true };
-                  })
-                ),
-                q0 = srcOf(byId(S.invoices, inv0.id));
-              if (byId(S.reminders, inv0.id)) ops.push({ path: "reminders/" + inv0.id, x: true });
-              S.challans.forEach(function (c) {
-                if (c.invoiceId === inv0.id)
-                  ops.push({ path: "challans/" + c.id, d: bare(c, { invoiceId: null, invoiceNo: "" }) });
-              });
-              if (q0)
-                ops.push(
-                  madeOp(
-                    q0,
-                    madeFrom(q0).filter(function (b) {
-                      return b.id !== inv0.id;
-                    })
-                  )
-                );
+                ops = billDelOps(inv0);
               var ok = await write(
                 function () {
                   return db.batch(ops);
@@ -15574,7 +15593,7 @@
     var made = openSheet(
       isNew ? "New " + DOCNAME[d.docType].toLowerCase() : DOCNAME[d.docType] + " " + (d.no || ""),
       body,
-      { wide: true, swap: o.swap, foot: [saveBtn("invoices", save)], rec: isNew ? null : "invoices/" + inv0.id }
+      { wide: true, swap: o.swap, foot: [saveBtn("invoices", save)], own: "invoices", rec: isNew ? null : "invoices/" + inv0.id }
     );
     ask.forEach(function (k) {
       var l = marks[k] && marks[k].closest(".fld");
@@ -16521,7 +16540,7 @@
               })
             )
       ),
-      { wide: true, rec: e0 && e0.id && !isNew ? "eways/" + e0.id : null, foot: [saveBtn("eways", save)] }
+      { wide: true, own: "eways", rec: e0 && e0.id && !isNew ? "eways/" + e0.id : null, foot: [saveBtn("eways", save)] }
     );
     if (isNew) markDirty();
     return out;
@@ -16811,7 +16830,7 @@
     var f = {
       no: inp("n-no", "text", d.no),
       date: inp("n-date", "date", d.date, { max: iso(today()) }),
-      why: sel(WHYBACK.concat(WHYBACK.indexOf(d.reason) < 0 ? [d.reason] : []), d.reason, "n-why"),
+      why: K.ownSel(WHYBACK, d.reason, "n-why", "Reason", "why"),
       notes: area("n-notes", d.notes, 2)
     };
     function cur() {
@@ -17030,7 +17049,7 @@
               })
             )
       ),
-      { wide: true, rec: c0 && c0.id && !isNew ? "creditnotes/" + c0.id : null, foot: [saveBtn("creditnotes", save, ask)] }
+      { wide: true, own: "creditnotes", rec: c0 && c0.id && !isNew ? "creditnotes/" + c0.id : null, foot: [saveBtn("creditnotes", save, ask)] }
     );
     if (isNew) markDirty();
     return s;
@@ -17051,7 +17070,7 @@
           placeholder: "0"
         }),
         date: inp("rf-date", "date", d.date || iso(today()), { max: iso(today()) }),
-        mode: sel(MODES, d.mode || "Bank transfer", "rf-mode"),
+        mode: K.ownSel(MODES, d.mode || "Bank transfer", "rf-mode", "How it was paid", "mode"),
         note: inp("rf-note", "text", d.note, { placeholder: "Optional" })
       };
     f.ref = K.refBox("rf", f.mode, d, true);
@@ -17108,7 +17127,7 @@
         fld("Note", f.note)
       ),
       {
-        rec: r0 && r0.id && !isNew ? "receipts/" + r0.id : null, foot: [
+        own: "receipts", rec: r0 && r0.id && !isNew ? "receipts/" + r0.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -17573,7 +17592,7 @@
               })
             )
       ),
-      { wide: true, rec: c0 && c0.id && !isNew ? "challans/" + c0.id : null, foot: [saveBtn("challans", save)] }
+      { wide: true, own: "challans", rec: c0 && c0.id && !isNew ? "challans/" + c0.id : null, foot: [saveBtn("challans", save)] }
     );
     if (isNew && from) markDirty();
     return s;
@@ -21238,7 +21257,7 @@
     drawItems();
     return openSheet(isNew ? "New warranty certificate" : "Warranty certificate " + (d.certNo || ""), body, {
       wide: true,
-      rec: w0 && w0.id && !isNew ? "warranties/" + w0.id : null, foot: [saveBtn("warranties", save)]
+      own: "warranties", rec: w0 && w0.id && !isNew ? "warranties/" + w0.id : null, foot: [saveBtn("warranties", save)]
     });
   }
 
@@ -21505,7 +21524,7 @@
       )
     );
     drawSecs();
-    openSheet(isNew ? "New MOU" : "Edit MOU", body, { wide: true, rec: m0 && m0.id && !isNew ? "mous/" + m0.id : null, foot: [saveBtn("mous", save)] });
+    openSheet(isNew ? "New MOU" : "Edit MOU", body, { wide: true, own: "mous", rec: m0 && m0.id && !isNew ? "mous/" + m0.id : null, foot: [saveBtn("mous", save)] });
   }
 
   /* ===== AMC ===== */
@@ -21572,7 +21591,8 @@
                     "span",
                     { class: "sub" },
                     i.next ? "Next service " + fmtDate(i.next) + ", " + rel(i.days) : "Add the last service date"
-                  )
+                  ),
+                  a.renew || a.cover ? h("span", { class: "sub" }, [a.cover, a.renew ? "renewal " + fmtDate(a.renew) : ""].filter(Boolean).join(" · ")) : null
                 ),
                 h(
                   "div",
@@ -21629,7 +21649,10 @@
     var f = {
         client: inp("a-client", "text", d.client, { list: "a-cust", autocomplete: "off" }),
         site: inp("a-site", "text", d.site),
-        equip: sel(EQUIP, d.equipment, "a-equip"),
+        equip: K.ownSel(EQUIP, d.equipment, "a-equip", "Equipment", "equip"),
+        cover: K.ownSel([["", "Not written yet"], "Visits only", "Visits and refilling", "Visits, refilling and pressure test", "Everything, with emergency calls"], d.cover || "", "a-cover", "What is covered", "cover"),
+        spares: sel([["", "Not written yet"], "Included", "Not included"], d.spares || "", "a-spares"),
+        renew: inp("a-renew", "date", d.renew),
         qty: inp("a-qty", "number", d.qty, { inputmode: "numeric", min: "0" }),
         last: inp("a-last", "date", d.last),
         every: inp("a-every", "number", d.every, { inputmode: "numeric", min: "1" }),
@@ -21662,7 +21685,10 @@
             last: f.last.value || null,
             every: f.every.value === "" ? null : num(f.every.value),
             phone: f.phone.value.trim(),
-            notes: f.notes.value.trim()
+            notes: f.notes.value.trim(),
+            cover: f.cover.value,
+            spares: f.spares.value,
+            renew: f.renew.value || null
           });
       }, "AMC saved");
       if (ok) closeSheet();
@@ -21684,11 +21710,12 @@
           fld("Service every (months)", f.every)
         ),
         nn,
+        h("div", { class: "grid2" }, fld("What is covered", f.cover), fld("Spare parts", f.spares), fld("Renewal date", f.renew)),
         fld("Contact phone", f.phone),
         fld("Notes", f.notes)
       ),
       {
-        rec: a && a.id && !isNew ? "amc/" + a.id : null, foot: [
+        own: "amc", rec: a && a.id && !isNew ? "amc/" + a.id : null, foot: [
           btn("Save", null, save, "primary grow"),
           isNew
             ? null
@@ -22094,8 +22121,8 @@
       company: inp("l-company", "text", d.company),
       phone: inp("l-phone", "tel", d.phone),
       email: inp("l-email", "text", d.email, { inputmode: "email", autocapitalize: "none", spellcheck: "false" }),
-      source: sel(plus(SOURCES, d.source), d.source, "l-source"),
-      req: sel(plus(REQS, d.requirement), d.requirement, "l-req"),
+      source: K.ownSel(SOURCES, d.source, "l-source", "Came from", "source"),
+      req: K.ownSel(REQS, d.requirement, "l-req", "What was asked for", "req"),
       stage: sel(STAGES, d.stage, "l-stage"),
       value: inp("l-value", "number", d.value, { inputmode: "decimal", min: "0", step: "any" }),
       follow: inp("l-follow", "date", d.followup),
@@ -22246,7 +22273,7 @@
       ),
       {
         wide: true,
-        rec: l && l.id && !isNew ? "leads/" + l.id : null, foot: [
+        own: "leads", rec: l && l.id && !isNew ? "leads/" + l.id : null, foot: [
           btn(
             "Save",
             null,
@@ -22815,7 +22842,8 @@
                     { class: "actions" },
                     v.status === "Done"
                       ? [
-                          sendBtns("visits", v)
+                          sendBtns("visits", v),
+                          K.faulty17(v) ? btn("Quotation", "file-pen-line", function () { K.quoteOfVisit17(v); }, "small") : null
                         ]
                       : btn(
                           "Write the report",
@@ -22928,7 +22956,8 @@
       no: inp("v-no", "text", d.no),
       date: inp("v-date", "date", d.date),
       time: inp("v-time", "time", d.time),
-      kind: sel(VKINDS.concat(VKINDS.indexOf(d.kind) < 0 ? [d.kind] : []), d.kind, "v-kind"),
+      kind: K.ownSel(VKINDS, d.kind, "v-kind", "Kind of visit", "vkind"),
+      grave: sel([["", "Not written yet"]].concat(K.GRAVE17), d.grave || "", "v-grave"),
       tech: inp("v-tech", "text", d.tech, { list: "v-techs", autocomplete: "off" }),
       key: h("select", { id: "v-for" }, h("option", { value: "" }, "No AMC or certificate"), opts(due, d.forKey || "")),
       name: inp("v-name", "text", d.custName),
@@ -23079,6 +23108,7 @@
           site: f.site.value.trim(),
           found: state === "Done" ? f.found.value.trim() : d.found || "",
           work: state === "Done" ? f.work.value.trim() : d.work || "",
+          grave: state === "Done" ? f.grave.value : d.grave || "",
           met: state === "Done" ? f.met.value.trim() : d.met || "",
           next: state === "Done" ? f.next.value || null : null,
           notes: f.notes.value.trim(),
@@ -23160,6 +23190,7 @@
     doneBox.append(
       h("h4", null, "Report"),
       fld("What was found", f.found),
+      fld("How serious it is", f.grave),
       fld("What was done", f.work),
       h("h4", null, "Spares used"),
       ed.el,
@@ -23276,7 +23307,7 @@
               })
             )
       ),
-      { wide: true, rec: v0 && v0.id && !isNew ? "visits/" + v0.id : null, foot: fb }
+      { wide: true, own: "visits", rec: v0 && v0.id && !isNew ? "visits/" + v0.id : null, foot: fb }
     );
   }
   function lastTech() {
@@ -23330,7 +23361,7 @@
     });
     c.y += 5;
     [
-      ["WHAT WAS FOUND", v.found],
+      ["WHAT WAS FOUND", [v.found, v.grave ? "How serious: " + v.grave : ""].filter(Boolean).join("\n")],
       ["WORK DONE", v.work]
     ].forEach(function (r) {
       if (!r[1] && r[0] !== "WORK DONE") return;
@@ -26559,7 +26590,7 @@
               })
             )
       ),
-      { wide: true, rec: l0 && l0.id && !isNew ? "letters/" + l0.id : null, foot: [saveBtn("letters", save)] }
+      { wide: true, own: "letters", rec: l0 && l0.id && !isNew ? "letters/" + l0.id : null, foot: [saveBtn("letters", save)] }
     );
     if (o.copy || o.start) markDirty();
     return s;
@@ -28572,7 +28603,10 @@
       colours: function () { return [K.lookPanel()]; },
       letters: function () { return [size]; },
       lang: function () { return [K.langPanel()]; },
-      home: function () { return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Boxes on Home")), K.homeWidgets())]; },
+      home: function () { return [h("section", { class: "box" }, h("div", { class: "boxhd" }, h("h2", null, "Home")), K.homeWidgets())]; },
+      cats: function () { return [K.catPanel17()]; },
+      own: function () { return [K.ownPanel17()]; },
+      pages: function () { return [K.morePages17()]; },
       install: function () { return [K.installPanel16()]; },
       ai: function () { return [K.aiPanel16()]; },
       clock: function () { return [go("Clock, weather and logo", "The tile on your Home: numbers or hands, 12 or 24 hours, the place of the weather, and the logo. Only your own Home changes.", "Change the tile", "clock", K.helloSheet)]; },
@@ -31129,6 +31163,11 @@
     iso: iso,
     itemIndex: itemIndex,
     itemOp: itemOp,
+    makePdf: makePdf,
+    keepHere: keepHere,
+    blobAtt: blobAtt,
+    billDelOps: billDelOps,
+    creditsOf: creditsOf,
     itemSheet: itemSheet,
     itemText: itemText,
     labelCell: labelCell,
@@ -31233,6 +31272,7 @@
     today: today,
     top1: top1,
     translate: translate,
+    say: function (t) { return SAY ? SAY(String(t)) : t; },
     txt: txt,
     typed: typed,
     unzip: unzip,

@@ -18,9 +18,13 @@
   /* since 1.16 every page of a phone scrolls. The pages of stock have more ways to sort and filter */
   K.scrolls = function () { return K.small9(); };
   K.stocky = function (name) { return K.small9() && T.ids("Stock").indexOf(K.toolOf ? K.toolOf(name) : name) >= 0; };
-  var LOOKS = [["list", "list", "List"], ["box", "grid-3x3", "Small boxes"], ["card", "layout-grid", "Cards"]], SIZES = [["s", "Small"], ["m", "Medium"], ["l", "Large"]];
+  var LOOKS = [["five", "grid-3x3", "Five in a row"], ["list", "list", "List"], ["box", "layout-grid", "Small boxes"], ["card", "square", "Cards"]], SIZES = [["s", "Small"], ["m", "Medium"], ["l", "Large"]];
   function pick(k, all, first) { var v = Y.pref(k); return all.some(function (x) { return x[0] === v; }) ? v : first; }
-  function look(name) { return pick("look10." + name, LOOKS, "list"); }
+  /* since 1.17 items and stock start with five in a row. That look is made by K.tiles17, the others from the rows */
+  function five(name) { return name === "items" || name === "stock"; }
+  function looks(name) { return LOOKS.filter(function (x) { return x[0] !== "five" || five(name); }); }
+  function look(name) { return pick("look17." + name, looks(name), five(name) ? "five" : "list"); }
+  K.look17 = look;
   function size(name) { return pick("size10." + name, SIZES, "m"); }
 
   /* ---------- 2. ORDER AND FILTER ---------- */
@@ -76,13 +80,13 @@
   K.stockBar = function (root, name, srt) {
     var W = VS.sw10 && VS.sw10[name], v = look(name), z = size(name), n = W ? chosen(VS.sf10[name] || {}) : 0, paint = function () { K.refresh(); };
     if (VS.priceEdit && name === "items") return;
-    if (!root.querySelector("ul.flist > li, .cards > *") && !n) return;
+    if (!root.querySelector("ul.flist > li, .ig17 > li, .cards > *") && !n) return;
     var b = function (icon, t, go, cls, badge) { return h("button", { type: "button", class: cls || "", "aria-label": badge ? t + ", " + badge + " chosen" : null, onclick: go }, ic(icon), h("span", null, t), badge ? h("em", null, badge) : null); };
     root.append(h("div", { class: "vb10 mine9", role: "group", "aria-label": "How the list looks" },
       W ? b("arrow-up-down", "Sort", function () { sortSheet(name, W); }, W.way ? "on" : "") : srt ? b("arrow-up-down", "Sort", function () { srt.click(); }) : null,
       W ? b("sliders-horizontal", "Filter", function () { filterSheet(name, W); }, n ? "on" : "", n) : null,
       b("a-large-small", "Size", function () { K.openSheet("Size", h("div", { class: "pick9" }, SIZES.map(function (x) { return h("button", { type: "button", "aria-pressed": String(x[0] === z), onclick: function () { K.closeSheet(function () { Y.pref("size10." + name, x[0]); paint(); }); } }, h("span", null, x[1]), x[0] === z ? ic("check") : null); })), { guard: false }); }),
-      h("div", { class: "lk10", role: "group", "aria-label": "Show as" }, LOOKS.map(function (x) { return h("button", { type: "button", "aria-label": x[2], title: x[2], "aria-pressed": String(x[0] === v), onclick: function () { Y.pref("look10." + name, x[0]); paint(); } }, ic(x[1])); }))));
+      h("div", { class: "lk10", role: "group", "aria-label": "Show as" }, looks(name).map(function (x) { return h("button", { type: "button", "aria-label": x[2], title: x[2], "aria-pressed": String(x[0] === v), onclick: function () { Y.pref("look17." + name, x[0]); paint(); } }, ic(x[1])); }))));
     if (W) root.append(h("p", { class: "vc10 mine9" }, h("span", null, W.n + (W.n === 1 ? " item, " : " items, ") + WAYS.filter(function (x) { return x[0] === W.way; })[0][1].toLowerCase().replace("a to z", "A to Z").replace("z to a", "Z to A").replace("gst", "GST").replace("hsn / sac", "HSN / SAC")), n ? h("button", { type: "button", onclick: function () { VS.sf10[name] = {}; W.redraw(); } }, "Show all") : null));
   };
   K.stockLook = function (root, name, lists) { root.classList.add("sc10"); lists.forEach(function (x) { x.dataset.look = look(name); x.dataset.size = size(name); }); };

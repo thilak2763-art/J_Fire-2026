@@ -131,7 +131,7 @@
 .p16 { background: none !important; box-shadow: none !important; }
 
 /* ---------- 6. TOOLS AND CREATE ---------- */
-.mk16 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px 6px; margin-bottom: 4px; }
+.mk16 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 15px 6px; margin-bottom: 4px; }
 .mk16 > button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 0; border: 0; background: none; color: var(--onback, var(--ink)); font: 560 calc(12px * var(--fs))/1.2 var(--f); text-align: center; cursor: pointer; }
 .mk16 .iso { width: 50px; height: 50px; }
 

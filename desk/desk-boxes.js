@@ -232,7 +232,7 @@
   function menu(k, n) { return function (el) { el.hold11 = menu(k, n); P.hold(el, function () { choices(k, n); }); return el; }; }
   /* the box says Welcome already, so the page is simply called Home */
   K.helloOn = function () { var k = K2(); return list(k).map(name).indexOf("hello") >= 0; };
-  K.boxes = { draw: function (root, more, big) {
+  K.boxes = { clear: function () { K.fill(slot); document.body.classList.remove("joke11", "edits11", "hello13"); }, draw: function (root, more, big) {
     var k = big ? "w" : "p", l = list(k), N = P.numbers(), head = big && innerWidth >= 1240, out = [], half = null, jokeIn = l.map(name).indexOf("joke") >= 0;
     if (!slot.isConnected) { var t = document.querySelector("#topbar .ttl"); if (t) t.append(slot); }
     root.className = "home9"; K.fill(more); K.fill(slot, big ? [head && jokeIn && !editing ? X.joke() : null, editing ? null : pencil(innerWidth < 1500)] : null);

@@ -55,6 +55,13 @@
     var L = K.photosOf(path).filter(function (p) { return !pics[p.id] && !tried[p.id]; }); if (!L.length) return true;
     toast("Getting the photos"); Promise.all(L.map(async function (p) { tried[p.id] = 1; setTimeout(function () { delete tried[p.id]; }, 60000); try { var b = await blobOf(p); if (b) pics[p.id] = await picOf(b); } catch (e) {} })).then(function () { if (then) then(); }); return false;
   };
+  /* a PDF becomes one picture for each page, ten at the most */
+  async function pages(l) {
+    var out = []; for (var i = 0; i < l.length; i++) { if (!/pdf$/i.test(l[i].type || l[i].name)) { out.push(l[i]); continue; }
+      try { var lib = await K.pdfReader(), doc = await lib.getDocument({ data: new Uint8Array(await l[i].arrayBuffer()), isEvalSupported: false, standardFontDataUrl: new URL("./pdfjs/fonts/", document.baseURI).href }).promise; if (doc.numPages > 10) toast("The first 10 of " + doc.numPages + " pages are kept");
+        for (var n = 1; n <= Math.min(10, doc.numPages); n++) { var g = await doc.getPage(n), v = g.getViewport({ scale: 1 }), V = g.getViewport({ scale: 1400 / v.width }), c = h("canvas"); c.width = Math.round(V.width); c.height = Math.round(V.height); await g.render({ canvas: c, viewport: V }).promise; out.push(new File([await new Promise(function (ok) { c.toBlob(ok, "image/jpeg", 0.88); })], l[i].name + " " + n + ".jpg", { type: "image/jpeg" })); }
+      } catch (e) { toast("This PDF could not be opened", true); } } return out;
+  }
   function picOf(b) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { var i = new Image(); i.onload = function () { ok({ t: r.result, r: i.width / i.height }); }; i.onerror = no; i.src = r.result; }; r.onerror = no; r.readAsDataURL(b); }); }
   function mine(p) { return String(p.by).toLowerCase() === String(Y.me()).toLowerCase(); }
 
@@ -73,7 +80,7 @@
       }
       draw(); setTimeout(flush, 600);
     }
-    function pick(when, cam) { var p = h("input", { type: "file", accept: "image/*", class: "hide", multiple: !cam, "aria-label": "Choose photos" }); if (cam) p.setAttribute("capture", "environment"); p.addEventListener("change", function () { var l = [].slice.call(p.files); p.remove(); if (l.length) add(l, when); }); document.body.append(p); p.click(); }
+    function pick(when, cam) { var p = h("input", { type: "file", accept: o.files && !cam ? "image/*,application/pdf" : "image/*", class: "hide", multiple: !cam, "aria-label": "Choose photos" }); if (cam) p.setAttribute("capture", "environment"); p.addEventListener("change", async function () { var l = [].slice.call(p.files); p.remove(); if (o.files) l = await pages(l); if (l.length) add(l, when); }); document.body.append(p); p.click(); }
     function save(p, x) { Object.assign(p, x); if (path) return K.write(function () { return K.db.batch([{ path: "work/" + p.id, d: K.bare(K.byId(S.work, p.id) || p, x) }]); }); }
     function card(p) {
       var im = h("img", { alt: p.text || "Photo", loading: "lazy" }), t = inp("ph-" + p.id, "text", p.text || "", { placeholder: "What it shows", "aria-label": "What the photo shows", "data-free": path ? "1" : null, maxlength: "120" }), b = h("button", { type: "button", class: "ph10", "aria-label": "Open the photo", "data-free": "1", onclick: function () { see(p); } }, im);
@@ -128,7 +135,7 @@
   /* the last day something was done to it, on the card itself or on a visit */
   function lastDay(u, what) { var d = (what === "Refilled" ? u.refilled : u.tested) || ""; (u.log || []).forEach(function (l) { if (l.what === what && l.date > d) d = l.date; }); visitsOf(u).forEach(function (v) { if (v.date > d && v.units.some(function (x) { return x.id === u.id && (x.r === what || (what === "Tested" && x.r === "Refilled and tested") || (what === "Refilled" && x.r === "Refilled and tested")); })) d = v.date; }); return d; }
   function next(u, what) { var m = num(what === "Refilled" ? u.refillM : u.testM), d = lastDay(u, what) || u.date; return m && d ? K.iso(K.addMonths(K.parse(d), m)) : ""; }
-  function soon(u) { if (u.out === "Yes") return ""; return [next(u, "Refilled"), next(u, "Tested")].filter(Boolean).sort()[0] || ""; }
+  function soon(u) { if (u.out === "Yes") return ""; return [next(u, "Refilled"), next(u, "Tested"), u.end || ""].filter(Boolean).sort()[0] || ""; }
   K.unitNext = next;
   function addLog(u, what) { return T.save(Object.assign({}, u, { log: (u.log || []).concat({ date: today(), what: what, by: Y.me() }) }), [], (u.number || u.name) + ": " + what.toLowerCase() + " today"); }
   K.unitCode = function (u) { return "https://" + String(K.biz().web || "").replace(/^https?:\/\//, "").replace(/\/+$/, "") + "/desk#u-" + u.id; };
@@ -139,7 +146,7 @@
     check: function (r) { return r.number && U().some(function (x) { return x.id !== r.id && K.custKey(x.number) === K.custKey(r.number) && K.custKey(x.custName) === K.custKey(r.custName); }) ? "This customer already has a unit with the number " + r.number : ""; },
     acts: function (r) { return r.out === "Yes" ? [] : [["refill", "Refilled today", "refresh-cw"], ["test", "Tested today", "shield-check"]]; }, run: { refill: function (r) { return addLog(r, "Refilled"); }, test: function (r) { return addLog(r, "Tested"); } },
     heads: [["Add several", "copy", function () { several(); }], ["Print codes", "printer", function () { K.labelSheet("units"); }], ["Scan", "scan-barcode", function () { K.scanAny(); }]],
-    see: function (r) { return [["Next refill", next(r, "Refilled")], ["Next test", next(r, "Tested")]].filter(function (x) { return x[1]; }).map(function (x) { return [x[0], fmtDate(x[1])]; }); },
+    see: function (r) { return [["Next refill", next(r, "Refilled")], ["Next test", next(r, "Tested")], ["End of life", r.end || ""]].filter(function (x) { return x[1]; }).map(function (x) { return [x[0], fmtDate(x[1])]; }); },
     below: function (r) {
       var L = visitsOf(r).map(function (v) { var x = v.units.filter(function (y) { return y.id === r.id; })[0]; return { d: v.date, t: x.r + (x.n ? ", " + x.n : ""), s: "Visit " + (v.no || "") + (v.tech ? ", " + v.tech : ""), go: function () { K.visitSheet(v); } }; }).concat((r.log || []).map(function (l) { return { d: l.date, t: l.what, s: K.nameOf(l.by) }; }));
       if (r.refilled) L.push({ d: r.refilled, t: "Refilled", s: "Written on the card" }); if (r.tested) L.push({ d: r.tested, t: "Tested", s: "Written on the card" }); if (r.date) L.push({ d: r.date, t: "Installed", s: "" }); L.sort(function (a, b) { return a.d < b.d ? 1 : -1; });
@@ -158,7 +165,7 @@
   }
   /* refills and tests that come up: one line for each customer and day */
   K.unitDates = function () {
-    var g = {}; U().forEach(function (u) { if (u.out === "Yes") return; [["Refilled", "Refill"], ["Tested", "Pressure test of"]].forEach(function (w) { var d = next(u, w[0]); if (!d) return; var k = d + w[0] + K.custKey(u.custName); (g[k] = g[k] || { date: d, w: w[1], c: u.custName, n: 0, u: u }).n++; }); });
+    var g = {}; U().forEach(function (u) { if (u.out === "Yes") return; [["Refilled", "Refill"], ["Tested", "Pressure test of"], ["End", "End of life of"]].forEach(function (w) { var d = w[0] === "End" ? u.end : next(u, w[0]); if (!d) return; var k = d + w[0] + K.custKey(u.custName); (g[k] = g[k] || { date: d, w: w[1], c: u.custName, n: 0, u: u }).n++; }); });
     return Object.keys(g).map(function (k) { var x = g[k]; return { kind: "care", date: x.date, text: x.w + " " + (x.n > 1 ? x.n + " units" : x.u.number || x.u.name) + " at " + (x.c || "customer"), r: x.u, go: function () { if (x.n === 1) T.open(x.u); else K.visitSheet(null, { start: { status: "Planned", date: x.date < today() ? today() : x.date, custName: x.c, site: x.u.custAddress || "", phone: x.u.custPhone || "", kind: K.VKINDS.filter(function (y) { return /refill/i.test(y); })[0] || K.VKINDS[0] } }); } }; });
   };
   /* the code on a unit was opened from outside, by the camera of a phone */
@@ -174,7 +181,7 @@
     function here() { var c = K.custKey(now().custName); return U().filter(function (u) { return u.out !== "Yes" && (units.some(function (x) { return x.id === u.id; }) || (c && K.custKey(u.custName) === c)); }); }
     function addUnit(u) { if (!units.some(function (x) { return x.id === u.id; })) units.push({ id: u.id, r: "In order", n: "" }); K.markDirty(); drawU(); }
     function drawU() {
-      var L = here(); fill(ubox, h("h4", null, "Units checked"), units.length ? h("ul", { class: "flist units10" }, units.map(function (x, i) { var u = K.byId(S.work, x.id), s = sel(RES, x.r, "vu-r" + i, "Result"), n = inp("vu-n" + i, "text", x.n || "", { placeholder: "Note", "aria-label": "Note" }); s.addEventListener("change", function () { x.r = s.value; }); n.addEventListener("input", function () { x.n = n.value; }); return h("li", { class: "plain" }, h("span", { class: "grow" }, h("b", null, u ? T.title(T.by.units, u) : "Unit"), h("small", null, (u && u.place) || "")), s, n, K.iconBtn("x", "Take it off", function () { units.splice(i, 1); K.markDirty(); drawU(); })); })) : h("p", { class: "note" }, L.length ? "This customer has " + T.plural(L.length, "unit") + ". Scan the code on each one, or add them here." : "No unit of this customer is on a card yet. Cards are made under Extinguisher cards."),
+      var L = here(); fill(ubox, h("h4", null, "Units checked"), units.length ? h("ul", { class: "flist units10" }, units.map(function (x, i) { var u = K.byId(S.work, x.id), s = sel(RES, x.r, "vu-r" + i, "Result"), n = inp("vu-n" + i, "text", x.n || "", { placeholder: "Note", "aria-label": "Note" }); s.addEventListener("change", function () { x.r = s.value; }); n.addEventListener("input", function () { x.n = n.value; }); return h("li", { class: "plain" }, h("span", { class: "grow" }, h("b", null, u ? T.title(T.by.units, u) : "Unit"), h("small", null, (u && u.place) || "")), s, n, K.iconBtn("x", "Take it off", function () { units.splice(i, 1); K.markDirty(); drawU(); })); })) : h("p", { class: "note" }, L.length ? "This customer has " + T.plural(L.length, "unit") + ". Scan the code on each one, or add them here." : "No unit of this customer is on a card yet. Cards are made under Unit cards."),
         h("div", { class: "actions" }, L.length ? btn("Scan", "scan-barcode", function () { K.scan({ title: "Scan the units", on: function (t) { var u = K.unitOf(t); if (!u) return { bad: "This is not the code of a unit" }; addUnit(u); return { ok: T.title(T.by.units, u) }; } }); }, "small") : null, L.length > units.length ? btn("Choose", "list-checks", choose, "small") : null, L.length > units.length ? btn("All " + L.length, "check", function () { L.forEach(function (u) { if (!units.some(function (x) { return x.id === u.id; })) units.push({ id: u.id, r: "In order", n: "" }); }); K.markDirty(); drawU(); }, "small") : null));
     }
     function choose() { var L = here(), on = {}; units.forEach(function (x) { on[x.id] = 1; }); K.openSheet("Units at this customer", h("ul", { class: "flist pick" }, L.map(function (u) { var c = h("input", { type: "checkbox" }); c.checked = !!on[u.id]; c.addEventListener("change", function () { on[u.id] = c.checked; }); return h("li", null, h("label", { class: "check" }, c, h("span", { class: "grow" }, h("b", null, T.title(T.by.units, u)), h("small", null, u.place || "")))); })), { guard: false, foot: [btn("Take these", "check", function () { units = units.filter(function (x) { return on[x.id]; }); L.forEach(function (u) { if (on[u.id] && !units.some(function (x) { return x.id === u.id; })) units.push({ id: u.id, r: "In order", n: "" }); }); K.markDirty(); K.closeSheet(drawU); }, "primary grow")] }); }

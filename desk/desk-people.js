@@ -98,9 +98,10 @@
   /* ---------- 3. ON A RECORD: SAVED LAST BY ---------- */
   K.byLine = function (path, foot) {
     var p = Y.past(path);
-    if (!p || !p.b) return null;
+    /* the mark says which record this is, so that it can be selected */
+    if (!p || !p.b) return foot ? null : h("i", { hidden: true, "data-path": path });
     var x = p.h[0], t = x ? x.t : p.u;
-    return h("button", { class: "by9" + (foot ? " foot" : ""), type: "button", "data-free": "1", onclick: function (e) { e.stopPropagation(); K.pastSheet(path); } }, ic("history"), (x && x.a === "add" && p.h.length === 1 ? "Added by " : "Changed by ") + K.nameOf(p.b) + ", " + when(t));
+    return h("button", { class: "by9" + (foot ? " foot" : ""), type: "button", "data-path": foot ? null : path, "data-free": "1", onclick: function (e) { e.stopPropagation(); K.pastSheet(path); } }, ic("history"), (x && x.a === "add" && p.h.length === 1 ? "Added by " : "Changed by ") + K.nameOf(p.b) + ", " + when(t));
   };
   /* short, for a line in a list */
   K.byWho = function (path) { var p = Y.past(path); return p && p.b ? "by " + K.nameOf(p.b) : ""; };

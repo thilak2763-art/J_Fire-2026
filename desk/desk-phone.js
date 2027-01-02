@@ -91,6 +91,7 @@
   var PAPER = /^(Tax invoice|Quotation|Bill of supply|Proforma invoice|Proforma|Credit note|E-way challan|Challan|Invoice)\s+(?=\S*\d)/i, SKIP = /^(edit|view|see|share|more|open|change|call)\b/i, SHORT = { "Add payment": "Payment", "Goods are back": "Goods back", "Make invoice": "Make invoice", "Maintenance done": "Done", "Serviced today": "Serviced", "Bill the open hours of this project": "Bill hours", "Write the report": "Write report" };
   function mini(el) {
     if (el.dataset.m9) return; el.dataset.m9 = "1";
+    var pk = el.querySelector("[data-path]"); if (pk) el.dataset.pick = pk.dataset.path;
     var li = el.matches("li"), go = li ? el.querySelector(":scope > button") : el.querySelector(".dgo") || el.querySelector(":scope > button:not(.by9)"), from = go || el, num = from.querySelector(".num"), name = Array.prototype.filter.call(from.querySelectorAll("b"), function (b) { return b !== num && !b.closest(".pill"); })[0];
     if (!name || el.querySelector("input, select, textarea, .seg, table")) { el.classList.add("wide9"); return; }
     var pill = from.querySelector(".pill") || el.querySelector(".pill"), subs = Array.prototype.map.call(from.querySelectorAll(".sub, small"), function (x) { return x.closest(".pill") || x.contains(name) ? "" : x.textContent.trim(); }).filter(Boolean), by = el.querySelector(".by9"), who = by ? (/ by (.+?),/.exec(by.textContent) || [])[1] || "" : "";

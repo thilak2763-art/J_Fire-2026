@@ -18,15 +18,15 @@
      icon, title, one line, then the steps: [picture, title, text]. The picture is guide/<name>.webp */
   var GUIDE = [
     ["house", "Home", "What waits today, in one look", [
-      ["home", "One screen for the whole day", "On top: a small joke with Create, then your logo with a welcome, the time and the weather. Below: the money still to collect, this month's money, the tasks that matter most, your four main papers and the calendar of work. On a phone you go down for more. Press anything to open it."],
-      ["widget", "Make Home your own", "Press Edit, beside the search. Pull a box by its arrows to another place, pull its lower right corner to change its size, or take it out with the cross. Add a box shows all the others. My earlier Home brings back the one you had before version 1.16. Done keeps it. Your phone and your computer each keep their own."],
+      ["home", "Four tiles and nothing else", "Each tile opens a tool and says what waits in it. The first ones are Quotations, Invoices, Payments and Items. On top are the search and the bell with what needs attention. Press the round logo for your account, History and Help."],
+      ["widget", "Choose your tiles", "Press Choose tools for Home under the tiles. Tap a tool to put it on Home, and tap it again to take it off. The number is its place. Press Done to keep it. Everybody has their own Home."],
       ["create", "Make something new", "On a phone, press the round red button beside the bar at the bottom. On a computer, Create stands on top. Choose a quotation, an invoice, a payment, an item and more. Each has its own picture."],
-      ["clock", "Clock, weather and logo", "Press the tile to change it: numbers or hands, 12 or 24 hours, seconds, the date, and the place of the weather. Larger tiles also show the next hours. The weather comes from MET Norway. When your papers have a logo of their own, you can show that one here."],
-      ["boxes", "Boxes to choose from", "Money, sales, stock, work, time and news. There are lines, columns and rings, a clock, a note of your own and a joke that changes every minute. You can also press a box and hold it to change only that one."],
+      ["select", "Select several at once", "Press and hold one row or tile, then tap the others. At the bottom stand Share and Delete, and for items also Move and Edit price. Delete asks first, and Undo brings everything back for a few seconds. On a computer press Select, or hold Ctrl and click."],
+      ["boxes", "The Home with boxes", "Settings, then Look and Home, then Home: choose Boxes for the Home with charts, clock, weather and news. Press Edit there to move, resize or add a box. Tiles brings the four tiles back."],
       ["top", "The small tile on top", "Day or night, saved in Drive, and what needs attention. Press one to change it or to see more."],
-      ["alltools", "Find any tool", "All tools shows eight categories, such as Sales, Stock and Money, each with its picture. The button with the bars shows its chart. Invoice, Quotation, Billing, E-way and Payment always stand on top. You can also type a name."],
+      ["alltools", "Find any tool", "All tools shows 30 tools in six groups, five in a row. The glass on top finds one by its name. The button beside it opens Choose tools, where an admin shows or hides a tool for the team. A hidden tool keeps its records. The bars beside a group open its chart."],
       ["chart", "Charts of everything", "Press Chart above a list, or the button with the bars beside a category. Choose day, week, month or year. Press a bar to see its numbers. Money in and out, sales less costs, items sold, visits and more stand in the line on top."],
-      ["ai", "Your assistant", "It stands at the bottom of every page and says what the page is for. Ask who has to pay, what is low or where a tool is. It answers that by itself, without any AI. For other questions choose a free AI under Settings, AI assistant, and type its key there yourself. You can also change its name. Amounts, phone numbers and mail addresses are taken out before an AI is asked."],
+      ["ai", "Your assistant", "Press the green dinosaur in the bar at the bottom, on any page. It says what the page is for. Ask who has to pay, what is low or where a tool is. It answers that by itself, without any AI. For other questions choose a free AI under Settings, AI assistant, and type its key there yourself. You can also change its name. Amounts, phone numbers and mail addresses are taken out before an AI is asked."],
       ["menu", "The menu", "On a phone, press the round button with your letter. Create, calendar, who is online, history, settings and help are there."]
     ]],
     ["building", "Your company", "Fit the app to your business", [
@@ -54,11 +54,12 @@
       ["files", "The file itself is kept as it is", "The PDF, photo or Excel file goes to Old files in your Google Drive, unchanged. Files shows it, and you can download it in its own format again."]
     ]],
     ["boxes", "Items and stock", "Prices, spares and what is on the shelf", [
-      ["items", "Items by category", "Your items stand in categories, such as Fire extinguishers, and each has sub categories, such as ABC powder. The app suggests both from the name when you add an item, and you can change them. All items shows one list from A to Z. Every item has a rate, GST and HSN. An erection price shows where you use one. Change prices lets you type them one after the other."],
+      ["items", "Items by category", "Ten categories stand on top, such as Extinguishers, Refilling and Fire alarm. Press one to see only its items, and press it again for all. The app suggests the category from the name when you add an item. Settings, then Items and tools, then Item categories is where you add, rename or take out a category or a part."],
+      ["own", "Add your own", "Open any record and press Add your own detail: a name and what it is, a note, a photo or a PDF. In many lists of choices the last line is Add your own. Such a choice then stands there for everybody."],
       ["stock", "Stock", "Purchases add, invoices and challans take away. Count stock puts the number right. An item that runs low shows on Home."],
-      ["list", "Long lists, your way", "On a phone the stock pages scroll down. Sort, Filter and Size stand above the list, and beside them list, small boxes or cards. Each page remembers your choice."],
+      ["list", "Long lists, your way", "Items and stock start with five in a row. The button with the sliders on Items holds sort, filter, share, change prices, and the looks list, small boxes and cards. Each page remembers your choice."],
       ["photos", "Photos", "Items, stock, godowns, visits and projects can keep photos. They are made small first, and go to Google Drive."],
-      ["additems", "Add items from a picture or PDF", "On the page Items press Upload a file and choose a photo, PDF, Excel, Word or CSV list. Look through what was read, correct it, and press Add. Nothing is saved before that. Prices that are in your list change only when an admin ticks them."],
+      ["additems", "Add items from a picture or PDF", "On the page Items press the red plus, then Upload a file, and choose a photo, PDF, Excel, Word or CSV list. Look through what was read, correct it, and press Add. Nothing is saved before that. Prices that are in your list change only when an admin ticks them."],
       ["asks", "Who may change items", "Everybody on the team can add items. Only an admin changes or deletes what is in the list. An admin can switch adding off under Settings, Items and tools, Who changes items. Then the others press Ask for an item, and an admin says yes or no."],
       ["label", "Bar codes and labels", "Scan with the phone's camera, or with a scanner on the computer. Labels prints a sheet with the codes of your items."]
     ]],
@@ -72,8 +73,8 @@
     ["calendar-days", "Work and service", "Visits, AMC, tasks and dates", [
       ["today", "Today", "All tasks of the day, with the late ones first. A tick takes a task off the list."],
       ["calendar", "Calendar", "Invoices are blue, quotations red, billing green. Press a day to see what was done and what comes."],
-      ["amc", "AMC and visits", "Each contract shows its next service. Add visit writes the report, with a signature if you want one."],
-      ["units", "A card for each extinguisher", "Its number, place, type and dates, and a code to stick on it. Scan the code on the next visit to open the card."]
+      ["amc", "AMC and visits", "Each contract shows its next service, what it covers, if spare parts are included, and its renewal date. Add visit writes the report: what was found, how serious it is, the work done, photos and the signature. Press Quotation on a visit with a fault, and the quotation opens filled in."],
+      ["units", "A card for each extinguisher", "Its number, place, next refill, next pressure test and end of life, and a code to stick on it. Scan the code on the next visit to open the card."]
     ]],
     ["users", "Team", "Who is here, and who changed what", [
       ["team", "Who is online", "Everybody who has the app open is shown with the page they are on."],
@@ -81,8 +82,8 @@
       ["approve", "Approval before a paper goes out", "It is off until an admin switches it on in Settings, Team and approvals, Approvals. A paper without a yes prints DRAFT and cannot be sent."]
     ]],
     ["palette", "Look and settings", "Make it yours", [
-      ["setcats", "Every setting has its place", "Settings shows eight categories. Open one and press the setting you want, or type a word under Find a setting."],
-      ["look", "Black, cream or any colour", "Settings, then Look and Home, then Colours and background. The desk starts in black when your phone is dark, and in cream when it is light. Liquid glass or Plain takes any colour you pick instead. The letters turn white or black by themselves, so you can always read them."],
+      ["setcats", "Every setting has its place", "Settings shows its categories as tiles. More pages holds History, Backup, Branches, Bring in a list and the company page. Open one and press the setting you want, or type a word under Find a setting."],
+      ["look", "Black, cream or any colour", "Settings, then Look and Home, then Colours and background. The desk starts in black when your phone is dark, and in cream when it is light. Liquid glass gives clear tiles with bright edges over any colour you pick. Plain takes one colour. The letters turn white or black by themselves, so you can always read them."],
       ["size", "Bigger letters", "Four sizes for the whole app. Papers and PDFs keep their own size."]
     ]]
   ];
@@ -121,10 +122,10 @@
       ["What is gross profit and net profit?", "Gross profit is your sales without returns, minus the goods. Net profit takes off salaries, rent and all other expenses too. That is what stays with you."],
       ["Are returned goods taken off my sales?", "Yes. A credit note lowers the sales, the GST and the profit of its own month."],
       ["A customer paid in two ways", "Open Pay on the invoice and press Paid in one more way. Write each part by itself, for example UPI and cash."],
-      ["Can the app bring in my bank's file?", "Yes. Money, Account checks, Bring in a bank file. Excel and CSV work. A PDF from the bank does not."],
-      ["Can the app work with Tally?", "Yes, with files. Money, Tally makes the files to import, and reads the ones you export from Tally. Try it first in a copy of your company."],
+      ["Can the app bring in my bank's file?", "Yes. The tool is called Account checks. If you do not see it, show it under Choose tools, then press Bring in a bank file. Excel and CSV work. A PDF from the bank does not."],
+      ["Can the app work with Tally?", "Yes, with files. The tool is called Tally, and Choose tools shows it if it is hidden. It makes the files to import, and reads the ones you export from Tally. Try it first in a copy of your company."],
       ["What is Close a month for?", "It locks the bills and entries up to that month, so that the numbers you gave your accountant stay the same. An admin can open it again."],
-      ["Why does Balance say Not set?", "The app does not know what was in the bank at the start. Write it once: Money, Cash and bank, kind Start."],
+      ["Why does Balance say Not set?", "The app does not know what was in the bank at the start. Write it once in the tool Cash and bank, kind Start. Choose tools shows it if it is hidden."],
       ["Is my GST return filed by the app?", "No. The app gives an Excel file with the numbers for your accountant. The filing is done on the government site."],
       ["Does it make the real e-way bill number?", "No. It prepares the details. The number comes from the government's e-way bill site."],
       ["How many digits has an e-way bill number?", "12. From 1 January 2027 new ones may have 14. The app takes both, and refuses any other length, so a typing mistake shows at once."]
@@ -137,25 +138,25 @@
     ["Saving and safety", [
       ["Where are my records?", "In one file in the Google Drive of the owner, with a PDF of every paper and an Excel file with all records. Trexark has no copy."],
       ["What happens without internet?", "You can go on working. New entries wait on the device and go to Drive when the internet is back. Do not clear the browser before that."],
-      ["Somebody deleted something by mistake", "Open History to see who and when. A full backup can be put back under Company, Backup. Older versions of the file are also in Google Drive."],
-      ["How do I make a backup?", "All tools, Company, Backup. It saves one file with all records. The full one also holds the photos and old files. Once a month is a good habit."],
+      ["Somebody deleted something by mistake", "Right after deleting, press Undo at the bottom. Later, open History to see who and when. A full backup can be put back under Settings, More pages, Backup. Older versions of the file are also in Google Drive."],
+      ["How do I make a backup?", "Settings, More pages, Backup. It saves one file with all records. The full one also holds the photos and old files. Once a month is a good habit."],
       ["Do reminders go out by themselves?", "No. The app makes the message ready for WhatsApp or mail on the day you chose, and you press send."],
       ["I lost my phone", "Open your Google account on another device, choose Security, then Your devices, and sign that phone out. Tell the owner, so they can take the person off the team for a while."],
       ["How do I log out?", "Press the round button with your letter, then Account, then Log out. Do this on every shared computer."]
     ]],
     ["Look", [
       ["What do the bars and the number on top show?", "How good the connection is and its speed, measured with one small file when you open the app and every ten minutes. The signal bars of the phone itself cannot be read by a web app. Press them to measure again."],
-      ["The stock list is too long", "On a phone, press Filter above the list to see only what you need, or the small boxes to see more at once. Size makes them smaller or larger."],
+      ["The stock list is too long", "Five stand in a row, and Filter shows only what you need. On Items, Filter stands behind the button with the sliders."],
       ["How do I change the colours?", "Settings, then Look and Home, then Colours and background. Black and cream is the start. Liquid glass and Plain take any background colour, in light, dark or full colour."],
-      ["Where is Money on my phone?", "Press All tools, the first button of the bar. Money stands there with its own tools."],
+      ["Where is Money on my phone?", "Press All tools in the bar. Payments has received money, what is still to collect, expenses, credit notes and GST."],
       ["What is taken from my letterhead?", "Only the design: colours, shapes, the side of the logo and the kind of letters. The words, numbers and bank details on it are not read, and the file is not saved. It works with PDF, Word (docx) and pictures."],
       ["The weather is not there", "It needs a signal, and it goes away when it is older than three hours. Press the tile and look at the place."],
       ["The letters are too small", "Settings, then Look and Home, then Size of the letters. There are four sizes."],
-      ["Can I change what is on Home?", "Yes. Press Edit on Home, beside the search. Everybody has their own Home, and a phone and a computer each have their own."],
-      ["How do I get the first Home back?", "Press Edit, then As at the start. Undo brings your own one back, as long as you have not pressed Done. On a phone, My earlier Home brings back the one from before version 1.16."],
+      ["Can I change what is on Home?", "Yes. Press Choose tools for Home under the tiles. Everybody has their own Home."],
+      ["Where is the Home with charts and boxes?", "Settings, then Look and Home, then Home: choose Boxes. Your boxes are as you left them."],
       ["Where do the headlines come from?", "Two boxes show news: Fire safety news and General news. New headlines are found in Indian newspapers by the GDELT Project, once an hour. When there is none on fire safety, or no signal, saved ones show with their day."],
-      ["Can I take the joke away?", "Yes. Press Edit, then the cross on Joke of the minute. It stays away until you add it again."],
-      ["A tool is missing", "Somebody may have hidden it for the team. All tools, Company, Choose tools shows it again."]
+      ["Can I take the joke away?", "The Home with tiles has none. On the Home with boxes press Edit, then the cross on Joke of the minute."],
+      ["A tool is missing", "It may be hidden. Press All tools, then the button with the sliders, and tap the tool to show it again. Its records were never gone."]
     ]]
   ];
 

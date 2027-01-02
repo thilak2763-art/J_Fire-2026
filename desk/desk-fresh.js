@@ -45,8 +45,8 @@
     /* the chart somebody came for stands first */
     if ((m = /^t-(\w+)$/.exec(k)) && T.by[m[1]]) { var t = one(m[1]); if (t) o[k] = t; }
     if ((m = /^g-(\w+)$/.exec(k))) { var g = K.itemGroups.filter(function (x) { return x[0] === m[1]; })[0], id = m[1]; if (g) o[k] = { n: g[1], i: K.picName(k), money: 1, unit: "sold, before GST", rows: function () { return sold(function (i) { return K.groupOf(i)[0] === id; }); } }; }
-    put("money", "cash", { n: "Money in and out", i: "coins", pair: 1, money: 1, a: "In", b: "Out", rows: function () { return moneyIn().concat(moneyOut()); } });
-    put("profit", "profit", { n: "Sales less costs", i: "bars", pair: 1, money: 1, a: "Sales", b: "Costs", rows: function () { return mk(bills(), function (r) { return K.sums(r).taxable; }).concat(mk(S.creditnotes, function (r) { return -K.sums(r).taxable; }), S.purchases.filter(function (r) { return r.date; }).map(function (r) { return { d: r.date, b: K.sums(r).taxable }; }), S.expenses.filter(function (r) { return r.date; }).map(function (r) { return { d: r.date, b: num(r.amount) }; })); } });
+    put("money", "receipts", { n: "Money in and out", i: "coins", pair: 1, money: 1, a: "In", b: "Out", rows: function () { return moneyIn().concat(moneyOut()); } });
+    put("profit", "reports", { n: "Sales less costs", i: "bars", pair: 1, money: 1, a: "Sales", b: "Costs", rows: function () { return mk(bills(), function (r) { return K.sums(r).taxable; }).concat(mk(S.creditnotes, function (r) { return -K.sums(r).taxable; }), S.purchases.filter(function (r) { return r.date; }).map(function (r) { return { d: r.date, b: K.sums(r).taxable }; }), S.expenses.filter(function (r) { return r.date; }).map(function (r) { return { d: r.date, b: num(r.amount) }; })); } });
     put("sales", "bills", { n: "Sales", i: "invoice", money: 1, unit: "billed, with GST", rows: function () { return mk(bills(), paper); } });
     put("quotes", "quotes", { n: "Quotations", i: "quote", money: 1, unit: "quoted", rows: function () { return mk(S.invoices.filter(function (i) { return i.docType === "QUOTATION"; }), paper); } });
     put("received", "receipts", { n: "Received", i: "cash", money: 1, unit: "received", rows: moneyIn });
@@ -61,7 +61,7 @@
     return o;
   };
   var TO = { bills: "sales", quotes: "quotes", receipts: "received", purchases: "buying", expenses: "spend", items: "items", stock: "items", visits: "visits", customers: "sales", suppliers: "buying", collect: "received", counter: "sales", cash: "money", profit: "profit", books: "money", bank: "money", moves: "money", gst: "sales", reports: "profit", overview: "profit", history: "changes", payroll: "staff", staff: "staff", paid: "buying", calendar: "work", today: "work", letters: "papers", billing: "sales" },
-    PARTS = { sales: "sales", buying: "buying", stock: "items", money: "money", work: "work", people: "staff", office: "papers", company: "changes" };
+    PARTS = { sales: "sales", pay: "money", service: "work", stock: "items", cust: "sales", company: "profit", more: "changes" };
   function one(id) {
     if (TO[id]) return null; var t = T.by[id], l = LISTS[id] ? S[LISTS[id]] || [] : t.f ? W(id) : []; if (!l.length) return null;
     var sum = l.some(function (r) { return t.f ? num(T.amount(t, r)) : id === "credits"; });
@@ -134,32 +134,28 @@
     var d = K.parse(day()); return h("div", { class: "h016" }, h("div", null, h("h1", null, "Home"), h("p", null, d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (Y.guest ? ", sample records" : ""))),
       h("button", { type: "button", "aria-label": "Search everything", onclick: K.searchSheet }, ic("search")), h("button", { type: "button", onclick: K.editHome }, ic("pencil"), h("span", null, "Edit")));
   };
-  var strip = h("div", { id: "strip16" }), TONE = { quotes: "c-red", bills: "c-blue", counter: "c-green", eway: "c-orange", receipts: "c-violet" }, SHORT = { quotes: "Quotation", bills: "Invoice", counter: "Billing", eway: "E-way", receipts: "Payment", visits: "Visit", mail: "Mail", expenses: "Expense", files: "Files", customers: "Customers", items: "Items", collect: "Reminder" }, was = "";
+  var strip = h("div", { id: "strip16" });
   $("#tabs").after(strip);
+  /* since 1.17 the assistant has its own button in the bar of a phone. On a computer its line stands in the menu on the left */
   K.strip16 = function () {
-    var at = K.current() || "home", small = K.small9(), key, who = $("#s-who");
-    /* on a phone above the bar, on a computer in the menu on the left */
-    if (innerWidth < 1000 || !who) { if (strip.parentNode !== document.body) $("#tabs").after(strip); } else if (strip.nextElementSibling !== who) who.before(strip);
-    if (at === "home" && innerWidth < 1000) {
-      var l = T.shown(Object.keys(SHORT)); key = "h" + l.join() + Kit.aiName() + document.documentElement.lang; if (key === was) return; was = key;
-      K.fill(strip, h("div", { class: "rt16" }, h("button", { type: "button", "data-khelp": "" }, h("i", { class: "px" }, K.pic("robot")), h("span", { translate: "no" }, Kit.aiName())), l.map(function (id) { return h("button", { type: "button", onclick: function () { K.openTool(id); } }, h("i", { class: TONE[id] || null }, ic(T.by[id].icon)), h("span", null, SHORT[id])); }))); return;
-    }
-    was = ""; strip.innerHTML = Kit.line();
+    var who = $("#s-who"); K.acts17(); if (K.paintDock && $("#dock-ai")) K.$("#dock-ai span:last-child").textContent = Kit.aiName();
+    if (innerWidth < 1000 || !who) { strip.replaceChildren(); return; }
+    if (strip.nextElementSibling !== who) who.before(strip); strip.innerHTML = Kit.line();
   };
 
   /* after every change of page, of width and of language */
   new MutationObserver(function () { K.strip16(); }).observe(document.body, { attributes: true, attributeFilter: ["data-at", "class"] });
   new MutationObserver(function () { K.strip16(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  var wide0 = innerWidth < 1000; addEventListener("resize", function () { if ((innerWidth < 1000) !== wide0) { wide0 = innerWidth < 1000; was = ""; K.strip16(); } });
+  var wide0 = innerWidth < 1000; addEventListener("resize", function () { if ((innerWidth < 1000) !== wide0) { wide0 = innerWidth < 1000; K.strip16(); } });
 
   /* ---------- 6. WHAT KIT.JS HAS TO KNOW ---------- */
   var sample = null, get = function () { try { return JSON.parse(localStorage.getItem("jfai") || "{}") || {}; } catch (e) { return {}; } };
   if (window.claude && window.claude.use) window.claude.use("sample").then(function (s) { sample = s; }).catch(function () {});
   Kit.init({
-    id: "jf", name: "J Fire Desk", logo: window.JF_LOGO, icon: function (n) { return ic(n).outerHTML; }, toast: function (t) { K.toast(t); }, saveFile: function (n, b) { return Y.save({ filename: n, data: b }); },
+    id: "jf", name: "J Fire Desk", logo: window.JF_LOGO, icon: function (n) { return ic(n).outerHTML; }, toast: function (t) { K.toast(t); }, say: function (t) { return K.say(t); }, saveFile: function (n, b) { return Y.save({ filename: n, data: b }); },
     sheet: function (t, html, foot) { var box = h("div", { class: "kin16" }); box.innerHTML = html + (foot ? '<div class="kfoot">' + foot + "</div>" : ""); if (document.documentElement.classList.contains("lock") && document.querySelector(".kin16")) K.closeSheet(function () { K.openSheet(t, box, { guard: false }); }); else K.openSheet(t, box, { guard: false }); return box; },
     close: function () { K.closeSheet(); }, charts: function () { return K.charts16(); }, preview: function () { return !!window.claude; }, help: help,
-    ai: { start: "Jarvis", page: "", get: get, set: function (o) { try { localStorage.setItem("jfai", JSON.stringify(Object.assign(get(), o))); } catch (e) {} }, changed: function () { was = ""; K.strip16(); },
+    ai: { start: "Jarvis", page: "", get: get, set: function (o) { try { localStorage.setItem("jfai", JSON.stringify(Object.assign(get(), o))); } catch (e) {} }, changed: function () { K.strip16(); },
       get claude() { return sample ? function (x) { return sample.json(x.system + "\n\nAnswer with one JSON object and nothing else, in the form of this JSON Schema. Use \"\" for what does not apply.\n" + JSON.stringify(x.schema) + "\n\n" + x.input, { modelTier: "default", cache: false }); } : null; },
       claudeNote: "Uses your own Claude plan, here in this private preview", get relay() { return !window.claude && /^https?:$/.test(location.protocol) ? "/api/ai" : ""; } }
   });

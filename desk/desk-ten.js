@@ -239,7 +239,7 @@
   K.wordsOf = function (r) {
     if (ITEMS !== S.items) { ITEMS = S.items; WORDS = new WeakMap(); }
     var w = WORDS.get(r); if (w) return w;
-    w = [r.no, r.ref, r.po, r.docType, r.custName, r.custGstin, r.custPhone, r.custAddress, r.custEmail, r.heading, r.subject, r.notes, r.supplier, r.gstin, r.phone, r.wa, r.email, r.address, r.name, r.from, r.to, r.cat, r.note, r.mode, r.amount, r.invoiceNo, r.docNo, r.ewb, r.vehicle, r.reason, r.barcode, r.code, r.hsn, r.billNo, r.place, r.project, K.refWords(r), lines(r.items), lines(r.lines), lines(r.parts), (r.pays || []).map(function (p) { return p.note + " " + K.refWords(p); }).join(" ")].join(" ").toLowerCase();
+    w = [r.no, r.ref, r.po, r.docType, r.custName, r.custGstin, r.custPhone, r.custAddress, r.custEmail, r.heading, r.subject, r.notes, r.supplier, r.gstin, r.phone, r.wa, r.email, r.address, r.name, r.from, r.to, r.cat, r.note, r.mode, r.amount, r.invoiceNo, r.docNo, r.ewb, r.vehicle, r.reason, r.barcode, r.code, r.hsn, r.billNo, r.place, r.project, (r.own17 || []).join(" "), K.refWords(r), lines(r.items), lines(r.lines), lines(r.parts), (r.pays || []).map(function (p) { return p.note + " " + K.refWords(p); }).join(" ")].join(" ").toLowerCase();
     WORDS.set(r, w); return w;
   };
   /* every word that was typed has to stand somewhere. A phone or bill number is found with or without its spaces */
