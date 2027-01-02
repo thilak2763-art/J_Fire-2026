@@ -40,4 +40,8 @@ CONTACT FORM -> GOOGLE SHEET
  4. Copy the Web app URL and paste it into SHEET_URL in js/config.js. Upload and test the form.
  After you change Code.gs later, use Deploy > Manage deployments > Edit > New version.
 
+MORE ANSWERS FROM THE FORM (since 2 January 2027): the form also asks what is needed, the building, the city and a message.
+ Until the new Code.gs is pasted into Apps Script (steps 2 and 3, then Deploy > Manage deployments > Edit > New version), those answers stand in the Email column.
+ After that, set FULL_SHEET to true in js/config.js and each answer gets its own column.
+
 TO DO IN js/config.js: WHATSAPP numbers (two), JUSTDIAL link, CLIENT_LIST, MAP_URL, CONTACT (email, phone, address), SOCIAL links.

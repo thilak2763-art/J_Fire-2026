@@ -1,6 +1,6 @@
 /* =====================================================================
    J FIRE SAFETY SYSTEM · MAIN SCRIPT
-   Version 6, 28 December 2026
+   Version 7, 2 January 2027
    Menu, preloader, scroll, dots, counters, contact form, page content.
    Change links, images and text in config.js, not here.
    ===================================================================== */
@@ -55,21 +55,36 @@
   function contactHTML() {
     return '<div class="cm" id="cm" aria-hidden="true"><div class="cb" role="dialog" aria-modal="true" aria-labelledby="ct">' +
       '<button class="cl" id="cc" aria-label="Close contact form">' + ico("x") + '</button>' +
-      '<h2 class="h2" id="ct">Contact us</h2><p class="cp">Leave your details and we will call you back.</p>' +
+      '<h2 class="h2" id="ct">Get a quote</h2><p class="cp">Tell us what you need and we will call you back.</p>' +
       '<form id="cf" novalidate><label>Name<input name="name" required autocomplete="name"></label>' +
       '<label>Phone number<input name="phone" type="tel" required inputmode="tel" autocomplete="tel"></label>' +
+      '<label>What do you need?' + choice("need", S.NEEDS) + '</label>' +
+      '<label>Your building (optional)' + choice("building", S.BUILDINGS) + '</label>' +
+      '<label>City or town (optional)<input name="place" maxlength="60" autocomplete="address-level2"></label>' +
       '<label>Email (optional)<input name="email" type="email" autocomplete="email"></label>' +
+      '<label>Anything else? (optional)<textarea name="message" rows="3" maxlength="400"></textarea></label>' +
       '<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<button class="btn" type="submit">Submit</button><p id="cs" role="status"></p></form>' + quickLinks() + '</div></div>';
+      '<button class="btn" type="submit">Send</button><p id="cs" role="status"></p></form>' + quickLinks() + '</div></div>';
   }
-  function wa(n) { return "https://wa.me/" + n.number; }
+  function choice(name, list) {
+    return '<select name="' + name + '"><option value="">Choose</option>' + (list || []).map(function (o) { return "<option>" + esc(o) + "</option>"; }).join("") + "</select>";
+  }
+  /* phones only: call, WhatsApp and quote, always at hand at the bottom */
+  function barHTML() {
+    var w = S.WHATSAPP[S.WHATSAPP.length - 1];
+    return '<nav class="qb" aria-label="Call, WhatsApp or ask for a quote"><a href="tel:' + S.CONTACT.phone.replace(/[^0-9+]/g, "") + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + PHONE + '</svg>Call</a>' +
+      '<a class="qw" href="' + wa(w) + '" target="_blank" rel="noopener"><svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="' + BRANDS.WhatsApp + '"/></svg>WhatsApp</a>' +
+      '<button type="button" data-action="contact">' + ico("mail") + 'Get a quote</button></nav>';
+  }
+  var PHONE = '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>';
+  function wa(n) { return "https://wa.me/" + String(n.number).replace(/[^0-9]/g, ""); }
   function quickLinks() {
     return '<div class="ql">' + S.WHATSAPP.map(function (n) { return '<a href="' + wa(n) + '" target="_blank" rel="noopener">WhatsApp ' + esc(n.label) + '</a>'; }).join("") +
       '<a href="' + S.JUSTDIAL + '" target="_blank" rel="noopener">Justdial</a></div>';
   }
   function footerHTML() {
     var s = S.SOCIAL, L = [["Instagram", s.instagram, "#E4405F"], ["Facebook", s.facebook, "#1877F2"], ["LinkedIn", s.linkedin, "#0A66C2"],
-      ["X", s.x, "#000000"], ["YouTube", s.youtube, "#FF0000"]];
+      ["X", s.x, "#000000"], ["YouTube", s.youtube, "#FF0000"]].filter(function (x) { return x[1]; });
     return '<footer class="ft" id="contact"><img class="fm" alt="J Fire Safety System" src="' + u(S.IMG.logo) + '">' +
       '<div class="soc">' + L.map(function (x) {
         return '<a href="' + x[1] + '" target="_blank" rel="noopener" aria-label="' + x[0] + '"><svg viewBox="0 0 24 24" fill="' + x[2] + '"><path d="' + BRANDS[x[0]] + '"/></svg></a>';
@@ -93,7 +108,7 @@
     var inner = '<i class="ember" aria-hidden="true"></i><span class="cp">' + esc(c.prefix || "Crafted by") + '</span><b class="cn">' + esc(c.name) + '</b>';
     return '<div class="credit">' + (c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<span>' + inner + '</span>') + '</div>';
   }
-  document.body.insertAdjacentHTML("afterbegin", headerHTML() + sideHTML() + contactHTML());
+  document.body.insertAdjacentHTML("afterbegin", headerHTML() + sideHTML() + contactHTML() + barHTML());
   document.body.insertAdjacentHTML("beforeend", footerHTML());
 
   /* ---------- Preloader ---------- */
@@ -151,7 +166,10 @@
 
   /* ---------- Contact form ---------- */
   var cm = $("#cm"), cs = $("#cs");
-  function openContact() { cm.classList.add("open"); cm.setAttribute("aria-hidden", "false"); setActive("contact"); setTimeout(function () { $("#cf input").focus(); }, 60); }
+  var here = document.body.dataset.id && page === "products" ? PRODUCTS.filter(function (p) { return p.id === document.body.dataset.id; })[0] : null;
+  function openContact() {
+    if (here && !$("#cf").need.value) $("#cf").need.value = here.name;
+    cm.classList.add("open"); cm.setAttribute("aria-hidden", "false"); setActive("contact"); setTimeout(function () { $("#cf input").focus(); }, 60); }
   function closeContact() {
     cm.classList.remove("open"); cm.setAttribute("aria-hidden", "true");
     var cur = current; if (page === "index") cur = ""; setActive(cur);
@@ -166,7 +184,12 @@
     if (!/^[0-9+\-() ]{7,16}$/.test(phone)) { cs.textContent = "Please enter a valid phone number."; return; }
     if (/PASTE_YOUR/.test(S.SHEET_URL)) { cs.textContent = "The form is not connected yet. Add the Google Sheet link in config.js."; return; }
     cs.textContent = "Sending...";
-    fetch(S.SHEET_URL, { method: "POST", mode: "no-cors", body: new URLSearchParams({ name: name, phone: phone, email: f.email.value.trim() }) })
+    var v = function (k) { return f[k].value.trim(); };
+    var more = [v("need"), v("building"), v("place"), v("message")].filter(Boolean).join(" | ");
+    var box = { name: name, phone: phone, email: v("email") };
+    if (S.FULL_SHEET) { box.need = v("need"); box.building = v("building"); box.place = v("place"); box.message = v("message"); box.page = location.pathname; }
+    else if (more) box.email = (box.email ? box.email + " | " : "") + more;
+    fetch(S.SHEET_URL, { method: "POST", mode: "no-cors", body: new URLSearchParams(box) })
       .then(function () { cs.textContent = "Thank you. We will contact you soon."; f.reset(); })
       .catch(function () { cs.textContent = "Could not send. Please try again."; });
   });
@@ -194,7 +217,14 @@
   });
 
   /* ---------- Backgrounds (images + videos) ---------- */
-  $$("[data-bg]").forEach(function (el) { el.style.backgroundImage = "url('" + u(S.IMG[el.dataset.bg]) + "')"; });
+  /* Photos load when they come near the screen. The photos themselves are not changed */
+  function photo(el, src) {
+    function put() { el.style.backgroundImage = "url('" + src + "')"; }
+    if (!("IntersectionObserver" in window)) { put(); return; }
+    var near = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { near.disconnect(); put(); } }, { rootMargin: "700px 700px" });
+    near.observe(el);
+  }
+  $$("[data-bg]").forEach(function (el) { photo(el, u(S.IMG[el.dataset.bg])); });
   /* Videos load only when their section is near the screen (faster first load) */
   $$("[data-video]").forEach(function (el) {
     function mk() {
@@ -214,12 +244,13 @@
   /* ---------- Page content built from config.js ---------- */
   var pt = $("#pt");
   if (pt) pt.innerHTML = PROJECTS.map(function (p) {
-    return '<a class="pc" href="/projects/' + p.id + '.html"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.tag) + '</span></a>';
+    return '<a class="pc" href="/projects/' + p.id + '.html"><div class="pi" data-photo="' + u(p.img) + '"></div><b>' + esc(p.name) + '</b><span>' + esc(p.tag) + '</span></a>';
   }).join("");
   var pg = $("#pg");
   if (pg) pg.innerHTML = PRODUCTS.map(function (p) {
-    return '<a class="pc" href="/products/' + p.id + '.html"><div class="pi" style="background-image:url(\'' + u(p.img) + '\')"></div><b>' + esc(p.name) + '</b><span>' + esc(p.desc.split(".")[0]) + '.</span><em>View details</em></a>';
+    return '<a class="pc" href="/products/' + p.id + '.html"><div class="pi" data-photo="' + u(p.img) + '"></div><b>' + esc(p.name) + '</b><span>' + esc(p.desc.split(".")[0]) + '.</span><em>View details</em></a>';
   }).join("");
+  $$("[data-photo]").forEach(function (el) { photo(el, el.dataset.photo); });
   var mq = $("#mq");
   if (mq) {
     var set = S.VENDORS.map(function (c) {
@@ -266,7 +297,7 @@
     var id = setInterval(function () { n += st; if (n >= t) { n = t; clearInterval(id); } el.textContent = n.toLocaleString() + "+"; }, 25);
   }
   if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { run(x.target); io.unobserve(x.target); } }); }, { threshold: 0.5 });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { run(x.target); io.unobserve(x.target); } }); }, { threshold: 0 });
     ns.forEach(function (n) { io.observe(n); });
   } else { ns.forEach(run); }
 

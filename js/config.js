@@ -1,6 +1,6 @@
 /* =====================================================================
    J FIRE SAFETY SYSTEM · SITE SETTINGS
-   Version 6, 28 December 2026
+   Version 7, 2 January 2027
    Edit THIS file to change links, image paths, contact details and text.
    ===================================================================== */
 const SITE = {
@@ -14,20 +14,26 @@ const SITE = {
 
   /* Two WhatsApp numbers. number = country code + number (no spaces or +); label = how it shows on the site */
   WHATSAPP: [
-    { label: "Lets Talk Safety", number: "+919965159494" },
-    { label: "Your Safety Expert", number: "+918300312633" }
+    { label: "Let's Talk Safety", number: "919965159494" },
+    { label: "Your Safety Expert", number: "918300312633" }
   ],
   JUSTDIAL: "https://jsdl.in/DT-21A27MNSYXO",   /* paste your Justdial listing link */
   MAP_URL: "https://maps.app.goo.gl/Sjq5c6mAv6N9NMyc7?g_st=ac",   /* paste your Google Maps share link */
-  CONTACT: { email: "j.firesafetysystem@gmail.com", phone: "+918300312633", address: "J Fire Safety system,R.S puram, Mtp Road, Coimbatore 641002 " },
+  CONTACT: { email: "j.firesafetysystem@gmail.com", phone: "+91 83003 12633", address: "J Fire Safety System, R.S. Puram, Mtp Road, Coimbatore 641002" },
+  /* The contact form. NEEDS and BUILDINGS are the two lists in the form.
+     FULL_SHEET: leave it false until the new Code.gs is in the Google Sheet. While it is false, the extra answers are written in the Email column, so nothing is lost. */
+  NEEDS: ["Fire extinguishers", "Fire alarms", "Sprinkler systems", "Hydrants and hoses", "Safety gear", "Refilling or yearly service", "Safety audit or pressure test", "Something else"],
+  BUILDINGS: ["Factory or warehouse", "Office or shop", "Hospital or clinic", "School or college", "Hotel, mall or hall", "Home or apartment", "Something else"],
+  FULL_SHEET: false,
   /* The states you work in. They show in the footer of every page.
      The home page has its own list, under "Where we work" in index.html. Change both. */
   AREAS: ["Tamil Nadu", "Kerala", "Karnataka", "Andhra Pradesh"],
   /* Footer credit. EDIT HERE when you pick your brand name: change name, and add your site link in url (leave url "" for no link). Set name to "" to hide it. */
-  CREDIT: { prefix: "Crafted by", name: "www.trexark.com", url: "" },
+  CREDIT: { prefix: "Crafted by", name: "www.trexark.com", url: "https://www.trexark.com" },
+  /* Leave a link empty ("") to hide its icon. X is hidden until J Fire has a page there. */
   SOCIAL: {
     instagram: "https://www.instagram.com/j_firesafetysystem?dmpr=M3NlN3hzODRranh0", facebook: "https://www.facebook.com/share/1ECAz4uBiT/",
-    linkedin: "https://www.linkedin.com/company/j-fire-safety-system/", x: "https://x.com", youtube: "https://youtube.com/@jfiresafetysystem?si=UKAG3Od1PDLT5dlc"
+    linkedin: "https://www.linkedin.com/company/j-fire-safety-system/", x: "", youtube: "https://youtube.com/@jfiresafetysystem?si=UKAG3Od1PDLT5dlc"
   },
 
   /* Image paths (relative to BASE). Replace the files in the Media folder, or change the paths here. */
@@ -79,12 +85,12 @@ const SITE = {
 /* ---------------- CLIENTS PAGE (clients.html) ----------------
    Replace these with your real clients. Logo or photo: Media/Image/Clients/client1.png, client2.png ... */
 const CLIENT_LIST = [
-  { name: "Tropical Agrosystem Pvt Ltd", sector: "Agr0chemicals", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
-  { name: "SPF India Pvt Ltd", sector: "Pet Food Palatants", work: "Combustible organic powder, Fire Alarm, Fire Extinguisher." },
-  { name: "Vilvah stores Pvt ltd", sector: "Natural Skincare & Haircare", work: "TN Fire NOC, Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
-  { name: "Hydro Prokav pumps India Pvt Ltd", sector: "Industrial pumps & Precision Machinery", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
-  { name: "Unlimited Store", sector: "Organized Value fashion & Apparel Retail", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher.." },
-  { name: "Profile Products India Pvt Ltd", sector: "Horiculture Substrates & Coir Pith Exports", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher.." }
+  { name: "Tropical Agrosystem Pvt Ltd", sector: "Agrochemicals", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
+  { name: "SPF India Pvt Ltd", sector: "Pet Food Palatants", work: "Combustible Organic Powder, Fire Alarm, Fire Extinguisher." },
+  { name: "Vilvah Stores Pvt Ltd", sector: "Natural Skincare & Haircare", work: "TN Fire NOC, Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
+  { name: "Hydro Prokav Pumps India Pvt Ltd", sector: "Industrial Pumps & Precision Machinery", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
+  { name: "Unlimited Store", sector: "Organized Value Fashion & Apparel Retail", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." },
+  { name: "Profile Products India Pvt Ltd", sector: "Horticulture Substrates & Coir Pith Exports", work: "Hydrants & Hoses, Sprinkler System, Fire Alarm, Fire Extinguisher." }
 ];
 
 /* ---------------- PRODUCTS (shown on index and products.html) ----------------

@@ -1,5 +1,5 @@
 /* ===== J FIRE SAFETY SYSTEM · SHARED STYLES (all pages) =====
-   Version 6, 28 December 2026 */
+   Version 7, 2 January 2027 */
 :root{--bg:#e3e2df;--paper:#f6f5f3;--gray:#cdccc9;--ink:#0e0e0e;--line:rgba(14,14,14,.2);--red:#ff0000;--red2:#cc0000;--red3:#b30000;--cherry:#d2042d;--top:30px;--nv:76px;--hdr:calc(var(--top) + var(--nv) + env(safe-area-inset-top,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;scroll-padding-top:90px}
@@ -146,8 +146,8 @@ ul.f{list-style:none;font-size:14px;line-height:1.9;margin-bottom:14px}ul.f li::
 .cm.open .cb{transform:none}.cb .cl{position:absolute;top:12px;right:12px}
 .cp{font-size:14px;opacity:.7;margin-top:6px}
 .cb label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin-top:16px}
-.cb input{display:block;width:100%;margin-top:8px;padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:400 15px 'Inter',sans-serif;color:var(--ink)}
-.cb input:focus{outline:2px solid var(--red);border-color:transparent}
+.cb input,.cb select,.cb textarea{display:block;width:100%;margin-top:8px;padding:14px;border:1px solid var(--line);border-radius:8px;background:#fff;font:400 15px 'Inter',sans-serif;color:var(--ink)}
+.cb input:focus,.cb select:focus,.cb textarea:focus{outline:2px solid var(--red);border-color:transparent}
 .hp{position:absolute!important;left:-9999px}.cb .btn{width:100%;margin-top:22px}#cs{margin-top:14px;font-size:13px;min-height:18px}
 /* mobile / tablet */
 @media(max-width:820px){.pd{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr);gap:14px}.sec{padding:72px 24px}.row2,.g2{grid-template-columns:1fr}.row2 .ri2{order:-1}.meta{margin-top:16px}}
@@ -202,3 +202,20 @@ ul.f{list-style:none;font-size:14px;line-height:1.9;margin-bottom:14px}ul.f li::
 /* footer links to the privacy policy and terms */
 .flg{margin:0 0 26px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
 .flg a{color:#fff;opacity:.75;text-decoration:none;padding:6px 4px}.flg a:hover{opacity:1;text-decoration:underline}
+
+/* the form: lists and the longer answer */
+.cb textarea{resize:vertical;min-height:84px;line-height:1.5}.cb select{min-height:50px}
+/* phones: call, WhatsApp and quote at the bottom of every page */
+.qb{display:none}
+@media(max-width:760px){
+.qb{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:1fr 1.25fr 1.25fr;gap:7px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(0,0,0,.94);border-top:1px solid rgba(255,255,255,.14)}
+.qb a,.qb button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px;border:0;border-radius:10px;background:#242424;color:#fff;font:600 13.5px 'Inter',sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.qb .qw{background:#0c7a3d}.qb button{background:var(--cherry)}
+.qb svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.qb svg.f{fill:currentColor;stroke:none}
+.sec.hero{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+.ft{padding-bottom:calc(98px + env(safe-area-inset-bottom,0px))}
+}
+/* nothing is cut off at the right edge: About on phones, Projects on every size */
+.vis .in{min-width:0;max-width:100%}
+.ptt{min-width:0}.ptt .big{font-size:clamp(44px,14.6vw,240px);min-width:0}
+@media(max-width:760px){.feat{aspect-ratio:auto;height:280px;min-height:0}}
